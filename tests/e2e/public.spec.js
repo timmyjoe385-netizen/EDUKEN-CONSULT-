@@ -2383,3 +2383,37 @@ test('dedicated newsroom page supports search and topic filters', async ({ page 
   await expect(page.getByRole('textbox', { name: 'Search newsroom' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Filter newsroom categories' })).toBeVisible();
 });
+
+test('published EDUKEN articles render Markdown and clean encoded formatting without repeating the title', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        opportunities: [],
+        admissions: [],
+        updates: [{
+          id: 'formatted-update-fixture',
+          title: 'JAMB 2027 Registration Guidance Fixture',
+          category: 'JAMB & Examinations',
+          body: '&#x20;# JAMB 2027 Registration Guidance Fixture\\n\\n\\*\\*EDUKEN CONSULT\\*\\* can guide candidates through the process.\\n\\n- Prepare your details early\\n- Confirm official announcements',
+          is_published: true,
+        }],
+        faqs: [],
+        services: [],
+      }),
+    }),
+  );
+
+  await page.goto('/newsroom', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('.update-card').filter({
+    has: page.getByRole('heading', { name: 'JAMB 2027 Registration Guidance Fixture' }),
+  });
+  await expect(card).toBeVisible();
+  await expect(card.locator('strong')).toContainText('EDUKEN CONSULT');
+  await expect(card.locator('ul li')).toHaveCount(2);
+  await expect(card.locator('h2, h3, h4')).toHaveCount(1);
+  await expect(card).not.toContainText('&#x20;');
+  await expect(card).not.toContainText('\\*\\*');
+});
+
