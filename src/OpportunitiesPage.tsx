@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search, ShieldCheck } from 'lucide-react';
 
 type Item = Record<string, any> & { id: string };
@@ -19,6 +19,16 @@ function status(item: Item) {
 export default function OpportunitiesPage({ opportunities, loading }: { opportunities: Item[]; loading: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
+  useEffect(() => {
+    const match = window.location.hash.match(/^#opportunity\/(.+)$/);
+    if (!match) return;
+    let target = '';
+    try { target = decodeURIComponent(match[1]); } catch { return; }
+    window.requestAnimationFrame(() => {
+      document.getElementById('opportunity-' + target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [loading, opportunities]);
+
   const visible = useMemo(() => opportunities.filter(item => {
     const published = item.is_published ?? item.isPublished ?? item.published;
     if (published === false || String(published).toLowerCase() === 'false' || String(published) === '0' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
@@ -43,7 +53,7 @@ export default function OpportunitiesPage({ opportunities, loading }: { opportun
         {['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition'].map(item=><button type="button" key={item} className={category===item?'active':''} aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}
       </div>
       <div className="opp-grid">
-        {loading ? <p>Loading published opportunities…</p> : visible.length === 0 ? <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🌱</span><h3>{query || category!=='All' ? 'No matching opportunities' : 'Fresh opportunities are coming'}</h3><p>{query || category!=='All' ? 'Try another keyword or choose a different category.' : 'We are preparing new scholarships, grants, jobs and internships. Check back soon or contact EDUKEN for guidance.'}</p><div className="hub-empty-actions"><a className="primary" href="/my-eduken">Open My EDUKEN <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div> : visible.map(item=><article className="opp-card" key={item.id}>
+        {loading ? <p>Loading published opportunities…</p> : visible.length === 0 ? <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🌱</span><h3>{query || category!=='All' ? 'No matching opportunities' : 'Fresh opportunities are coming'}</h3><p>{query || category!=='All' ? 'Try another keyword or choose a different category.' : 'We are preparing new scholarships, grants, jobs and internships. Check back soon or contact EDUKEN for guidance.'}</p><div className="hub-empty-actions"><a className="primary" href="/my-eduken">Open My EDUKEN <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div> : visible.map(item=><article className="opp-card" id={'opportunity-' + (item.slug || item.id)} key={item.id}>
           <div className="opp-topline"><span className="tag">{item.category||'Opportunity'}</span><span className={'opportunity-status opportunity-status--'+status(item).toLowerCase().replace(/\s+/g,'-')}>{status(item)}</span>{item.verified?<span className="verified-pill"><ShieldCheck size={16}/><span>Verified by EDUKEN</span></span>:null}</div>
           <h3>{item.title}</h3><p>{item.description||item.content||'Open the official provider details to review this opportunity.'}</p>
           {item.eligibility?<p><b>Eligibility:</b> {item.eligibility}</p>:null}
