@@ -95,11 +95,11 @@ test('new JAMB subjects appear in practice and mixed-mock selectors', async ({ p
   expect(mockOptions).toContain('Principles of Accounts');
 });
 
-test('CBT question selectors never offer fewer than 20 questions', async ({ page }) => {
+test('CBT question selectors omit the 20-question option', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('20');
-  await expect(page.locator('#cbt-practice-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([20, 40, 50]);
-  await expect(page.locator('#cbt-mock-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([20, 40, 60, 100, 180]);
+  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
+  await expect(page.locator('#cbt-practice-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 50]);
+  await expect(page.locator('#cbt-mock-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 60, 100, 180]);
 });
 
 test('student identity gate locks CBT when signed out and unlocks after username is verified', async ({ page }) => {
@@ -147,7 +147,7 @@ test('Google-authenticated students claim one unique EDUKEN username', async ({ 
   expect(claimed).toBe(true);
 });
 
-test('CBT blocks local fallback when it cannot supply the 20-question minimum', async ({ page }) => {
+test('CBT blocks local fallback when it cannot supply the 40-question minimum', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/api/cbt/questions*', route =>
     route.fulfill({
       status: 200,
@@ -229,10 +229,10 @@ test('published CBT questions are graded by the server after submission', async 
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   await page.locator('.cbt-option').nth(1).click();
-  for (let i = 0; i < 19; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
-  await expect(page.getByText('Question 20 of 20')).toBeVisible();
+  for (let i = 0; i < 39; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
+  await expect(page.getByText('Question 40 of 40')).toBeVisible();
   await page.getByRole('button', { name: /Submit practice/i }).click();
   await expect(page.getByText('PRACTICE COMPLETE')).toBeVisible();
   await expect(page.getByText(/^Correct answer:/).first()).toBeVisible();
@@ -317,7 +317,7 @@ test('hero timed-mock button sends the displayed default question count', async 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Try a timed mock/i }).click();
   await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  expect(startPayload).toMatchObject({ mode: 'mock', questionCount: 20 });
+  expect(startPayload).toMatchObject({ mode: 'mock', questionCount: 40 });
 });
 
 
@@ -379,7 +379,7 @@ test('Try again preserves the selected timed-mock question count', async ({ page
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
   await page.getByRole('button', { name: /Try again/i }).click();
   await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  expect(requestedCounts).toEqual([20, 20]);
+  expect(requestedCounts).toEqual([40, 40]);
 });
 
 test('CBT Try again preserves the selected mixed-mock question count', async ({ page }) => {
@@ -402,7 +402,7 @@ test('CBT Try again preserves the selected mixed-mock question count', async ({ 
     body: JSON.stringify({ score: 0, total: 20, percent: 0, review: Array.from({ length: 20 }, (_, index) => ({ id: 'retry-q' + index, subject: 'Use of English', prompt: 'Choose one ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })) }),
   }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  await page.locator('#cbt-mock-count').selectOption('20');
+  await page.locator('#cbt-mock-count').selectOption('40');
   await page.getByRole('button', { name: /Start mixed mock/i }).click();
   await expect(page.getByText('Question 1 of 20')).toBeVisible();
   for (let i = 0; i < 19; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
@@ -412,7 +412,7 @@ test('CBT Try again preserves the selected mixed-mock question count', async ({ 
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
   await page.getByRole('button', { name: /Try again/i }).click();
   await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  expect(payloads.map(item => item.questionCount)).toEqual([20, 20]);
+  expect(payloads.map(item => item.questionCount)).toEqual([40, 40]);
 });
 
 test('mixed mock selector starts the exact number of questions selected', async ({ page }) => {
@@ -440,7 +440,7 @@ test('mixed mock selector starts the exact number of questions selected', async 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-mock-count');
   const start = page.getByRole('button', { name: /Start mixed mock/i });
-  for (const count of [20, 40, 60, 100, 180]) {
+  for (const count of [40, 60, 100, 180]) {
     await selector.selectOption(String(count));
     await expect(selector).toHaveValue(String(count));
     await start.click();
@@ -449,7 +449,7 @@ test('mixed mock selector starts the exact number of questions selected', async 
     await page.getByRole('button', { name: /Exit/i }).click();
     await expect(selector).toBeVisible();
   }
-  expect(requestedCounts).toEqual([20, 40, 60, 100, 180]);
+  expect(requestedCounts).toEqual([40, 60, 100, 180]);
 });
 
 test('subject practice selector starts the exact number of questions selected', async ({ page }) => {
@@ -477,7 +477,7 @@ test('subject practice selector starts the exact number of questions selected', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
   const start = page.locator('.cbt-subject-picker button:not([disabled])');
-  for (const count of [20, 40, 50]) {
+  for (const count of [40, 50]) {
     await selector.selectOption(String(count));
     await expect(selector).toHaveValue(String(count));
     await start.click();
@@ -486,7 +486,7 @@ test('subject practice selector starts the exact number of questions selected', 
     await page.getByRole('button', { name: /Exit/i }).click();
     await expect(selector).toBeVisible();
   }
-  expect(requestedCounts).toEqual([20, 40, 50]);
+  expect(requestedCounts).toEqual([40, 50]);
 });
 
 test('CBT calculator performs basic arithmetic and closes', async ({ page }) => {
