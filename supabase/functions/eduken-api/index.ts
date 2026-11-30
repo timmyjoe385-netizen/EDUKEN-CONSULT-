@@ -3212,7 +3212,7 @@ Deno.serve(async (req) => {
 
       // Enforce the same minimum shown in the student selectors on the server.
       // Subject practice supports 20–50; mixed mocks support 20–180.
-      const defaultQuestionCount = 20;
+      const defaultQuestionCount = 40;
       const maxQuestionCount = mode === "mock" ? 180 : 50;
       const requestedQuestionCount = body.questionCount === undefined
         ? defaultQuestionCount
