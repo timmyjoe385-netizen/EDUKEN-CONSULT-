@@ -220,7 +220,7 @@ test('service payment webhook retries repair missing outbox rows without duplica
 });
 
 test('customer workspace exposes the optional EDUKEN wallet without replacing public education content', async ({ page }) => {
-  await page.route('**/functions/v1/eduken-api/public-content', route =>
+  await page.route('**/public-content*', route =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
