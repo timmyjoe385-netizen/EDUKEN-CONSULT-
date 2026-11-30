@@ -103,8 +103,7 @@ try {
   assert.equal(await mockSubjectSelects[0].inputValue(), "Mathematics", "Each dropdown must allow changing its own subject.");
   assert.equal(await mockSubjectSelects[1].locator('option[value="Mathematics"]').isDisabled(), true, "A selected subject must not be selectable in another dropdown.");
   const mockCount = page.locator("#cbt-mock-count");
-  assert.deepEqual(await mockCount.locator("option").evaluateAll(options => options.map(option => option.value)), ["20", "40", "60", "100", "180"], "Mixed mock counts must enforce the 20-question minimum.");
-  await mockCount.selectOption("20");
+  assert.deepEqual(await mockCount.locator("option").evaluateAll(options => options.map(option => option.value)), ["40", "60", "100", "180"], "Mixed mock counts must enforce the 40-question minimum.");
   assert.match(await page.locator(".cbt-identity-gate").innerText(), /Create your free student identity|Continue with Google/i, "The preview must require a signed-in student identity.");
   assert.equal(await page.locator(".cbt-hero-actions button").evaluateAll(buttons => buttons.every(button => button.disabled)), true, "Guest students must not start practice or mocks.");
   assert.equal(await page.locator(".cbt-subject-picker button.cbt-primary-button").isDisabled(), true, "Subject practice must remain locked until a username is saved.");
@@ -115,7 +114,7 @@ try {
   await subjectSelect.selectOption("Economics");
   assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
   await subjectSelect.selectOption("Use of English");
-  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), ["20", "40", "50"], "Practice counts must enforce the 20-question minimum.");
+  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), ["40", "50"], "Practice counts must enforce the 40-question minimum.");
   console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
 } finally {
   await browser.close();
