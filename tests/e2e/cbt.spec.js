@@ -399,7 +399,7 @@ test('CBT Try again preserves the selected mixed-mock question count', async ({ 
   });
   await page.route('**/api/cbt/submit*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ score: 0, total: 20, percent: 0, review: Array.from({ length: 20 }, (_, index) => ({ id: 'retry-q' + index, subject: 'Use of English', prompt: 'Choose one ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })) }),
+    body: JSON.stringify({ score: 0, total: 40, percent: 0, review: Array.from({ length: 40 }, (_, index) => ({ id: 'retry-q' + index, subject: 'Use of English', prompt: 'Choose one ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })) }),
   }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.locator('#cbt-mock-count').selectOption('40');
