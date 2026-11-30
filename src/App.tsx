@@ -983,7 +983,7 @@ function App() {
   };
 
   const shareOpportunityOnWhatsApp = (item: Item) => {
-    const slug = item.slug || makeSlug(item.title || item.id);
+    const slug = String(item.slug || item.id);
     const link = shortArticleUrl(slug);
     const category = String(item.category || '').trim();
     const location = String(item.location || '').replace(/\s+/g, ' ').trim();
@@ -1155,11 +1155,16 @@ function App() {
             .trim()
             .slice(0, 220);
           const slug = String(payload.slug || makeSlug(title));
+          const savedContentId = String(form.id || saveResponse?.data?.id || saveResponse?.data?.item?.id || saveResponse?.data?.record?.id || '');
           const link = table === 'opportunities'
             ? articleUrl(slug)
-            : table === 'admissions'
-              ? window.location.origin + '/#admissions'
-              : window.location.origin + '/#updates';
+            : table === 'admissions' && savedContentId
+              ? window.location.origin + '/admissions#admission/' + encodeURIComponent(savedContentId)
+              : table === 'updates' && savedContentId
+                ? window.location.origin + '/newsroom#update/' + encodeURIComponent(savedContentId)
+                : table === 'admissions'
+                  ? window.location.origin + '/admissions'
+                  : window.location.origin + '/newsroom';
           const heading = table === 'opportunities'
             ? '📢 OPPORTUNITY UPDATE'
             : table === 'admissions'
