@@ -160,10 +160,10 @@ test('CBT blocks local fallback when it cannot supply the 40-question minimum', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: /Prepare with purpose/i })).toBeVisible();
-  await expect(page.getByText(/question bank is currently unavailable.*20-question minimum.*temporarily disabled/i)).toBeVisible();
+  await expect(page.getByText(/question bank is currently unavailable.*40-question minimum.*temporarily disabled/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('20');
+  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
 
   const dimensions = await page.evaluate(() => ({
     viewport: window.innerWidth,
@@ -181,7 +181,7 @@ test('CBT practice fallback does not start an undersized sample set', async ({ p
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByText(/published question bank is currently unavailable/i)).toBeVisible();
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('20');
+  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
 });
 
@@ -281,7 +281,7 @@ test('timed-out CBT automatically retries a temporary submission failure', async
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   await page.getByRole('button', { name: /Right/ }).click();
 
   await page.clock.runFor(2_000);
@@ -316,7 +316,7 @@ test('hero timed-mock button sends the displayed default question count', async 
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Try a timed mock/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   expect(startPayload).toMatchObject({ mode: 'mock', questionCount: 40 });
 });
 
@@ -337,12 +337,12 @@ test('manual CBT submission warns before submitting unanswered questions', async
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  for (let i = 0; i < 19; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
-  await expect(page.getByText('Question 20 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
+  for (let i = 0; i < 39; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
+  await expect(page.getByText('Question 40 of 40')).toBeVisible();
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('button', { name: /Submit practice/i }).click();
-  await expect(page.getByText('Question 20 of 20')).toBeVisible();
+  await expect(page.getByText('Question 40 of 40')).toBeVisible();
   expect(submitCalls).toBe(0);
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: /Submit practice/i }).click();
@@ -371,14 +371,14 @@ test('Try again preserves the selected timed-mock question count', async ({ page
   }) }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Try a timed mock/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  for (let i = 0; i < 19; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
-  await expect(page.getByText('Question 20 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
+  for (let i = 0; i < 39; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
+  await expect(page.getByText('Question 40 of 40')).toBeVisible();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: /Submit practice/i }).click();
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
   await page.getByRole('button', { name: /Try again/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   expect(requestedCounts).toEqual([40, 40]);
 });
 
@@ -404,14 +404,14 @@ test('CBT Try again preserves the selected mixed-mock question count', async ({ 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.locator('#cbt-mock-count').selectOption('40');
   await page.getByRole('button', { name: /Start mixed mock/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
-  for (let i = 0; i < 19; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
-  await expect(page.getByText('Question 20 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
+  for (let i = 0; i < 39; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
+  await expect(page.getByText('Question 40 of 40')).toBeVisible();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: /Submit practice/i }).click();
   await expect(page.getByRole('heading', { name: 'Answer review' })).toBeVisible();
   await page.getByRole('button', { name: /Try again/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   expect(payloads.map(item => item.questionCount)).toEqual([40, 40]);
 });
 
@@ -531,10 +531,10 @@ test('Finish and see results also warns about unanswered questions', async ({ pa
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   page.once('dialog', dialog => dialog.dismiss());
   await page.getByRole('button', { name: /Finish and see results/i }).click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   expect(submitCalls).toBe(0);
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: /Finish and see results/i }).click();
@@ -560,7 +560,7 @@ test('subject practice remains available when the initial question list contains
   const startButton = page.getByRole('button', { name: /Start free practice/i });
   await expect(startButton).toBeEnabled();
   await startButton.click();
-  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  await expect(page.getByText('Question 1 of 40')).toBeVisible();
   expect(startPayload).toMatchObject({ mode: 'practice', subject: 'Use of English' });
 });
 
