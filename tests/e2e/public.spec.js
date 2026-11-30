@@ -2396,7 +2396,7 @@ test('published EDUKEN articles render Markdown and clean encoded formatting wit
           id: 'formatted-update-fixture',
           title: 'JAMB 2027 Registration Guidance Fixture',
           category: 'JAMB & Examinations',
-          body: '&#x20;# JAMB 2027 Registration Guidance Fixture\\n\\n\\*\\*EDUKEN CONSULT\\*\\* can guide candidates through the process.\\n\\n- Prepare your details early\\n- Confirm official announcements',
+          body: '&#x20;# JAMB 2027 Registration Guidance Fixture\n\n\\*\\*EDUKEN CONSULT\\*\\* can guide candidates through the process.\n\n- Prepare your details early\n- Confirm official announcements',
           is_published: true,
         }],
         faqs: [],
