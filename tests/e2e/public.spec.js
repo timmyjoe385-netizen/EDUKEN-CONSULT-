@@ -2354,7 +2354,7 @@ test('dedicated Opportunities page supports search, category filters and publish
 });
 
 test('WhatsApp deep links open the exact published opportunity, admission and update cards', async ({ page }) => {
-  await page.route('**/functions/v1/eduken-api/public-content', route =>
+  await page.route('**/public-content*', route =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
