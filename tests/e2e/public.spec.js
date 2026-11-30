@@ -220,7 +220,7 @@ test('service payment webhook retries repair missing outbox rows without duplica
 });
 
 test('customer workspace exposes the optional EDUKEN wallet without replacing public education content', async ({ page }) => {
-  await page.route('**/public-content*', route =>
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -2101,7 +2101,7 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Expired Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity whose deadline has passed.',
-            deadline: '15 October 2026',
+            deadline: new Date(Date.now() - 15 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2109,7 +2109,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Current Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity that remains open.',
-            deadline: '30 December 2026',
+            deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 30 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2117,8 +2118,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'New Opportunity Fixture',
             category: 'Scholarship',
             description: 'A newly published test-only opportunity.',
-            deadline: '30 December 2026',
-            created_at: '2026-11-21T09:00:00.000Z',
+            deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 1 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2126,8 +2127,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Closing Soon Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity closing within fourteen days.',
-            deadline: '28 November 2026',
-            created_at: '2026-10-01T09:00:00.000Z',
+            deadline: new Date(Date.now() + 7 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 30 * 864e5).toISOString(),
             is_published: true,
           },
         ],
@@ -2365,7 +2366,7 @@ test('WhatsApp deep links open the exact published opportunity, admission and up
           title: 'Deep Link Opportunity Fixture',
           category: 'Scholarship',
           description: 'A published opportunity for deep-link testing.',
-          deadline: '31 December 2026',
+          deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
           is_published: true,
         }],
         admissions: [{
