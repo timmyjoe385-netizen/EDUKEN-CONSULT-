@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import RichContent from './components/RichContent';
+import RichContent, { cleanArticleText } from './components/RichContent';
 import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
@@ -1047,7 +1047,7 @@ function App() {
     const category = !rawCategory || /^update$/i.test(rawCategory)
       ? 'Educational Update'
       : rawCategory;
-    const fullBody = String(item.body || item.content || item.description || '')
+    const fullBody = cleanArticleText(item.body || item.content || item.description || '', title)
       .replace(/\s+/g, ' ')
       .trim();
     const bodyLimit = 800;
@@ -1153,7 +1153,7 @@ function App() {
         showToast(saveWarnings.length ? 'Published successfully, but some notifications could not be completed.' : 'Published successfully.');
         if (['opportunities', 'admissions', 'updates'].includes(table)) {
           const title = String(payload.title || payload.school || payload.name || 'EDUKEN CONSULT Update').trim();
-          const summary = String(payload.description || payload.body || payload.details || payload.content || '')
+          const summary = cleanArticleText(payload.description || payload.body || payload.details || payload.content || '', title)
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 220);
