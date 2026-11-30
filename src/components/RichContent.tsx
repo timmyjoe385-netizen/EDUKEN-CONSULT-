@@ -2,9 +2,16 @@ import React from 'react';
 
 type Props = { text?: string | null; className?: string; title?: string };
 
+const decodeCodePoint = (raw: string, radix: number) => {
+  const codePoint = parseInt(raw, radix);
+  return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+    ? String.fromCodePoint(codePoint)
+    : '';
+};
+
 const decodeEntities = (value: string) => value
-  .replace(/&#x([\da-f]{1,6});?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-  .replace(/&#(\d{1,7});?/g, (_, number) => String.fromCodePoint(Number(number)))
+  .replace(/&#x([\da-f]{1,6});?/gi, (match, hex) => decodeCodePoint(hex, 16) || match)
+  .replace(/&#(\d{1,7});?/g, (match, number) => decodeCodePoint(number, 10) || match)
   .replace(/&nbsp;|&#160;/gi, ' ')
   .replace(/&amp;/gi, '&')
   .replace(/&quot;/gi, '"')
@@ -67,6 +74,23 @@ export default function RichContent({ text = '', className, title = '' }: Props)
       if (level === 1) blocks.push(<h2 key={'heading-' + index}>{content}</h2>);
       else if (level === 2) blocks.push(<h3 key={'heading-' + index}>{content}</h3>);
       else blocks.push(<h4 key={'heading-' + index}>{content}</h4>);
+      return;
+    }
+
+    // Preserve the existing convention for short, standalone ALL-CAPS labels.
+    const letters = line.replace(/[^A-Za-z]/g, '');
+    const isCapsHeading =
+      letters.length >= 3 &&
+      letters.length <= 72 &&
+      line.length <= 88 &&
+      line.split(/\s+/).length <= 12 &&
+      letters === letters.toUpperCase() &&
+      !/[.!?]$/.test(line) &&
+      !/^\d/.test(line);
+
+    if (isCapsHeading) {
+      flushList();
+      blocks.push(<h3 key={'caps-heading-' + index}>{inline(line, 'caps-' + index + '-')}</h3>);
       return;
     }
 
