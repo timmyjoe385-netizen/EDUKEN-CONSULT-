@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search, ShieldCheck } from 'lucide-react';
 
 type Admission = Record<string, any> & { id: string };
 
 export default function AdmissionsPage({ admissions, loading }: { admissions: Admission[]; loading: boolean }) {
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    const match = window.location.hash.match(/^#admission\/(.+)$/);
+    if (!match) return;
+    let target = '';
+    try { target = decodeURIComponent(match[1]); } catch { return; }
+    window.requestAnimationFrame(() => {
+      document.getElementById('admission-' + target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [loading, admissions]);
+
   const visibleAdmissions = useMemo(() => {
     const term = query.trim().toLowerCase();
     return admissions.filter(item => {
@@ -40,7 +50,7 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
           {loading ? <p>Loading published admissions…</p> : visibleAdmissions.length === 0 ? (
             <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🎓</span><h3>{query ? 'No matching admission updates' : 'New admission updates are on the way'}</h3><p>{query ? 'Try a different school, course or admission type.' : 'We are preparing this section. In the meantime, explore admission guidance or contact our team for help.'}</p><div className="hub-empty-actions"><a className="primary" href="/services">Explore guidance <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div>
           ) : visibleAdmissions.map(item => (
-            <article className="admission-card" key={item.id}>
+            <article className="admission-card" id={'admission-' + item.id} key={item.id}>
               <div className="admission-top">
                 <span>{item.type || 'Admission'}</span>
                 {item.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}
