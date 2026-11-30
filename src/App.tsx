@@ -2296,7 +2296,7 @@ function App() {
           </div>
           <div className="article-layout">
             <article className="article-body">
-              <RichContent text={String(activeOpportunity.content || activeOpportunity.description || '')} className="rich-content article-rich-content" />
+              <RichContent text={String(activeOpportunity.content || activeOpportunity.description || '')} title={activeOpportunity.title} className="rich-content article-rich-content" />
               {activeOpportunity.eligibility && (
                 <section>
                   <h2>Eligibility</h2>
@@ -3180,7 +3180,7 @@ function App() {
                   </div>
                   <small>{x.date || 'EDUKEN Update'}</small>
                   <h3>{x.title}</h3>
-                  <RichContent text={x.body || 'Open the update for the full information.'} className="rich-content update-rich-content" />
+                  <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
                   {x.sourceUrl ? (
                     <a href={x.sourceUrl} target="_blank" rel="noreferrer">
                       Official Source <ArrowRight size={14} />
@@ -3611,7 +3611,7 @@ function App() {
                 </div>
                 <small>EDUKEN UPDATE • {x.date || 'Recent'}</small>
                 <h3>{x.title}</h3>
-                <RichContent text={x.body || 'Open this update for more information.'} className="rich-content update-rich-content" />
+                <RichContent text={x.body || 'Open this update for more information.'} title={x.title} className="rich-content update-rich-content" />
                 {x.verified ? (
                   <span className="verified-pill inline-pill">
                     <CheckCircle2 size={14} aria-hidden="true" /> Verified by EDUKEN
