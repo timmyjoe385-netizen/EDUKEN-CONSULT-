@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RichContent from './RichContent';
 
 type Item = Record<string, any> & { id: string };
 type Category = 'jamb-news' | 'admissions' | 'scholarships' | 'education-news' | 'school-updates' | 'jobs-internships' | 'opportunities';
@@ -127,7 +128,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
           <div className="content-category-card__meta"><span>{item.category}</span>{item.date ? <span>{item.kind === 'admission' ? 'Deadline: ' : 'Date: '}{dateLabel(item.date)}</span> : null}</div>
           {item.verified ? <span className="verified-pill"><span aria-hidden="true">✓</span> Verified by EDUKEN</span> : null}
           <h2>{item.title}</h2>
-          {item.body ? <p>{item.body.length > 700 ? item.body.slice(0, 697) + '…' : item.body}</p> : <p>Open the full announcement for details and next steps.</p>}
+          {item.body ? <RichContent text={item.body.length > 700 ? item.body.slice(0, 697) + '…' : item.body} title={item.title} className="rich-content content-category-card__preview" /> : <p>Open the full announcement for details and next steps.</p>}
           <button
             type="button"
             className="content-category-card__details-toggle"
@@ -139,7 +140,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
           </button>
           {expandedItemId === item.id ? (
             <div className="content-category-card__details" id={`content-details-${item.id}`} role="region" aria-label={`Full details for ${item.title}`}>
-              <p>{item.body || 'No additional description has been provided yet.'}</p>
+              <RichContent text={item.body || 'No additional description has been provided yet.'} title={item.title} className="rich-content content-category-card__full" />
               {item.date ? <p><strong>{item.kind === 'admission' ? 'Deadline: ' : 'Date: '}</strong>{dateLabel(item.date)}</p> : null}
               {item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer">{item.label} <span aria-hidden="true">↗</span></a> : null}
             </div>
