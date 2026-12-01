@@ -2390,7 +2390,7 @@ test('WhatsApp deep links open the exact published opportunity, admission and up
   );
 
   await page.goto('/opportunities#opportunity/deep-link-opportunity-fixture', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Deep Link Opportunity Fixture', exact: true })).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Deep Link Opportunity Fixture');
   await expect(page.getByRole('button', { name: 'Back to Opportunity Hub' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'READY TO APPLY?' })).toBeVisible();
 
