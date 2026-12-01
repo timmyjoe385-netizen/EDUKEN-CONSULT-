@@ -4803,7 +4803,7 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   max-width: 100%;
   flex: 0 1 auto;
 }
-.site .spotlight-meta .spotlight-source-note {
+.site .closing-card .spotlight-meta .spotlight-source-note {
   color: #52665a;
   font-size: 12px;
   font-weight: 650;
@@ -4841,12 +4841,12 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   flex: 0 0 auto;
 }
 @media (max-width: 560px) {
-  .site .spotlight-meta {
+  .site .closing-card .spotlight-meta {
     align-items: stretch;
     flex-direction: column;
     gap: 12px;
   }
-  .site .spotlight-meta .spotlight-apply-button {
+  .site .closing-card .spotlight-meta .spotlight-apply-button {
     width: 100%;
     min-height: 48px;
   }
