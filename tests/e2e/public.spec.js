@@ -2101,7 +2101,7 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Expired Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity whose deadline has passed.',
-            deadline: '15 October 2026',
+            deadline: new Date(Date.now() - 15 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2109,7 +2109,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Current Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity that remains open.',
-            deadline: '30 December 2026',
+            deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 30 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2117,8 +2118,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'New Opportunity Fixture',
             category: 'Scholarship',
             description: 'A newly published test-only opportunity.',
-            deadline: '30 December 2026',
-            created_at: '2026-11-21T09:00:00.000Z',
+            deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 1 * 864e5).toISOString(),
             is_published: true,
           },
           {
@@ -2126,8 +2127,8 @@ test('public opportunity hub hides expired deadlines but keeps current opportuni
             title: 'Closing Soon Opportunity Fixture',
             category: 'Scholarship',
             description: 'A test-only opportunity closing within fourteen days.',
-            deadline: '28 November 2026',
-            created_at: '2026-10-01T09:00:00.000Z',
+            deadline: new Date(Date.now() + 7 * 864e5).toISOString(),
+            created_at: new Date(Date.now() - 30 * 864e5).toISOString(),
             is_published: true,
           },
         ],
@@ -2351,6 +2352,58 @@ test('dedicated Opportunities page supports search, category filters and publish
   await expect(page.getByRole('heading', { name: 'Find opportunities that move you forward.' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Search opportunities' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Opportunity categories' })).toBeVisible();
+});
+
+test('WhatsApp deep links open the exact published opportunity, admission and update cards', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        opportunities: [{
+          id: 'deep-link-opportunity-fixture',
+          slug: 'deep-link-opportunity-fixture',
+          title: 'Deep Link Opportunity Fixture',
+          category: 'Scholarship',
+          description: 'A published opportunity for deep-link testing.',
+          deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
+          is_published: true,
+        }],
+        admissions: [{
+          id: 'deep-link-admission-fixture',
+          school: 'Deep Link Admission Fixture',
+          course: 'Test programme',
+          details: 'A published admission for deep-link testing.',
+          is_published: true,
+        }],
+        updates: [{
+          id: 'deep-link-update-fixture',
+          title: 'Deep Link Update Fixture',
+          category: 'Educational News',
+          body: 'A published update for deep-link testing.',
+          is_published: true,
+        }],
+        faqs: [],
+        services: [],
+      }),
+    }),
+  );
+
+  await page.goto('/opportunities#opportunity/deep-link-opportunity-fixture', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('h1')).toHaveText('Deep Link Opportunity Fixture');
+  await expect(page.getByRole('button', { name: 'Back to Opportunity Hub' })).toBeVisible();
+  await expect(page.locator('.article-apply')).toBeVisible();
+  await expect(page.locator('.article-apply')).toContainText('READY TO APPLY?');
+
+  await page.goto('/admissions#admission/deep-link-admission-fixture', { waitUntil: 'domcontentloaded' });
+  const admission = page.locator('#admission-deep-link-admission-fixture');
+  await expect(admission).toBeVisible();
+  await expect(admission).toContainText('Deep Link Admission Fixture');
+
+  await page.goto('/newsroom#update/deep-link-update-fixture', { waitUntil: 'domcontentloaded' });
+  const update = page.locator('#update-deep-link-update-fixture');
+  await expect(update).toBeVisible();
+  await expect(update).toContainText('Deep Link Update Fixture');
 });
 
 test('dedicated Newsroom page supports topic search and category filters', async ({ page }) => {

@@ -259,17 +259,14 @@ function App() {
   };
 
   const articleUrl = (slug: string) =>
-    window.location.origin +
-    window.location.pathname +
-    '#opportunity/' +
-    encodeURIComponent(slug);
+    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
 
+  // Share stable public routes so links work when copied from /admin as well.
   const shortArticleUrl = (slug: string) =>
-    'https://tinyurl.com/EDUKEN-CONSULT#opportunity/' +
-    encodeURIComponent(slug);
+    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
 
   const admissionUrl = (item: Item) =>
-    window.location.origin + window.location.pathname + '#admission/' + encodeURIComponent(String(item.id));
+    window.location.origin + '/admissions#admission/' + encodeURIComponent(String(item.id));
 
   const formatShareDate = (value: string) => {
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
@@ -295,7 +292,7 @@ function App() {
   const shareAdmissionOnWhatsApp = (item: Item) => {
     const title = String(item.school || item.title || 'Admission update').trim();
     const course = String(item.course || item.programme || '').trim();
-    const rawDetails = String(item.details || item.description || item.content || '')
+    const rawDetails = cleanArticleText(item.details || item.description || item.content || '', title)
       .replace(/\s+/g, ' ')
       .trim();
     const details = rawDetails.slice(0, 240);
@@ -986,7 +983,7 @@ function App() {
   };
 
   const shareOpportunityOnWhatsApp = (item: Item) => {
-    const slug = item.slug || makeSlug(item.title || item.id);
+    const slug = String(item.slug || item.id);
     const link = shortArticleUrl(slug);
     const category = String(item.category || '').trim();
     const location = String(item.location || '').replace(/\s+/g, ' ').trim();
@@ -1054,7 +1051,7 @@ function App() {
     const body = fullBody.length > bodyLimit
       ? fullBody.slice(0, bodyLimit).replace(/\s+\S*$/, '').trimEnd() + '…'
       : fullBody;
-    const link = window.location.origin + '/#updates';
+    const link = window.location.origin + '/newsroom#update/' + encodeURIComponent(String(item.id));
     const message = [
       '📰 EDUKEN CONSULT UPDATE',
       '',
@@ -1158,11 +1155,16 @@ function App() {
             .trim()
             .slice(0, 220);
           const slug = String(payload.slug || makeSlug(title));
+          const savedContentId = String(form.id || saveResponse?.data?.id || saveResponse?.data?.item?.id || saveResponse?.data?.record?.id || '');
           const link = table === 'opportunities'
             ? articleUrl(slug)
-            : table === 'admissions'
-              ? window.location.origin + '/#admissions'
-              : window.location.origin + '/#updates';
+            : table === 'admissions' && savedContentId
+              ? window.location.origin + '/admissions#admission/' + encodeURIComponent(savedContentId)
+              : table === 'updates' && savedContentId
+                ? window.location.origin + '/newsroom#update/' + encodeURIComponent(savedContentId)
+                : table === 'admissions'
+                  ? window.location.origin + '/admissions'
+                  : window.location.origin + '/newsroom';
           const heading = table === 'opportunities'
             ? '📢 OPPORTUNITY UPDATE'
             : table === 'admissions'
