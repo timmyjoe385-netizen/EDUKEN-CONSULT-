@@ -4,6 +4,7 @@ import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
+import { formatNigeriaDate } from './lib/date-format';
 import {
   ArrowRight,
   BookOpen,
@@ -1776,7 +1777,7 @@ function App() {
                     <span className="tag">ADMIN ONLY · READ-ONLY CHECKS</span>
                     <p><a href="https://github.com/timmyjoe385-netizen/EDUKEN-CONSULT-/actions/workflows/health-check.yml" target="_blank" rel="noreferrer">Open monitoring run history and alert delivery logs ↗</a></p>
                     <p>Scheduled monitoring sends separate email alerts. This page runs live checks when opened or refreshed; email configuration status does not guarantee inbox delivery.</p>
-                    {systemHealth?.checkedAt ? <small>Last checked: {new Date(systemHealth.checkedAt).toLocaleString()}</small> : null}
+                    {systemHealth?.checkedAt ? <small>Last checked: {formatNigeriaDate(systemHealth.checkedAt)}</small> : null}
                   </div>
                   <button className="primary" type="button" onClick={() => void loadSystemHealth()} disabled={systemHealthLoading}>{systemHealthLoading ? 'Checking…' : '↻ Check again'}</button>
                 </div>
@@ -1786,7 +1787,7 @@ function App() {
                   <div className="system-settings-list">
                     {systemHealth.checks.map(check => (
                       <article className="system-setting-row" key={check.name}>
-                        <span className="system-setting-copy"><b>{check.name}</b><small>{check.detail}</small><small>Checked: {new Date(check.checkedAt).toLocaleString()}</small></span>
+                        <span className="system-setting-copy"><b>{check.name}</b><small>{check.detail}</small><small>Checked: {formatNigeriaDate(check.checkedAt)}</small></span>
                         <span className="tag" role="status">{check.status === 'operational' ? '🟢 OPERATIONAL' : check.status === 'degraded' ? '🟠 DEGRADED' : check.status === 'down' ? '🔴 DOWN' : '⚪ NOT CHECKED'}</span>
                       </article>
                     ))}
@@ -1856,7 +1857,7 @@ function App() {
                                     <article className="analytics-card"><h3>Visitor countries</h3>{(analyticsSummary.countries || []).length ? analyticsSummary.countries.map((item: any) => <div className="analytics-row" key={item.label}><span>{item.label}</span><b>{item.count}</b></div>) : <p>Country data appears as traffic arrives.</p>}</article>
                                     <article className="analytics-card"><h3>Daily page views</h3>{(analyticsSummary.daily || []).length ? analyticsSummary.daily.map((item: any) => <div className="analytics-row" key={item.day}><span>{item.day}</span><b>{item.views}</b></div>) : <p>No daily trend yet.</p>}</article>
                                   </div>
-                                  <p className="analytics-privacy">{analyticsSummary.privacy || 'Analytics are anonymous and designed to avoid collecting personal details.'} Last updated {analyticsSummary.generatedAt ? new Date(analyticsSummary.generatedAt).toLocaleString() : 'just now'}.</p>
+                                  <p className="analytics-privacy">{analyticsSummary.privacy || 'Analytics are anonymous and designed to avoid collecting personal details.'} Last updated {analyticsSummary.generatedAt ? formatNigeriaDate(analyticsSummary.generatedAt) : 'just now'}.</p>
                                 </>
                               ) : null}
                             </section>
@@ -1872,7 +1873,7 @@ function App() {
                       <span className="tag">{item.status || 'New Requests'}</span>
                       <h3>{item.reference_number || 'Service request'} — {item.services?.name || 'Service enquiry'}</h3>
                       <p>{item.details}</p>
-                      <small>{item.customer_name} • {item.whatsapp} • {item.email || 'No email'} • {item.created_at ? new Date(item.created_at).toLocaleString() : ''}</small>
+                      <small>{item.customer_name} • {item.whatsapp} • {item.email || 'No email'} • {item.created_at ? formatNigeriaDate(item.created_at) : ''}</small>
                     </div>
                     <select aria-label={'Status for ' + (item.reference_number || 'service request')} value={item.status || 'New Requests'} disabled={item.status === 'Paid'} onChange={e => updateServiceRequest(item, e.target.value)}>
                       {item.status === 'Paid' && <option value="Paid" disabled>Paid (payment confirmed)</option>}

@@ -111,7 +111,7 @@ export default function StudentProgress() {
               const percentage = Number(item.score) / Number(item.total) * 100;
               return (
                 <div className="student-progress-attempt" key={item.submitted_at + '-' + index}>
-                  <span><strong>{item.subject || (item.mode === 'mock' ? 'Mixed mock' : 'Practice')}</strong><small>{new Date(item.submitted_at).toLocaleDateString()}</small></span>
+                  <span><strong>{item.subject || (item.mode === 'mock' ? 'Mixed mock' : 'Practice')}</strong><small>{formatNigeriaDate(item.submitted_at, 'date')}</small></span>
                   <span className="student-progress-result"><strong>{percentage.toFixed(1)}%</strong><small>{item.score}/{item.total}</small></span>
                 </div>
               );
