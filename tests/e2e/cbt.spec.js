@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const questionRows = (prefix, subject, count = 20, questionText = 'Practice question?', options = { A: 'A', B: 'B', C: 'C', D: 'D' }) =>
+const questionRows = (prefix, subject, count = 40, questionText = 'Practice question?', options = { A: 'A', B: 'B', C: 'C', D: 'D' }) =>
   Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index + 1}`, subject, question_text: questionText, options: typeof options === 'function' ? options(index) : options }));
 const attemptRows = (prefix, subject, count = 20, prompt = 'Practice question?', options = ['A', 'B', 'C', 'D']) =>
   Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index + 1}`, subject, prompt, options: typeof options === 'function' ? options(index) : options }));
