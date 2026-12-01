@@ -192,7 +192,7 @@ test('published CBT questions are graded by the server after submission', async 
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        items: questionRows('question-uuid', 'Use of English', 20, 'Choose the correct option.', index => index === 0
+        items: questionRows('question-uuid', 'Use of English', 40, 'Choose the correct option.', index => index === 0
       ? { A: 'Wrong', B: 'Right', C: 'Also wrong', D: 'Not this one' }
       : { A: 'Choice A', B: 'Choice B', C: 'Choice C', D: 'Choice D' }),
       }),
@@ -205,7 +205,7 @@ test('published CBT questions are graded by the server after submission', async 
       body: JSON.stringify({
         attemptToken: 'a'.repeat(64),
         durationSeconds: 900,
-        questions: attemptRows('question-uuid', 'Use of English', 20, 'Choose the correct option.', index => index === 0
+        questions: attemptRows('question-uuid', 'Use of English', 40, 'Choose the correct option.', index => index === 0
       ? ['Wrong', 'Right', 'Also wrong', 'Not this one']
       : ['Choice A', 'Choice B', 'Choice C', 'Choice D']),
       }),
@@ -219,8 +219,8 @@ test('published CBT questions are graded by the server after submission', async 
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        score: 1, total: 20, percent: 5, submittedAt: '2026-10-29T06:00:00.000Z',
-        review: reviewRows('question-uuid', 'Use of English', 20, 'Choose the correct option.', index => index === 0
+        score: 1, total: 40, percent: 2.5, submittedAt: '2026-10-29T06:00:00.000Z',
+        review: reviewRows('question-uuid', 'Use of English', 40, 'Choose the correct option.', index => index === 0
       ? ['Wrong', 'Right', 'Also wrong', 'Not this one']
       : ['Choice A', 'Choice B', 'Choice C', 'Choice D'], 'B', 'The second option is correct.'),
       }),
@@ -246,7 +246,7 @@ test('timed-out CBT automatically retries a temporary submission failure', async
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('question-timeout', 'Use of English', 20, 'Choose the correct option.', { A: 'Wrong', B: 'Right', C: 'Also wrong', D: 'Not this one' }) }),
+    body: JSON.stringify({ items: questionRows('question-timeout', 'Use of English', 40, 'Choose the correct option.', { A: 'Wrong', B: 'Right', C: 'Also wrong', D: 'Not this one' }) }),
   }));
   await page.route('**/api/cbt/start*', route => route.fulfill({
     status: 201,
@@ -254,7 +254,7 @@ test('timed-out CBT automatically retries a temporary submission failure', async
     body: JSON.stringify({
       attemptToken: 'b'.repeat(64),
       durationSeconds: 1,
-      questions: attemptRows('question-timeout', 'Use of English', 20, 'Choose the correct option.', ['Wrong', 'Right', 'Also wrong', 'Not this one']),
+      questions: attemptRows('question-timeout', 'Use of English', 40, 'Choose the correct option.', ['Wrong', 'Right', 'Also wrong', 'Not this one']),
     }),
   }));
 
@@ -273,8 +273,8 @@ test('timed-out CBT automatically retries a temporary submission failure', async
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        score: 1, total: 20, percent: 5, submittedAt: new Date(Date.now()).toISOString(),
-        review: reviewRows('question-timeout', 'Use of English', 20, 'Choose the correct option.', ['Wrong', 'Right', 'Also wrong', 'Not this one'], 'B', 'The second option is correct.'),
+        score: 1, total: 40, percent: 2.5, submittedAt: new Date(Date.now()).toISOString(),
+        review: reviewRows('question-timeout', 'Use of English', 40, 'Choose the correct option.', ['Wrong', 'Right', 'Also wrong', 'Not this one'], 'B', 'The second option is correct.'),
       }),
     });
   });
@@ -324,16 +324,16 @@ test('hero timed-mock button sends the displayed default question count', async 
 test('manual CBT submission warns before submitting unanswered questions', async ({ page }) => {
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('unanswered', 'Use of English', 20, 'Question one?') }),
+    body: JSON.stringify({ items: questionRows('unanswered', 'Use of English', 40, 'Question one?') }),
   }));
   let submitCalls = 0;
   await page.route('**/api/cbt/start*', route => route.fulfill({
     status: 201, contentType: 'application/json',
-    body: JSON.stringify({ attemptToken: 'd'.repeat(64), durationSeconds: 900, questions: attemptRows('unanswered', 'Use of English', 20, 'Question one?') }),
+    body: JSON.stringify({ attemptToken: 'd'.repeat(64), durationSeconds: 900, questions: attemptRows('unanswered', 'Use of English', 40, 'Question one?') }),
   }));
   await page.route('**/api/cbt/submit*', async route => {
     submitCalls += 1;
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ score: 0, total: 20, percent: 0, review: reviewRows('unanswered', 'Use of English', 20, 'Question one?') }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ score: 0, total: 40, percent: 0, review: reviewRows('unanswered', 'Use of English', 40, 'Question one?') }) });
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
@@ -366,8 +366,8 @@ test('Try again preserves the selected timed-mock question count', async ({ page
     }) });
   });
   await page.route('**/api/cbt/submit*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-    score: 0, total: 20, percent: 0,
-    review: Array.from({ length: 20 }, (_, index) => ({ id: 'timed-q-' + index, subject: 'Use of English', prompt: 'Mock question ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })),
+    score: 0, total: 40, percent: 0,
+    review: Array.from({ length: 40 }, (_, index) => ({ id: 'timed-q-' + index, subject: 'Use of English', prompt: 'Mock question ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })),
   }) }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Try a timed mock/i }).click();
@@ -492,12 +492,12 @@ test('subject practice selector starts the exact number of questions selected', 
 test('CBT calculator performs basic arithmetic and closes', async ({ page }) => {
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('calc-q', 'Mathematics', 20, 'Calculate.', { A: '1', B: '2', C: '3', D: '4' }) }),
+    body: JSON.stringify({ items: questionRows('calc-q', 'Mathematics', 40, 'Calculate.', { A: '1', B: '2', C: '3', D: '4' }) }),
   }));
   await page.route('**/api/cbt/start*', route => route.fulfill({
     status: 201, contentType: 'application/json',
     body: JSON.stringify({ attemptToken: 'd'.repeat(64), durationSeconds: 900,
-      questions: attemptRows('calc-q', 'Mathematics', 20, 'Calculate.', ['1', '2', '3', '4']) }),
+      questions: attemptRows('calc-q', 'Mathematics', 40, 'Calculate.', ['1', '2', '3', '4']) }),
   }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.locator('#cbt-subject-select').selectOption('Mathematics');
@@ -518,16 +518,16 @@ test('CBT calculator performs basic arithmetic and closes', async ({ page }) => 
 test('Finish and see results also warns about unanswered questions', async ({ page }) => {
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('finish-unanswered', 'Use of English', 20, 'Question?') }),
+    body: JSON.stringify({ items: questionRows('finish-unanswered', 'Use of English', 40, 'Question?') }),
   }));
   let submitCalls = 0;
   await page.route('**/api/cbt/start*', route => route.fulfill({
     status: 201, contentType: 'application/json',
-    body: JSON.stringify({ attemptToken: 'f'.repeat(64), durationSeconds: 900, questions: attemptRows('finish-unanswered', 'Use of English', 20, 'Question?') }),
+    body: JSON.stringify({ attemptToken: 'f'.repeat(64), durationSeconds: 900, questions: attemptRows('finish-unanswered', 'Use of English', 40, 'Question?') }),
   }));
   await page.route('**/api/cbt/submit*', async route => {
     submitCalls += 1;
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ score: 0, total: 20, percent: 0, review: reviewRows('finish-unanswered', 'Use of English', 20, 'Question?') }) });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ score: 0, total: 40, percent: 0, review: reviewRows('finish-unanswered', 'Use of English', 40, 'Question?') }) });
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Start free practice/i }).click();
@@ -553,7 +553,7 @@ test('subject practice remains available when the initial question list contains
     startPayload = route.request().postDataJSON();
     await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
       attemptToken: 'g'.repeat(64), durationSeconds: 60,
-      questions: attemptRows('english-from-server', 'Use of English', 20, 'English question?'),
+      questions: attemptRows('english-from-server', 'Use of English', 40, 'English question?'),
     }) });
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
