@@ -3143,15 +3143,15 @@ function App() {
                       'Review the official requirements before applying.'}
                   </p>
                   <div className="spotlight-meta">
-                    <span>
+                    <span className={o.verified ? 'verified-pill spotlight-verified' : 'spotlight-source-note'}>
                       {o.verified
                         ? '✓ Verified by EDUKEN'
                         : o.sourceUrl
                           ? 'Source available'
                           : 'Verify with provider'}
                     </span>
-                    <button onClick={() => openOpportunity(o)}>
-                      Review & apply <ArrowRight size={14} />
+                    <button className="spotlight-apply-button" onClick={() => openOpportunity(o)}>
+                      Review &amp; Apply <ArrowRight size={15} />
                     </button>
                   </div>
                 </article>
