@@ -4784,3 +4784,73 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   z-index: auto !important;
   transform: none !important;
 }
+
+
+/* Homepage closing-soon opportunity actions: separate trust badge from the primary action. */
+.site .spotlight-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.site .spotlight-meta .spotlight-verified,
+.site .spotlight-meta .spotlight-source-note {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.site .spotlight-meta .spotlight-source-note {
+  color: #52665a;
+  font-size: 12px;
+  font-weight: 650;
+}
+.site .spotlight-meta .spotlight-apply-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 11px 17px;
+  border: 1px solid #174b38;
+  border-radius: 12px;
+  background: #174b38;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 5px 13px rgba(23,75,56,.16);
+  transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.site .spotlight-meta .spotlight-apply-button:hover {
+  background: #103c2c;
+  border-color: #103c2c;
+  box-shadow: 0 8px 18px rgba(23,75,56,.22);
+  transform: translateY(-1px);
+}
+.site .spotlight-meta .spotlight-apply-button:focus-visible {
+  outline: 3px solid #91d5ae;
+  outline-offset: 3px;
+}
+.site .spotlight-meta .spotlight-apply-button svg {
+  flex: 0 0 auto;
+}
+@media (max-width: 560px) {
+  .site .spotlight-meta {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .site .spotlight-meta .spotlight-apply-button {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+html[data-theme="dark"] .site .spotlight-meta .spotlight-source-note {
+  color: #c3d2c8;
+}
