@@ -4787,7 +4787,7 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
 
 
 /* Homepage closing-soon opportunity actions: separate trust badge from the primary action. */
-.site .spotlight-meta {
+.site .closing-card .spotlight-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4795,8 +4795,8 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   flex-wrap: wrap;
   margin-top: 18px;
 }
-.site .spotlight-meta .spotlight-verified,
-.site .spotlight-meta .spotlight-source-note {
+.site .closing-card .spotlight-meta .spotlight-verified,
+.site .closing-card .spotlight-meta .spotlight-source-note {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -4808,7 +4808,7 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   font-size: 12px;
   font-weight: 650;
 }
-.site .spotlight-meta .spotlight-apply-button {
+.site .closing-card .spotlight-meta .spotlight-apply-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4827,17 +4827,17 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
   box-shadow: 0 5px 13px rgba(23,75,56,.16);
   transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
-.site .spotlight-meta .spotlight-apply-button:hover {
+.site .closing-card .spotlight-meta .spotlight-apply-button:hover {
   background: #103c2c;
   border-color: #103c2c;
   box-shadow: 0 8px 18px rgba(23,75,56,.22);
   transform: translateY(-1px);
 }
-.site .spotlight-meta .spotlight-apply-button:focus-visible {
+.site .closing-card .spotlight-meta .spotlight-apply-button:focus-visible {
   outline: 3px solid #91d5ae;
   outline-offset: 3px;
 }
-.site .spotlight-meta .spotlight-apply-button svg {
+.site .closing-card .spotlight-meta .spotlight-apply-button svg {
   flex: 0 0 auto;
 }
 @media (max-width: 560px) {
@@ -4851,6 +4851,6 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
     min-height: 48px;
   }
 }
-html[data-theme="dark"] .site .spotlight-meta .spotlight-source-note {
+html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-note {
   color: #c3d2c8;
 }
