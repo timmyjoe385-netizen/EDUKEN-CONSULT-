@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
+import { formatNigeriaDate } from './lib/date-format';
 
 type SubjectStat = { subject: string; attempts: number; score: number; total: number; accuracy: number };
 type Student = {
@@ -62,17 +63,17 @@ export default function CbtMonitoringAdmin() {
         </select>
       </div>
       {current ? <section className="system-settings-panel" style={{ marginTop: 18 }}>
-        <div className="analytics-toolbar"><div><span className="tag">STUDENT PROFILE</span><h2>@{current.username}</h2><p>Last active: {current.last_active ? new Date(current.last_active).toLocaleString() : 'No completed activity'}</p></div><button className="secondary" type="button" onClick={() => setSelected('')}>Back to all students</button></div>
+        <div className="analytics-toolbar"><div><span className="tag">STUDENT PROFILE</span><h2>@{current.username}</h2><p>Last active: {current.last_active ? formatNigeriaDate(current.last_active) : 'No completed activity'}</p></div><button className="secondary" type="button" onClick={() => setSelected('')}>Back to all students</button></div>
         <div className="student-progress-metrics">
           <article><span>Attempts</span><strong>{current.attempts}</strong></article><article><span>Accuracy</span><strong>{pct(current.accuracy)}</strong></article><article><span>Questions</span><strong>{current.questions.toLocaleString()}</strong></article><article><span>Active days · 30d</span><strong>{current.active_days_30}</strong></article><article><span>Average time / attempt</span><strong>{duration(current.average_duration_seconds)}</strong></article><article><span>Incomplete sessions</span><strong>{current.incomplete_attempts}</strong></article>
         </div>
         <h3>Subject performance</h3>
         {current.subjects.length ? current.subjects.map(subject => <div className="system-setting-row" key={subject.subject}><span className="system-setting-copy"><b>{subject.subject}</b><small>{subject.attempts} attempts · {subject.score}/{subject.total} correct</small></span><strong>{pct(subject.accuracy)}</strong></div>) : <p>No subject-level records yet.</p>}
         <h3>Recent completed attempts</h3>
-        {current.recent.length ? current.recent.map((attempt, index) => <div className="system-setting-row" key={attempt.submitted_at + index}><span className="system-setting-copy"><b>{attempt.subject || 'Mixed mock'} · {attempt.mode}</b><small>{new Date(attempt.submitted_at).toLocaleString()} · {duration(attempt.duration_seconds)}</small></span><strong>{attempt.score}/{attempt.total} ({pct(attempt.total ? attempt.score / attempt.total * 100 : 0)})</strong></div>) : <p>No completed attempts yet.</p>}
+        {current.recent.length ? current.recent.map((attempt, index) => <div className="system-setting-row" key={attempt.submitted_at + index}><span className="system-setting-copy"><b>{attempt.subject || 'Mixed mock'} · {attempt.mode}</b><small>{formatNigeriaDate(attempt.submitted_at)} · {duration(attempt.duration_seconds)}</small></span><strong>{attempt.score}/{attempt.total} ({pct(attempt.total ? attempt.score / attempt.total * 100 : 0)})</strong></div>) : <p>No completed attempts yet.</p>}
       </section> : <div className="system-settings-list">
         {students.map(student => <button type="button" className="system-setting-row" key={student.user_id} onClick={() => setSelected(student.user_id)} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}>
-          <span className="system-setting-copy"><b>@{student.username}</b><small>{student.attempts} completed attempts · {student.questions} questions · Last active {student.last_active ? new Date(student.last_active).toLocaleDateString() : 'Never'}</small></span>
+          <span className="system-setting-copy"><b>@{student.username}</b><small>{student.attempts} completed attempts · {student.questions} questions · Last active {student.last_active ? formatNigeriaDate(student.last_active, 'date') : 'Never'}</small></span>
           <strong>{pct(student.accuracy)} <span aria-hidden="true">›</span></strong>
         </button>)}
         {!students.length ? <div className="admin-empty">No students match this search.</div> : null}
