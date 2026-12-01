@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api, auth, usesIsolatedTestBackend } from './lib/api';
+import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
 import {
   Bell,
@@ -655,7 +656,7 @@ export default function PlatformHub({
               <small>
                 {item.service_requests?.reference_number ? 'Request ' + item.service_requests.reference_number : 'Service request'}
                 {item.service_requests?.services?.name ? ' · ' + item.service_requests.services.name : ''}
-                {item.published_at ? ' · Published ' + new Date(item.published_at).toLocaleDateString('en-NG') : ''}
+                {item.published_at ? ' · Published ' + formatNigeriaDate(item.published_at, 'date') : ''}
               </small>
               <small>{item.original_filename} · {Math.max(1, Math.ceil(Number(item.file_size_bytes || 0) / 1024))} KB</small>
             </div>
@@ -807,7 +808,7 @@ export default function PlatformHub({
                     <div role="timer" aria-live="off" style={{ margin: '12px 0', padding: '10px 12px', borderRadius: 10, background: walletTransferCountdown === 'Expired' ? '#fff0f0' : '#eef8f1', color: walletTransferCountdown === 'Expired' ? '#9b1c1c' : '#14532d' }}>
                       <span style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>Time remaining</span>
                       <strong style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{walletTransferCountdown ?? 'Checking expiry…'}</strong>
-                      <small style={{ display: 'block', marginTop: 4 }}>Expires: {new Date(walletTransferInfo.expiresAt).toLocaleString('en-NG')}</small>
+                      <small style={{ display: 'block', marginTop: 4 }}>Expires: {formatNigeriaDate(walletTransferInfo.expiresAt)}</small>
                     </div>
                   ) : <p><b>Expiry time was not supplied by the bank. Confirm validity before transferring.</b></p>}
                   <p>Reference: <b>{walletTransferInfo.reference}</b></p>
@@ -844,8 +845,8 @@ export default function PlatformHub({
                     <div className="drawer-item" key={transaction.id}>
                       <div>
                         <b>{label}</b>
-                        <small>{transaction.description || new Date(transaction.created_at).toLocaleString()}</small>
-                        <small>{new Date(transaction.created_at).toLocaleString('en-NG')}</small>
+                        <small>{transaction.description || formatNigeriaDate(transaction.created_at)}</small>
+                        <small>{formatNigeriaDate(transaction.created_at)}</small>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <b>{isCredit ? '+' : '−'}₦{Number(transaction.amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
