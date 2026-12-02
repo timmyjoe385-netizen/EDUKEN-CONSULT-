@@ -112,3 +112,50 @@ $$;
 
 revoke all on function public.cbt_weekly_top_three_candidates(date) from public, anon, authenticated;
 grant execute on function public.cbt_weekly_top_three_candidates(date) to service_role;
+
+-- Recognition notifications are separate from opt-in public email subscriptions.
+create table if not exists public.cbt_student_notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  notification_type text not null check (notification_type in ('weekly_award')),
+  title text not null,
+  message text not null,
+  target_path text not null default '/student-arena',
+  related_award_id uuid references public.cbt_weekly_awards(id) on delete set null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists cbt_student_notifications_user_created_idx
+  on public.cbt_student_notifications (user_id, created_at desc);
+alter table public.cbt_student_notifications enable row level security;
+revoke all on public.cbt_student_notifications from public, anon, authenticated;
+grant select on public.cbt_student_notifications to authenticated;
+create policy "Students read only their own CBT notifications"
+  on public.cbt_student_notifications for select to authenticated
+  using (auth.uid() = user_id);
+create policy "Students mark only their own CBT notifications read"
+  on public.cbt_student_notifications for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists public.cbt_public_recognition_announcements (
+  id uuid primary key default gen_random_uuid(),
+  award_id uuid not null unique references public.cbt_weekly_awards(id) on delete cascade,
+  username_snapshot text not null,
+  week_start date not null,
+  week_end date not null,
+  award_rank smallint not null check (award_rank between 1 and 3),
+  score integer not null,
+  total integer not null,
+  percentage numeric(5,2) not null,
+  is_published boolean not null default false,
+  published_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists cbt_public_recognition_week_idx
+  on public.cbt_public_recognition_announcements (week_start desc, award_rank);
+alter table public.cbt_public_recognition_announcements enable row level security;
+revoke all on public.cbt_public_recognition_announcements from public, anon, authenticated;
+grant select on public.cbt_public_recognition_announcements to anon, authenticated;
+create policy "Anyone can view published weekly recognition announcements"
+  on public.cbt_public_recognition_announcements for select to anon, authenticated
+  using (is_published = true);
