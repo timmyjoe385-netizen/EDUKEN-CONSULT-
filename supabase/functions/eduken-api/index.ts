@@ -3891,7 +3891,7 @@ Deno.serve(async (req) => {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [];
           if (!previousOpportunity.is_published && data.is_published) {
             tasks.push({
-              run: () => notifyOpportunitySubscribers(data),
+              run: () => notifyOpportunitySubscribers(data, req),
               errorLabel: "Opportunity was saved, but subscriber notifications failed.",
               warning: "Subscriber notifications could not be completed.",
             });
@@ -3915,7 +3915,7 @@ Deno.serve(async (req) => {
           data.is_published
         ) {
           warnings = await runContentSaveSideEffects([{
-            run: () => notifyEditorialSubscribers(table, data),
+            run: () => notifyEditorialSubscribers(table, data, req),
             errorLabel: "Editorial content was saved, but subscriber notifications failed.",
             warning: "Subscriber notifications could not be completed.",
           }]);
