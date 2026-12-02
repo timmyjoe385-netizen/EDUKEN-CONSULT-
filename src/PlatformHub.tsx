@@ -48,6 +48,13 @@ const deadlineState = (value: unknown) => {
   return { label: '⏳ ' + days + ' days left', tone: 'open' };
 };
 
+const decodePushKey = (value: string) => {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  return Uint8Array.from(raw, character => character.charCodeAt(0));
+};
+
 function formatWalletTransferCountdown(expiresAt: string | null, now: number): string | null {
   if (!expiresAt) return null;
   const expiresAtMs = new Date(expiresAt).getTime();
@@ -113,6 +120,10 @@ export default function PlatformHub({
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
   const [notificationFilter, setNotificationFilter] = useState('all');
+  const [pushPublicKey, setPushPublicKey] = useState<string | null>(null);
+  const [pushPermission, setPushPermission] = useState<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
   const [course, setCourse] = useState('');
@@ -136,6 +147,19 @@ export default function PlatformHub({
   const [walletTransferKey, setWalletTransferKey] = useState('');
   const [walletTransferInfo, setWalletTransferInfo] = useState<{ accountNumber: string; bankName: string; accountName: string | null; amount: number; expiresAt: string | null; reference: string } | null>(null);
   const [walletTransferNow, setWalletTransferNow] = useState(Date.now());
+  useEffect(() => {
+    let active = true;
+    api.get('/api/push/public-key')
+      .then(result => {
+        if (active) setPushPublicKey(typeof result.data?.publicKey === 'string' ? result.data.publicKey : null);
+      })
+      .catch(() => {
+        if (active) setPushPublicKey(null);
+      });
+    if ('Notification' in window) setPushPermission(Notification.permission);
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (!walletTransferInfo?.expiresAt) return;
     const expiresAtMs = new Date(walletTransferInfo.expiresAt).getTime();
@@ -410,6 +434,52 @@ export default function PlatformHub({
       await refresh();
     }
     setOpen('tracker');
+  };
+
+  const toggleBrowserPush = async () => {
+    if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+    if (!pushPublicKey) {
+      setPushMessage('Browser push is not configured on the EDUKEN server yet. Your in-website inbox remains active.');
+      return;
+    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setPushMessage('This browser does not support browser notifications. Your in-website inbox remains active.');
+      setPushPermission('unsupported');
+      return;
+    }
+    setPushBusy(true);
+    setPushMessage('');
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) {
+        await api.delete('/api/user/push-subscriptions');
+        await api.post('/api/user/push-subscriptions', { endpoint: existing.endpoint });
+        await existing.unsubscribe();
+        setPushMessage('Browser notifications have been turned off for this device.');
+        return;
+      }
+      const permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      setPushPermission(permission);
+      if (permission !== 'granted') {
+        setPushMessage(permission === 'denied'
+          ? 'Browser permission was declined. You will still receive in-website notifications.'
+          : 'Browser permission was not granted. Your in-website inbox remains active.');
+        return;
+      }
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodePushKey(pushPublicKey) as BufferSource,
+      });
+      await api.post('/api/user/push-subscriptions', { subscription: subscription.toJSON() });
+      setPushMessage('Browser notifications are enabled on this device.');
+    } catch (error) {
+      setPushMessage(error instanceof Error ? error.message : 'Could not update browser notification settings.');
+    } finally {
+      setPushBusy(false);
+    }
   };
 
   const markRead = async (id?: string) => {
@@ -917,6 +987,17 @@ export default function PlatformHub({
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
             Your in-website inbox is automatic for every registered student. Browser push is being added separately and will only activate with your permission.
           </p>
+          <div style={{ border: '1px solid var(--border, #dce5df)', borderRadius: 12, padding: 12, margin: '12px 0' }}>
+            <strong>Browser notifications (optional)</strong>
+            <p style={{ fontSize: 13, lineHeight: 1.5, margin: '6px 0 10px' }}>
+              Receive important EDUKEN alerts on this device. Your in-website inbox works even if you decline.
+            </p>
+            <button className="secondary full" type="button" disabled={pushBusy || !pushPublicKey || pushPermission === 'unsupported'} onClick={() => void toggleBrowserPush()}>
+              {pushBusy ? 'Updating…' : pushPermission === 'granted' ? 'Turn off browser notifications' : 'Enable browser notifications'}
+            </button>
+            {!pushPublicKey ? <small>Browser push setup is pending server keys. In-website alerts are active.</small> : null}
+            {pushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, marginBottom: 0 }}>{pushMessage}</p> : null}
+          </div>
           <button className="secondary full" onClick={() => markRead()}>
             <Check size={15} /> Mark all as read
           </button>
