@@ -3419,6 +3419,17 @@ Deno.serve(async (req) => {
       return json({ profile: data || null });
     }
 
+    const certificateVerifyPath = path.match(/^\\/api\\/cbt\\/certificate\\/verify\\/([A-Za-z0-9-]+)$/);
+    if (certificateVerifyPath && req.method === "GET") {
+      const certificateId = certificateVerifyPath[1];
+      const { data, error } = await db.from("cbt_weekly_awards")
+        .select("certificate_id,certificate_name_snapshot,username_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
+        .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
+      return json({ valid: true, certificate: data });
+    }
+
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
