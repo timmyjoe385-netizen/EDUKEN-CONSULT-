@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261202090000_eduken_alerts_notification_metadata.sql", import.meta.url), "utf8");
+const pushMigration = readFileSync(new URL("../supabase/migrations/20261202093000_eduken_alerts_browser_push.sql", import.meta.url), "utf8");
 
 test("EDUKEN content notifications target registered users, not topic subscribers", () => {
   const helperStart = api.indexOf("async function notifyAllRegisteredStudents(");
@@ -53,7 +54,7 @@ test("browser push requires VAPID configuration and explicit Google-authenticate
 
 test("browser push delivery is opt-in per published post", () => {
   assert.match(api, /if \(item\.notify_browser_push === true\)/);
-  assert.match(api, /notify_browser_push boolean not null default false/);
+  assert.match(pushMigration, /notify_browser_push boolean not null default false/);
 });
 
 test("service worker displays and safely opens same-origin push notifications", () => {
