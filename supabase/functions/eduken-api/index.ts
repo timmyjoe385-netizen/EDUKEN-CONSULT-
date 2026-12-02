@@ -1121,15 +1121,46 @@ Deno.serve(async (req) => {
 
     if (path === "/api/user/notifications" && req.method === "GET") {
       const user = await requireGoogleUser(req);
-      return json({ items: await scoped("notifications", user.id) });
+      const existing = await scoped("notifications", user.id);
+      // PR #256 keeps award notices in its dedicated private table. Present
+      // those records in this same centre without exposing certificate names.
+      const { data: awardRows, error: awardError } = await db.from("cbt_student_notifications")
+        .select("id,notification_type,title,message,target_path,is_read,created_at")
+        .eq("user_id", user.id);
+      if (awardError && !["42P01", "PGRST205"].includes(awardError.code || "")) throw awardError;
+      const awards = (awardRows || []).map((item: any) => ({
+        id: "cbt:" + item.id,
+        title: item.title,
+        body: item.message,
+        category: "achievements",
+        url: item.target_path || "/student-arena",
+        read: Boolean(item.is_read),
+        created_at: item.created_at,
+      }));
+      return json({
+        items: [...existing, ...awards].sort((a: any, b: any) =>
+          new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        ),
+      });
     }
 
     if (path === "/api/user/notifications/read" && req.method === "POST") {
       const user = await requireGoogleUser(req); const b = await req.json();
+      if (!b.all && typeof b.id === "string" && b.id.startsWith("cbt:")) {
+        const { error } = await db.from("cbt_student_notifications")
+          .update({ is_read: true }).eq("id", b.id.slice(4)).eq("user_id", user.id);
+        if (error && !["42P01", "PGRST205"].includes(error.code || "")) throw error;
+        return json({ ok: true });
+      }
       let q = db.from("notifications").update({ read: true }).eq("user_id", user.id);
       if (!b.all && b.id) q = q.eq("id", b.id);
       const { error } = await q;
       if (error) throw error;
+      if (b.all) {
+        const { error: awardReadError } = await db.from("cbt_student_notifications")
+          .update({ is_read: true }).eq("user_id", user.id);
+        if (awardReadError && !["42P01", "PGRST205"].includes(awardReadError.code || "")) throw awardReadError;
+      }
       return json({ ok: true });
     }
 
