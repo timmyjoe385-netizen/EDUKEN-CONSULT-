@@ -8,7 +8,7 @@ Tracking: Issue #257.
 
 EDUKEN ALERTS is a built-in part of every registered student's EDUKEN account. Students do not need to opt in to have an in-website notification inbox. Important EDUKEN updates are delivered there automatically, alongside CBT recognition and certificate notices.
 
-Browser push is an additional delivery channel, not a prerequisite for receiving in-app notifications.
+The automatic in-website inbox is the primary and currently supported delivery channel. External browser push is deferred and is not required for the student notification experience.
 
 ## Student experience
 
@@ -23,18 +23,17 @@ Browser push is an additional delivery channel, not a prerequisite for receiving
 
 - Published important updates can trigger an in-app notification automatically.
 - Routine posts may appear in the inbox without a browser push.
-- Admin publishing controls can explicitly request a browser push for an important post.
+- Do not require or offer browser-push activation in the student interface in this release.
 - Drafts, unpublished content and failed publication attempts must never generate student alerts.
 - Deduplicate notifications by content item, recipient and channel/event so retries do not create duplicates.
 - Avoid notification fatigue: no push for every routine post by default.
 
-## Browser push
+## Deferred external notifications
 
-- Use a standards-based service worker and Push API with VAPID-backed server delivery.
-- Ask for browser notification permission only after a clear student action explaining the benefit; never bypass browser permission or repeatedly prompt after denial.
-- Handle unsupported browsers, denied permission, expired subscriptions, multiple devices, unsubscribe and delivery failures gracefully.
-- Students who do not grant browser permission continue to receive in-app notifications.
-- Push payloads should contain only a short title/body and a safe destination; do not expose private student data on a lock screen.
+- Browser push is postponed for this release; no VAPID keys or browser permission prompts are needed.
+- Keep the automatic in-website inbox fully functional without any external notification provider.
+- If off-site alerts are added later, evaluate a managed provider such as OneSignal. Such providers may manage browser-push credentials, but browser push still relies on the underlying web-push/VAPID standard.
+- Any future provider integration requires separate review of cost, privacy, consent, data handling and preview-only testing before production approval.
 
 ## Admin experience
 
@@ -59,24 +58,15 @@ Browser push is an additional delivery channel, not a prerequisite for receiving
 - Support idempotent notification creation, safe retries, stale subscription cleanup and rate limits.
 - Ensure a student can only list, read, or delete their own notifications and push subscriptions.
 
-## VAPID configuration and release operations
+## External notification configuration
 
-The feature code deliberately remains safe when VAPID is not configured: the public-key endpoint reports push as unavailable, the student opt-in control stays disabled, and the in-website inbox continues to work.
-
-Before enabling browser push in an environment:
-1. Generate a dedicated VAPID key pair for that environment (do not reuse production keys in preview).
-2. Store `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` as Supabase Edge Function secrets for that environment. Never commit these values or place the private key in frontend build variables.
-3. Redeploy the `eduken-api` Edge Function to that same environment.
-4. Verify the public-key endpoint returns the public key only, subscribe a test student after an explicit click, and send a test push from a published test post.
-5. Verify permission-denied and unsupported-browser fallbacks, then remove the test subscription.
-
-Production VAPID secrets, production schema changes, and production Edge Function deployment remain separate approval-gated operations. The isolated preview currently has no VAPID keys configured, so browser push remains intentionally disabled there until test keys are supplied.
+No VAPID configuration is required for the current in-website notification release. Do not block release on browser-push keys, service-worker push subscriptions or an external notification provider. Production secrets and deployments remain out of scope.
 
 ## Required verification before release
 
 - Unit and integration tests for publication rules, smart defaults, deduplication, read state, RLS/privacy and push delivery failures.
-- Browser tests for notification bell, unread count, filtering, direct links, permission granted/denied/unsupported states, and service-worker registration.
-- Isolated QA using non-production Supabase data and test VAPID keys.
+- Browser tests for notification bell, unread count, filtering, direct links, and signed-in student access.
+- Isolated QA using non-production Supabase data; no test VAPID keys are required.
 - Confirm the PR #256 integration on its feature branch without merging or deploying either workstream.
 - Production migration, VAPID secret configuration, edge-function deployment, service-worker release and production deployment require separate explicit approval.
 
