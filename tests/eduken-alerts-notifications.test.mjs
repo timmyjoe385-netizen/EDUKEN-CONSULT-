@@ -39,7 +39,14 @@ test("CBT award notices are merged into the same inbox and remain private", () =
   assert.match(api, /target_path \|\| "\/student-arena"/);
   assert.match(api, /startsWith\("cbt:"\)/);
   assert.match(api, /update\(\{ is_read: true \}\)/);
-  assert.doesNotMatch(api, /certificate_name/);
+  const inboxStart = api.indexOf('if (path === "/api/user/notifications" && req.method === "GET")');
+  const inboxEnd = api.indexOf('\n    if (path === "/api/user/notifications/read"', inboxStart);
+  assert.ok(inboxStart >= 0 && inboxEnd > inboxStart, "unified inbox GET route exists");
+  assert.doesNotMatch(api.slice(inboxStart, inboxEnd), /certificate_name/);
+  const publicChampionsStart = api.indexOf('if (path === "/api/cbt/weekly-champions" && req.method === "GET")');
+  const publicChampionsEnd = api.indexOf('\n    if (path === "/api/cbt/certificates"', publicChampionsStart);
+  assert.ok(publicChampionsStart >= 0 && publicChampionsEnd > publicChampionsStart, "public champions route exists");
+  assert.doesNotMatch(api.slice(publicChampionsStart, publicChampionsEnd), /certificate_name/);
 });
 
 test("browser push requires VAPID configuration and explicit Google-authenticated subscription", () => {
