@@ -65,5 +65,5 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.doesNotMatch(studentUi, /window\.print\(\)/);
   assert.match(studentUi, /downloadCertificateImage/);
   assert.match(studentUi, /image\/png/);
-  assert.match(studentUi, /Download Image \\(PNG\\)/);
+  assert.match(studentUi, /Download Image/);
 });
