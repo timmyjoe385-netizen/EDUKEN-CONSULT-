@@ -2048,6 +2048,7 @@ function App() {
                       'featured',
                       'urgent',
                       'notifyOnPublish',
+                      'notifyBrowserPush',
                     ];
                     const isBoolean = booleanFields.includes(field);
                     const isLongText = [
