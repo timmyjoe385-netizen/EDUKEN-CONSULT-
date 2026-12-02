@@ -954,28 +954,6 @@ export default function PlatformHub({
               </button>
             ))}
           </div>
-          {TOPICS.map(topic => {
-            const enabled = topics.includes(topic);
-            return (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                aria-label={topic + ' notifications'}
-                className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')}
-                key={topic}
-                onClick={() => toggleTopic(topic)}
-              >
-                <span className="topic-switch-label">{topic}</span>
-                <span className="topic-switch-state">
-                  <span className="topic-switch-track" aria-hidden="true">
-                    <span className="topic-switch-thumb" />
-                  </span>
-                  <b>{enabled ? 'ON' : 'OFF'}</b>
-                </span>
-              </button>
-            );
-          })}
           <h4>Recent alerts</h4>
           {alerts.filter(item => {
             if (notificationFilter === 'all') return true;
