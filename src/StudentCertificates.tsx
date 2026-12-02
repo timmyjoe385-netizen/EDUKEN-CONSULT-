@@ -23,6 +23,40 @@ type CertificateAward = {
 
 const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMPION" : rank === 2 ? "2ND PLACE — FIRST RUNNER-UP" : "3RD PLACE — SECOND RUNNER-UP";
 
+function loadCertificateImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image(); image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("The certificate image or QR code could not be loaded. Check your connection and try again."));
+    image.src = src;
+  });
+}
+function pdfFromJpeg(dataUrl: string, width: number, height: number): Blob {
+  const raw = atob(dataUrl.split(",")[1] || ""); const jpeg = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) jpeg[i] = raw.charCodeAt(i);
+  const enc = new TextEncoder(); const txt = (s: string) => enc.encode(s);
+  const a = txt("4 0 obj\n<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>\nstream\n");
+  const b = txt("\nendstream\nendobj\n"); const image = new Uint8Array(a.length + jpeg.length + b.length);
+  image.set(a,0); image.set(jpeg,a.length); image.set(b,a.length+jpeg.length);
+  const objs = [
+    txt("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+    txt("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
+    txt("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
+    image,
+    txt("5 0 obj\n<< /Length 34 >>\nstream\nq 842 0 0 595 0 0 cm /Im0 Do Q\nendstream\nendobj\n")
+  ];
+  const header = new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]);
+  const offsets: number[] = []; let pos = header.length;
+  for (const obj of objs) { offsets.push(pos); pos += obj.length; }
+  const xref = "xref\n0 6\n0000000000 65535 f \n" + offsets.map(n => String(n).padStart(10,"0") + " 00000 n \n").join("");
+  const trailer = "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + pos + "\n%%EOF";
+  const all = [header,...objs,txt(xref+trailer)]; const total = all.reduce((n,p) => n+p.length,0);
+  const bytes = new Uint8Array(total); let offset = 0;
+  for (const part of all) { bytes.set(part,offset); offset += part.length; }
+  return new Blob([bytes],{type:"application/pdf"});
+}
+
+
 export default function StudentCertificates() {
   const [profile, setProfile] = useState<CertificateProfile | null>(null);
   const [awards, setAwards] = useState<CertificateAward[]>([]);
@@ -34,6 +68,7 @@ export default function StudentCertificates() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<CertificateAward | null>(null);
+  const [pdfSaving, setPdfSaving] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -72,6 +107,50 @@ export default function StudentCertificates() {
     } finally {
       setSaving(false);
     }
+  }
+
+
+  async function downloadCertificatePdf() {
+    if (!selected) return;
+    setPdfSaving(true); setError(""); setNotice("");
+    try {
+      const verifyUrl = window.location.origin + "/verify/certificate/" + encodeURIComponent(selected.certificate_id);
+      const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=2&data=" + encodeURIComponent(verifyUrl);
+      const images = await Promise.all([loadCertificateImage("/icons/icon.svg"),loadCertificateImage(qrUrl)]);
+      const canvas = document.createElement("canvas"); canvas.width = 1600; canvas.height = 1131;
+      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Your browser could not prepare the certificate PDF.");
+      ctx.fillStyle = "#fffdf6"; ctx.fillRect(0,0,1600,1131);
+      const gradient = ctx.createRadialGradient(800,560,100,800,560,900);
+      gradient.addColorStop(0,"#ffffff"); gradient.addColorStop(1,"#eaf2e8"); ctx.fillStyle = gradient; ctx.fillRect(0,0,1600,1131);
+      ctx.strokeStyle = "#155b36"; ctx.lineWidth = 24; ctx.strokeRect(24,24,1552,1083);
+      ctx.strokeStyle = "#c9a64c"; ctx.lineWidth = 7; ctx.strokeRect(48,48,1504,1035);
+      ctx.drawImage(images[0],105,90,100,100); ctx.textAlign = "left"; ctx.fillStyle = "#123b29"; ctx.font = "bold 48px Georgia"; ctx.fillText("EDUKEN CONSULT",225,145);
+      ctx.font = "20px Arial"; ctx.fillStyle = "#557263"; ctx.fillText("LEARN · COMPETE · IMPROVE",228,180);
+      ctx.textAlign = "center"; ctx.fillStyle = "#10452d"; ctx.font = "bold 92px Georgia"; ctx.fillText("CERTIFICATE",800,350);
+      ctx.fillStyle = "#a47b24"; ctx.font = "bold 34px Georgia"; ctx.fillText("O F   A C H I E V E M E N T",800,410);
+      ctx.fillStyle = "#294b39"; ctx.font = "28px Georgia"; ctx.fillText("This certificate is proudly presented to",800,490);
+      ctx.fillStyle = "#174c34"; ctx.font = "italic 68px cursive"; ctx.fillText(profile?.certificate_name || "Student Name",800,585,1180);
+      ctx.strokeStyle = "#c69d3b"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(390,610); ctx.lineTo(1210,610); ctx.stroke();
+      ctx.fillStyle = "#294b39"; ctx.font = "27px Georgia"; ctx.fillText("In recognition of outstanding performance as",800,665);
+      ctx.fillStyle = "#155b36"; ctx.fillRect(190,700,1220,76); ctx.strokeStyle = "#d4ad45"; ctx.lineWidth = 5; ctx.strokeRect(190,700,1220,76);
+      ctx.fillStyle = "#fff7dc"; ctx.font = "bold 32px Georgia"; ctx.fillText(rankLabel(selected.award_rank),800,749,1160);
+      ctx.fillStyle = "#173f2c"; ctx.font = "bold 32px Georgia"; ctx.fillText("EDUKEN Weekly CBT Competition",800,855);
+      const start = new Date(selected.week_start+"T00:00:00").toLocaleDateString("en-NG");
+      const end = new Date(selected.week_end+"T00:00:00").toLocaleDateString("en-NG");
+      ctx.fillStyle = "#385646"; ctx.font = "24px Arial"; ctx.fillText("Week: "+start+" – "+end+"  |  Score: "+selected.score+"/"+selected.total+" ("+Number(selected.percentage).toFixed(2)+"%)",800,900);
+      ctx.font = "italic 23px Georgia"; ctx.fillText("Your dedication and hard work inspire excellence!",800,945);
+      ctx.drawImage(images[1],105,850,190,190); ctx.textAlign = "left"; ctx.font = "bold 18px Arial"; ctx.fillStyle = "#155b36"; ctx.fillText("SCAN TO VERIFY",105,1060);
+      ctx.textAlign = "center"; ctx.font = "italic bold 30px cursive"; ctx.fillStyle = "#174c34"; ctx.fillText("EDUKEN Team",800,1040);
+      ctx.font = "16px Arial"; ctx.fillText("Authorised Signature · EDUKEN CONSULT",800,1068);
+      ctx.textAlign = "right"; ctx.font = "bold 17px Arial"; ctx.fillText("Certificate ID: "+selected.certificate_id,1480,1090);
+      const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),1600,1131);
+      const url = URL.createObjectURL(blob); const link = document.createElement("a");
+      link.href=url; link.download="EDUKEN-Certificate-"+selected.certificate_id+".pdf";
+      document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+      setNotice("Your certificate PDF has been prepared for download.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The certificate PDF could not be created. Please try again.");
+    } finally { setPdfSaving(false); }
   }
 
   if (loading) return <section className="student-certificates"><p>Loading your achievements…</p></section>;
@@ -152,7 +231,7 @@ export default function StudentCertificates() {
         <div className="certificate-preview-backdrop" role="dialog" aria-modal="true" aria-label="EDUKEN certificate preview">
           <div className="certificate-preview-actions">
             <button type="button" onClick={() => setSelected(null)}>Close</button>
-            <button type="button" onClick={() => window.print()}>Print / Save as PDF</button>
+            <button type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
           </div>
           <article className="eduken-certificate-print">
             <div className="certificate-topline"><img className="certificate-brand-logo" src="/icons/icon.svg" alt="EDUKEN CONSULT logo" /><div><strong>EDUKEN CONSULT</strong><small>LEARN · COMPETE · IMPROVE</small></div><div className="certificate-seal">EDUKEN<br/>CBT</div></div>
@@ -166,7 +245,7 @@ export default function StudentCertificates() {
               <p>Week: {new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-NG")} &nbsp; | &nbsp; Score: {selected.percentage}%</p>
               <em>Your dedication and hard work inspire excellence!</em>
             </div>
-            <div className="certificate-footer"><div className="certificate-verify"><strong>SCAN TO VERIFY</strong><a href={`${window.location.origin}/verify/certificate/${encodeURIComponent(selected.certificate_id)}`} target="_blank" rel="noreferrer"><img className="certificate-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(`${window.location.origin}/verify/certificate/${selected.certificate_id}`)}`} alt="QR code to verify this EDUKEN certificate" loading="eager" /><small>Open verification page</small></a><small>{selected.certificate_id}</small></div><div className="certificate-signature"><strong>EDUKEN Team</strong><small>Authorised Signature</small><small>EDUKEN CONSULT</small></div><div className="certificate-id"><small>Certificate ID:</small><strong>{selected.certificate_id}</strong></div></div>
+            <div className="certificate-footer"><div className="certificate-verify"><strong>SCAN TO VERIFY</strong><a href={`${window.location.origin}/verify/certificate/${encodeURIComponent(selected.certificate_id)}`} target="_blank" rel="noreferrer"><img className="certificate-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(`${window.location.origin}/verify/certificate/${selected.certificate_id}`)}`} alt="QR code to verify this EDUKEN certificate" loading="eager" crossOrigin="anonymous" /><small>Open verification page</small></a><small>{selected.certificate_id}</small></div><div className="certificate-signature"><strong>EDUKEN Team</strong><small>Authorised Signature</small><small>EDUKEN CONSULT</small></div><div className="certificate-id"><small>Certificate ID:</small><strong>{selected.certificate_id}</strong></div></div>
           </article>
           <p className="certificate-print-note">Use your device's print menu and choose “Save as PDF” to keep a PDF copy. This preview is available for approved awards only.</p>
         </div>
