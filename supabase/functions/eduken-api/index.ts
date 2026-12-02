@@ -3516,6 +3516,22 @@ Deno.serve(async (req) => {
       }).select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,approved_at").single();
       if (awardError?.code === "23505") return json({ error: "This weekly position has already been approved." }, 409);
       if (awardError) throw awardError;
+      const { error: privateNoticeError } = await db.from("cbt_student_notifications").insert({
+        user_id: userId, notification_type: "weekly_award",
+        title: "You've been recognised by EDUKEN!",
+        message: "Congratulations! You have been approved as weekly CBT position #" + requestedRank + ". Your certificate is being prepared in My Achievements.",
+        target_path: "/student-arena",
+        related_award_id: award.id,
+      });
+      if (privateNoticeError) throw privateNoticeError;
+      const { error: publicNoticeError } = await db.from("cbt_public_recognition_announcements").insert({
+        award_id: award.id, username_snapshot: candidate.username,
+        week_start: candidate.week_start, week_end: candidate.week_end,
+        award_rank: requestedRank, score: candidate.score, total: candidate.total,
+        percentage: Number(award.percentage), is_published: true,
+        published_at: new Date().toISOString(),
+      });
+      if (publicNoticeError) throw publicNoticeError;
       return json({ award }, 201);
     }
 
