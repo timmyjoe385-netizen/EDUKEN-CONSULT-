@@ -87,3 +87,11 @@ test("browser push subscriptions are disabled by default on every supported cont
     assert.match(pushMigration, new RegExp(`alter table public\\.${table}[\\s\\S]{0,160}notify_browser_push boolean not null default false`, "i"));
   }
 });
+
+test("student notification categories normalize admissions, scholarships, jobs and general updates", () => {
+  assert.match(api, /normalizeStudentNotificationCategory/);
+  assert.match(api, /jamb\|utme\|admission\|caps\|matriculation/);
+  assert.match(api, /scholarship\|grant\|bursary\|fellowship/);
+  assert.match(api, /job\|internship\|career\|vacancy\|employment/);
+  assert.match(api, /return "updates"/);
+});
