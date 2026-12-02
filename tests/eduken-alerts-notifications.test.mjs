@@ -61,6 +61,7 @@ test("service worker displays and safely opens same-origin push notifications", 
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /addEventListener\('push'/);
   assert.match(sw, /showNotification/);
+  assert.match(sw, /icons\/icon\.svg/);
   assert.match(sw, /target\.origin !== self\.location\.origin/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 });
