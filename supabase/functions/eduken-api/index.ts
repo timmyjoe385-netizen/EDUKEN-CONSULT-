@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
@@ -298,6 +299,58 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
  * and notes such as "(tomorrow)"). Empty optional deadlines are stored as NULL.
  */
 
+const vapidPublicKey = () => Deno.env.get("VAPID_PUBLIC_KEY") || "";
+const vapidPrivateKey = () => Deno.env.get("VAPID_PRIVATE_KEY") || "";
+const vapidSubject = () => Deno.env.get("VAPID_SUBJECT") || "mailto:edukenconsult00@gmail.com";
+
+async function sendBrowserPushToSubscribers(
+  subscriptions: any[],
+  payload: Record<string, unknown>,
+) {
+  const publicKey = vapidPublicKey();
+  const privateKey = vapidPrivateKey();
+  if (!publicKey || !privateKey) {
+    throw new Error("Browser push is selected for this post, but VAPID keys are not configured on the EDUKEN API.");
+  }
+  webpush.setVapidDetails(vapidSubject(), publicKey, privateKey);
+  const expired: string[] = [];
+  const outcomes = await Promise.allSettled(subscriptions.map(async (row: any) => {
+    try {
+      await webpush.sendNotification({
+        endpoint: row.endpoint,
+        keys: { p256dh: row.p256dh, auth: row.auth },
+      }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });
+    } catch (error: any) {
+      const statusCode = Number(error?.statusCode || error?.status || 0);
+      if (statusCode === 404 || statusCode === 410) expired.push(row.id);
+      else throw error;
+    }
+  }));
+  if (expired.length) {
+    const { error } = await db.from("push_subscriptions").delete().in("id", expired);
+    if (error) console.error("EDUKEN push expired subscription cleanup failed:", error.message);
+  }
+  const failed = outcomes.filter(result => result.status === "rejected");
+  if (failed.length) throw new Error(String((failed[0] as PromiseRejectedResult).reason?.message || "Some browser push deliveries failed."));
+}
+
+async function sendBrowserPushToAllStudents(
+  title: string,
+  body: string,
+  urlPath: string,
+) {
+  const { data, error } = await db.from("push_subscriptions")
+    .select("id,endpoint,p256dh,auth").limit(5000);
+  if (error) throw error;
+  if (!data?.length) return;
+  await sendBrowserPushToSubscribers(data, {
+    title: title.slice(0, 120),
+    body: body.slice(0, 180),
+    url: urlPath,
+    tag: "eduken:" + urlPath,
+  });
+}
+
 async function notifyAllRegisteredStudents(
   sourceType: "opportunities" | "admissions" | "updates",
   item: Record<string, any>,
@@ -339,10 +392,13 @@ async function notifyAllRegisteredStudents(
     }
     if (users.length < 1000) break;
   }
+  if (item.notify_browser_push === true) {
+    await sendBrowserPushToAllStudents(title, body, urlPath);
+  }
 }
 
 async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
-  if (!opportunity.notify_on_publish || !opportunity.is_published) return;
+  if (!opportunity.is_published) return;
   const systemSettings = await readSystemSettings();
   if (!systemSettings.subscriberNotificationsEnabled) return;
   const category = String(opportunity.category || "opportunities").trim().toLowerCase();
@@ -356,7 +412,7 @@ async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
 }
 
 async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>) {
-  if (!item.notify_on_publish || !item.is_published) return;
+  if (!item.is_published) return;
   const category = String(item.category || (table === "admissions" ? "admissions" : "updates")).trim().toLowerCase();
   const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update"));
   const body = [
@@ -1117,6 +1173,48 @@ Deno.serve(async (req) => {
         if (!data) return json({ error: "Tracker item not found." }, 404);
         return json({ ok: true });
       }
+    }
+
+    if (path === "/api/push/public-key" && req.method === "GET") {
+      const publicKey = vapidPublicKey();
+      return json({ enabled: Boolean(publicKey), publicKey: publicKey || null });
+    }
+
+    if (path === "/api/user/push-subscriptions" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const subscription = parsed.value.subscription as any;
+      const endpoint = String(subscription?.endpoint || "");
+      const p256dh = String(subscription?.keys?.p256dh || "");
+      const authKey = String(subscription?.keys?.auth || "");
+      if (!endpoint.startsWith("https://") || endpoint.length > 4096 || !p256dh || !authKey) {
+        return json({ error: "A valid browser push subscription is required." }, 400);
+      }
+      const { error } = await db.from("push_subscriptions").upsert({
+        user_id: user.id,
+        endpoint,
+        p256dh,
+        auth: authKey,
+        user_agent: String(req.headers.get("user-agent") || "").slice(0, 500),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "endpoint" });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (path === "/api/user/push-subscriptions" && req.method === "DELETE") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const endpoint = String(parsed.value.endpoint || "");
+      if (!endpoint.startsWith("https://") || endpoint.length > 4096) {
+        return json({ error: "A valid browser subscription endpoint is required." }, 400);
+      }
+      const { error } = await db.from("push_subscriptions").delete()
+        .eq("user_id", user.id).eq("endpoint", endpoint);
+      if (error) throw error;
+      return json({ ok: true });
     }
 
     if (path === "/api/user/notifications" && req.method === "GET") {
