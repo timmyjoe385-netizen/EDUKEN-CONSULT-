@@ -397,8 +397,7 @@ export default function PlatformHub({
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refreshNotifications();
     };
-    window.addEventListener('eduken-auth-changed', onAuthChanged);
-    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
+    window.addEventListener('eduken-auth-changed', onAuthChanged);    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
@@ -582,6 +581,25 @@ export default function PlatformHub({
           Save opportunities, track applications, manage alerts and research
           admissions from one mobile-first platform.
         </p>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={alerts.some(item => !item.read) ? `Open EDUKEN Alerts, ${alerts.filter(item => !item.read).length} unread` : 'Open EDUKEN Alerts'}
+          title="Open EDUKEN Alerts"
+          onClick={() => {
+            if (!auth.isGoogleSignedIn()) { void signIn(); return; }
+            setOpen('alerts');
+            void refreshNotifications();
+          }}
+          style={{ position: 'absolute', top: 12, right: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, borderRadius: 999, background: 'var(--surface, #fff)', border: '1px solid var(--border, #dce5df)', zIndex: 2 }}
+        >
+          <Bell size={20} />
+          {alerts.some(item => !item.read) ? (
+            <span aria-label={`${alerts.filter(item => !item.read).length} unread alerts`} style={{ position: 'absolute', top: -5, right: -5, minWidth: 19, height: 19, padding: '0 5px', borderRadius: 999, background: '#b42318', color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: '19px', textAlign: 'center' }}>
+              {alerts.filter(item => !item.read).length > 99 ? '99+' : alerts.filter(item => !item.read).length}
+            </span>
+          ) : null}
+        </button>
         {user ? (
           <p className="student-account-identity">
             Signed in to EDUKEN as <strong>{studentUsername ? '@' + studentUsername : 'Google account'}</strong>
@@ -797,8 +815,7 @@ export default function PlatformHub({
             {aiLoading ? '…' : 'Ask EDUKEN'}
           </button>
         </div>
-        {aiAnswer && (
-          <div className="ai-answer">
+        {aiAnswer && (          <div className="ai-answer">
             {aiResearchStatus && aiResearchStatus !== 'completed' && aiResearchStatus !== 'not_needed' && (
               <div role="status" style={{ padding: '10px 12px', marginBottom: 12, borderRadius: 8, background: '#fff4df', color: '#744b00', fontSize: 13, lineHeight: 1.5 }}>
                 ⚠️ Live web research could not be completed for this answer. Current deadlines, availability and requirements may not be verified; check the official source before acting.
