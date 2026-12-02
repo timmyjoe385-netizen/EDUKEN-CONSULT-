@@ -124,3 +124,12 @@ test("updates admin payload only writes columns supported by the updates table",
   const updateMapper = api.slice(mapperStart, mapperEnd);
   assert.doesNotMatch(updateMapper, /notify_on_publish|notifyOnPublish/);
 });
+
+test("students can unsubscribe an existing device even when VAPID keys are unavailable", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  const start = hub.indexOf("const toggleBrowserPush = async");
+  const end = hub.indexOf("\n  };", start);
+  const toggle = hub.slice(start, end);
+  assert.ok(toggle.indexOf("getSubscription()") < toggle.indexOf("if (!pushPublicKey)"));
+  assert.match(hub, /\(!pushPublicKey && !pushSubscribed\)/);
+});
