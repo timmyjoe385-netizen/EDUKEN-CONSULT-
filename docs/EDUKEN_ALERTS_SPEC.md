@@ -8,7 +8,7 @@ Tracking: Issue #257.
 
 EDUKEN ALERTS is a built-in part of every registered student's EDUKEN account. Students do not need to opt in to have an in-website notification inbox. Important EDUKEN updates are delivered there automatically, alongside CBT recognition and certificate notices.
 
-The automatic in-website inbox is the primary and currently supported delivery channel. External browser push is deferred and is not required for the student notification experience.
+The automatic in-website inbox is mandatory for every registered student. Optional OneSignal browser push is an additional delivery channel for students who explicitly grant browser permission.
 
 ## Student experience
 
@@ -23,7 +23,8 @@ The automatic in-website inbox is the primary and currently supported delivery c
 
 - Published important updates can trigger an in-app notification automatically.
 - Routine posts may appear in the inbox without a browser push.
-- Do not require or offer browser-push activation in the student interface in this release.
+- Offer an explicit, optional browser-push activation action; never trigger the browser permission prompt automatically.
+- Link the authenticated EDUKEN Supabase user UUID to OneSignal using the SDK login method; target pushes only by that external ID.
 - Drafts, unpublished content and failed publication attempts must never generate student alerts.
 - Deduplicate notifications by content item, recipient and channel/event so retries do not create duplicates.
 - Avoid notification fatigue: no push for every routine post by default.
@@ -60,15 +61,15 @@ The automatic in-website inbox is the primary and currently supported delivery c
 
 ## External notification configuration
 
-No VAPID configuration is required for the current in-website notification release. Do not block release on browser-push keys, service-worker push subscriptions or an external notification provider. Production secrets and deployments remain out of scope.
+The OneSignal App ID is configured in the browser integration. The REST API Key is required as the server-side `ONESIGNAL_REST_API_KEY` secret. No VAPID private key is stored by EDUKEN. Production secrets and deployments remain out of scope until separately approved.
 
 ## Required verification before release
 
 - Unit and integration tests for publication rules, smart defaults, deduplication, read state, RLS/privacy and push delivery failures.
 - Browser tests for notification bell, unread count, filtering, direct links, and signed-in student access.
-- Isolated QA using non-production Supabase data; no test VAPID keys are required.
+- Isolated QA using non-production Supabase data and the preview OneSignal app; verify permission, signed-in user mapping, targeted delivery, click-through and logout/account-switch behavior.
 - Confirm the PR #256 integration on its feature branch without merging or deploying either workstream.
-- Production migration, VAPID secret configuration, edge-function deployment, service-worker release and production deployment require separate explicit approval.
+- Production migration, production OneSignal configuration, REST API secret configuration, edge-function deployment, service-worker release and production deployment require separate explicit approval.
 
 ## Out of scope
 
