@@ -342,6 +342,19 @@ export default function PlatformHub({
     }
   };
 
+  const refreshNotifications = async () => {
+    if (!auth.isGoogleSignedIn()) {
+      setAlerts([]);
+      return;
+    }
+    try {
+      const notices = await api.get('/api/user/notifications');
+      setAlerts(notices.data.items || []);
+    } catch {
+      // Keep the existing inbox visible if a transient refresh fails.
+    }
+  };
+
   const refresh = async () => {
     if (!auth.isGoogleSignedIn()) {
       setUser(null);
@@ -380,15 +393,19 @@ export default function PlatformHub({
     void refreshDeliverables();
     const onAuthChanged = () => { void refresh(); void refreshDeliverables(); };
     const onWalletUpdated = () => { setWalletDepositKey(''); void refreshWallet(); };
+    const onFocus = () => { void refreshNotifications(); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshNotifications();
+    };
     window.addEventListener('eduken-auth-changed', onAuthChanged);
     window.addEventListener('eduken-wallet-updated', onWalletUpdated);
-    // Background push notifications are not enabled in this app yet. Avoid
-    // referencing an uninitialised SDK and keep the in-app refresh listeners above.
-    const unsubscribe = () => undefined;
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('eduken-auth-changed', onAuthChanged);
       window.removeEventListener('eduken-wallet-updated', onWalletUpdated);
-      unsubscribe();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
