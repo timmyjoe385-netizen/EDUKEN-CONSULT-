@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  isCertificateIssueEligible,
+  validateCertificateName,
+  weeklyCertificateId,
+} from "../supabase/functions/eduken-api/weekly-recognition-validation.mjs";
+
+test("normalizes and accepts a confirmed full certificate name", () => {
+  assert.deepEqual(validateCertificateName("  Ada   Okafor "), {
+    valid: true, name: "Ada Okafor", error: "",
+  });
+});
+
+test("accepts common international name punctuation", () => {
+  assert.equal(validateCertificateName("Mary-Jane O’Connor").valid, true);
+});
+
+test("requires a first name and surname", () => {
+  assert.equal(validateCertificateName("Ada").valid, false);
+});
+
+test("rejects markup and unsupported characters", () => {
+  assert.equal(validateCertificateName("<script> Ada </script>").valid, false);
+  assert.equal(validateCertificateName("Ada123 Okafor").valid, false);
+});
+
+test("builds a stable certificate identifier for a weekly rank", () => {
+  assert.equal(weeklyCertificateId(2026, "2026-12-07", 1), "EDUKEN-CBT-2026-20261207-1");
+  assert.throws(() => weeklyCertificateId(2026, "not-a-date", 4));
+});
+
+test("only approved top-three awards can be issued", () => {
+  assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), true);
+  assert.equal(isCertificateIssueEligible({ status: "pending", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
+  assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 4, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
+});
