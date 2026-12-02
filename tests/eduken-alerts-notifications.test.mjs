@@ -95,3 +95,11 @@ test("student notification categories normalize admissions, scholarships, jobs a
   assert.match(api, /job\|internship\|career\|vacancy\|employment/);
   assert.match(api, /return "updates"/);
 });
+
+test("push retries transient failures and skips recipients already notified for this content", () => {
+  assert.match(api, /for \(let attempt = 0; attempt < 3; attempt \+= 1\)/);
+  assert.match(api, /statusCode === 429 \|\| statusCode >= 500/);
+  assert.match(api, /newlyNotifiedUserIds = new Set/);
+  assert.match(api, /\.select\("user_id"\)/);
+  assert.match(api, /sendBrowserPushToUsers\(\[\.\.\.newlyNotifiedUserIds\]/);
+});
