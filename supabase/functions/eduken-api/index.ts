@@ -341,16 +341,24 @@ async function sendBrowserPushToAllStudents(
   body: string,
   urlPath: string,
 ) {
-  const { data, error } = await db.from("push_subscriptions")
-    .select("id,endpoint,p256dh,auth").limit(5000);
-  if (error) throw error;
-  if (!data?.length) return;
-  await sendBrowserPushToSubscribers(data, {
+  const payload = {
     title: title.slice(0, 120),
     body: body.slice(0, 180),
     url: urlPath,
     tag: "eduken:" + urlPath,
-  });
+  };
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db.from("push_subscriptions")
+      .select("id,endpoint,p256dh,auth")
+      .order("created_at", { ascending: true })
+      .range(offset, offset + 499);
+    if (error) throw error;
+    if (!data?.length) break;
+    for (let start = 0; start < data.length; start += 100) {
+      await sendBrowserPushToSubscribers(data.slice(start, start + 100), payload);
+    }
+    if (data.length < 500) break;
+  }
 }
 
 async function notifyAllRegisteredStudents(
