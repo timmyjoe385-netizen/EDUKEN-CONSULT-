@@ -114,7 +114,8 @@ test("student inbox refreshes on focus, visibility and when the centre is opened
 
 test("updates admin payload only writes columns supported by the updates table", () => {
   const hub = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-  const fieldsStart = hub.indexOf("    updates: [");
+  const adminFieldsStart = hub.indexOf("  const adminFields: Record<string, string[]> = {");
+  const fieldsStart = hub.indexOf("    updates: [", adminFieldsStart);
   const fieldsEnd = hub.indexOf("    faqs:", fieldsStart);
   const updateFields = hub.slice(fieldsStart, fieldsEnd);
   assert.doesNotMatch(updateFields, /notifyOnPublish/);
