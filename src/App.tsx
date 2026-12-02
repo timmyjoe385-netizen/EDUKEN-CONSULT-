@@ -959,7 +959,6 @@ function App() {
             slug: item.slug ?? '',
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
-            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
             notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
