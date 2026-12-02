@@ -19,8 +19,8 @@ test("EDUKEN content notifications target registered users, not topic subscriber
 });
 
 test("draft and unpublished content never generates in-app alerts", () => {
-  assert.match(api, /if \(!opportunity\.notify_on_publish \|\| !opportunity\.is_published\) return;/);
-  assert.match(api, /if \(!item\.notify_on_publish \|\| !item\.is_published\) return;/);
+  assert.match(api, /if \(!opportunity\.is_published\) return;/);
+  assert.match(api, /if \(!item\.is_published\) return;/);
 });
 
 test("notification metadata migration is additive and keeps legacy notices valid", () => {
@@ -39,4 +39,27 @@ test("CBT award notices are merged into the same inbox and remain private", () =
   assert.match(api, /startsWith\("cbt:"\)/);
   assert.match(api, /update\(\{ is_read: true \}\)/);
   assert.doesNotMatch(api, /certificate_name/);
+});
+
+test("browser push requires VAPID configuration and explicit Google-authenticated subscription", () => {
+  assert.match(api, /VAPID_PUBLIC_KEY/);
+  assert.match(api, /VAPID_PRIVATE_KEY/);
+  assert.match(api, /path === "\/api\/push\/public-key"/);
+  assert.match(api, /requireGoogleUser\(req\)/);
+  assert.match(api, /path === "\/api\/user\/push-subscriptions"/);
+  assert.match(api, /push_subscriptions/);
+  assert.match(api, /statusCode === 404 \|\| statusCode === 410/);
+});
+
+test("browser push delivery is opt-in per published post", () => {
+  assert.match(api, /if \(item\.notify_browser_push === true\)/);
+  assert.match(api, /notify_browser_push boolean not null default false/);
+});
+
+test("service worker displays and safely opens same-origin push notifications", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /addEventListener\('push'/);
+  assert.match(sw, /showNotification/);
+  assert.match(sw, /target\.origin !== self\.location\.origin/);
+  assert.match(sw, /addEventListener\('notificationclick'/);
 });
