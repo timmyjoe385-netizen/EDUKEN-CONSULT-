@@ -1000,10 +1000,11 @@ export default function PlatformHub({
             <p style={{ fontSize: 13, lineHeight: 1.5, margin: '6px 0 10px' }}>
               Receive important EDUKEN alerts on this device. Your in-website inbox works even if you decline.
             </p>
-            <button className="secondary full" type="button" disabled={pushBusy || !pushPublicKey || pushPermission === 'unsupported'} onClick={() => void toggleBrowserPush()}>
-              {pushBusy ? 'Updating…' : pushSubscribed ? 'Turn off browser notifications' : 'Enable browser notifications'}
+            <button className="secondary full" type="button" disabled={pushBusy || !pushPublicKey || pushPermission === 'unsupported' || (pushPermission === 'denied' && !pushSubscribed)} onClick={() => void toggleBrowserPush()}>
+              {pushBusy ? 'Updating…' : pushSubscribed ? 'Turn off browser notifications' : pushPermission === 'denied' ? 'Browser permission blocked' : 'Enable browser notifications'}
             </button>
             {!pushPublicKey ? <small>Browser push setup is pending server keys. In-website alerts are active.</small> : null}
+            {pushPermission === 'denied' ? <small>Permission is blocked in this browser. Change it in your browser site settings if you want push alerts. Your in-website inbox is unaffected.</small> : null}
             {pushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, marginBottom: 0 }}>{pushMessage}</p> : null}
           </div>
           <button className="secondary full" onClick={() => markRead()}>
