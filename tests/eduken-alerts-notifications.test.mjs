@@ -49,20 +49,24 @@ test("CBT award notices are merged into the same inbox and remain private", () =
   assert.doesNotMatch(api.slice(publicChampionsStart, publicChampionsEnd), /certificate_name/);
 });
 
-test("browser push requires VAPID configuration and explicit Google-authenticated subscription", () => {
-  assert.match(api, /VAPID_PUBLIC_KEY/);
-  assert.match(api, /VAPID_PRIVATE_KEY/);
-  assert.match(api, /const enabled = Boolean\(publicKey && vapidPrivateKey\(\)\)/);
-  assert.match(api, /path === "\/api\/push\/public-key"/);
-  assert.match(api, /requireGoogleUser\(req\)/);
-  assert.match(api, /path === "\/api\/user\/push-subscriptions"/);
-  assert.match(api, /push_subscriptions/);
-  assert.match(api, /statusCode === 404 \|\| statusCode === 410/);
+test("OneSignal browser push uses a server-only REST key and does not store VAPID secrets in EDUKEN", () => {
+  assert.match(api, /ONESIGNAL_REST_API_KEY/);
+  assert.match(api, /api\.onesignal\.com\/notifications/);
+  assert.match(api, /Authorization": "Key " \+ restApiKey/);
+  assert.doesNotMatch(api, /VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY|webpush\.sendNotification/);
+  assert.doesNotMatch(api, /api\/user\/push-subscriptions/);
 });
 
 test("browser push delivery is opt-in per published post", () => {
   assert.match(api, /if \(item\.notify_browser_push === true && newlyNotifiedUserIds\.size\)/);
   assert.match(pushMigration, /notify_browser_push boolean not null default false/);
+});
+
+test("OneSignal v16 service worker is installed at the site root", () => {
+  const sw = readFileSync(new URL("../public/OneSignalSDKWorker.js", import.meta.url), "utf8");
+  assert.match(sw, /cdn\.onesignal\.com\/sdks\/web\/v16\/OneSignalSDK\.sw\.js/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /OneSignalSDK\.page\.js/);
 });
 
 test("service worker displays and safely opens same-origin push notifications", () => {
@@ -74,20 +78,21 @@ test("service worker displays and safely opens same-origin push notifications", 
   assert.match(sw, /addEventListener\('notificationclick'/);
 });
 
-test("push subscription endpoints are account-bound and removal is scoped to the owner", () => {
-  assert.match(api, /existingSubscription\.user_id !== user\.id/);
-  assert.match(api, /This browser subscription is already linked to another account/);
-  assert.match(api, /\.eq\("user_id", user\.id\)\.eq\("endpoint", endpoint\)/);
-  assert.match(pushMigration, /revoke all on table public\.push_subscriptions from public, anon, authenticated/i);
+test("OneSignal identities are bound to the signed-in EDUKEN account and cleared on logout", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(hub, /OneSignal\.logout\(\)/);
+  assert.match(api, /include_aliases: \{ external_id: userBatch \}/);
+  assert.match(api, /target_channel: "push"/);
 });
 
 test("browser permission is requested only after the student activates the control", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /Notification\.requestPermission\(\)/);
-  assert.match(hub, /onClick=\{\(\) => void toggleBrowserPush\(\)\}/);
-  assert.match(hub, /pushPermission === 'denied'/);
-  assert.match(hub, /Your in-website inbox is unaffected/);
-  assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notification\.requestPermission/);
+  assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
+  assert.match(hub, /onClick=\{\(\) => void enableBrowserPush\(\)\}/);
+  assert.match(hub, /permissionNative !== 'granted'/);
+  assert.match(hub, /Your in-app inbox remains active/);
+  assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
 });
 
 test("browser push subscriptions are disabled by default on every supported content type", () => {
@@ -104,9 +109,9 @@ test("student notification categories normalize admissions, scholarships, jobs a
   assert.match(api, /return "updates"/);
 });
 
-test("push retries transient failures and skips recipients already notified for this content", () => {
+test("OneSignal retries transient failures and only sends to first-time recipients", () => {
   assert.match(api, /for \(let attempt = 0; attempt < 3; attempt \+= 1\)/);
-  assert.match(api, /statusCode === 429 \|\| statusCode >= 500/);
+  assert.match(api, /response\.status !== 429 && response\.status < 500/);
   assert.match(api, /newlyNotifiedUserIds = new Set/);
   assert.match(api, /\.select\("user_id"\)/);
   assert.match(api, /sendBrowserPushToUsers\(\[\.\.\.newlyNotifiedUserIds\]/);
@@ -133,11 +138,9 @@ test("updates admin payload only writes columns supported by the updates table",
   assert.doesNotMatch(updateMapper, /notify_on_publish|notifyOnPublish/);
 });
 
-test("students can unsubscribe an existing device even when VAPID keys are unavailable", () => {
+test("students can opt out of OneSignal browser push without disabling the in-app inbox", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  const start = hub.indexOf("const toggleBrowserPush = async");
-  const end = hub.indexOf("\n  };", start);
-  const toggle = hub.slice(start, end);
-  assert.ok(toggle.indexOf("getSubscription()") < toggle.indexOf("if (!pushPublicKey)"));
-  assert.match(hub, /\(!pushPublicKey && !pushSubscribed\)/);
+  assert.match(hub, /OneSignal\.User\.PushSubscription\.optOut\(\)/);
+  assert.match(hub, /Turn off browser notifications on this device/);
+  assert.match(hub, /Your in-app EDUKEN inbox remains active/);
 });
