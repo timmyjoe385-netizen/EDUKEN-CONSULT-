@@ -462,10 +462,6 @@ export default function PlatformHub({
 
   const toggleBrowserPush = async () => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
-    if (!pushPublicKey) {
-      setPushMessage('Browser push is not configured on the EDUKEN server yet. Your in-website inbox remains active.');
-      return;
-    }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
       setPushMessage('This browser does not support browser notifications. Your in-website inbox remains active.');
       setPushPermission('unsupported');
@@ -481,6 +477,10 @@ export default function PlatformHub({
         await existing.unsubscribe();
         setPushSubscribed(false);
         setPushMessage('Browser notifications have been turned off for this device.');
+        return;
+      }
+      if (!pushPublicKey) {
+        setPushMessage('Browser push is not configured on the EDUKEN server yet. Your in-website inbox remains active.');
         return;
       }
       const permission = Notification.permission === 'default'
@@ -1017,7 +1017,7 @@ export default function PlatformHub({
             <p style={{ fontSize: 13, lineHeight: 1.5, margin: '6px 0 10px' }}>
               Receive important EDUKEN alerts on this device. Your in-website inbox works even if you decline.
             </p>
-            <button className="secondary full" type="button" disabled={pushBusy || !pushPublicKey || pushPermission === 'unsupported' || (pushPermission === 'denied' && !pushSubscribed)} onClick={() => void toggleBrowserPush()}>
+            <button className="secondary full" type="button" disabled={pushBusy || (!pushPublicKey && !pushSubscribed) || pushPermission === 'unsupported' || (pushPermission === 'denied' && !pushSubscribed)} onClick={() => void toggleBrowserPush()}>
               {pushBusy ? 'Updating…' : pushSubscribed ? 'Turn off browser notifications' : pushPermission === 'denied' ? 'Browser permission blocked' : 'Enable browser notifications'}
             </button>
             {!pushPublicKey ? <small>Browser push setup is pending server keys. In-website alerts are active.</small> : null}
