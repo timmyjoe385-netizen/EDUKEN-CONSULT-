@@ -35,3 +35,8 @@
 .certificate-id strong{font-size:clamp(8px,1.1vw,13px)}
 @media(max-width:600px){.eduken-certificate-print{aspect-ratio:1.5/1;padding:4% 3%;border:0}.certificate-topline{min-height:15%}.certificate-main h1{font-size:clamp(22px,7vw,38px)}.certificate-main h2{font-size:clamp(10px,2.5vw,15px)}.certificate-recipient{font-size:clamp(19px,5.6vw,30px)}.certificate-rank{font-size:clamp(9px,2.3vw,13px)}.certificate-footer{min-height:17%;gap:4px}.certificate-verify{min-width:70px;padding:4px}.certificate-qr{width:42px;height:42px}.certificate-signature strong{font-size:14px}.certificate-id strong{font-size:7px}}
 @media print{.eduken-certificate-print{aspect-ratio:1.5/1;height:auto;width:100%;border:0;page-break-inside:avoid}}
+
+.eduken-certificate-print{padding:0;display:flex;align-items:center;justify-content:center;aspect-ratio:1.5/1;overflow:hidden;border:0;outline:0;background:#fff}
+.eduken-certificate-artwork{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:600px){.eduken-certificate-print{padding:0;aspect-ratio:1.5/1}.eduken-certificate-artwork{width:100%;height:100%;object-fit:contain}}
+@media print{.eduken-certificate-print{width:100%;height:auto;aspect-ratio:1.5/1}.eduken-certificate-artwork{width:100%;height:100%;object-fit:contain}}
