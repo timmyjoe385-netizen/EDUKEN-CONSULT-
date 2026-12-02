@@ -52,3 +52,14 @@ test("certificate QR opens the canonical public verification page", () => {
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
   assert.match(app, /verify\\\/certificate/);
 });
+
+test("approved certificates have a direct landscape PDF download with embedded verification QR", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /application\\/pdf/);
+  assert.match(studentUi, /createObjectURL/);
+  assert.match(studentUi, /link\\.download/);
+  assert.match(studentUi, /canvas\\.toDataURL/);
+  assert.match(studentUi, /crossOrigin = "anonymous"/);
+  assert.match(studentUi, /downloadCertificatePdf/);
+  assert.doesNotMatch(studentUi, /window\\.print\\(\\)/);
+});
