@@ -155,13 +155,13 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => window.print()}>Print / Save as PDF</button>
           </div>
           <article className="eduken-certificate-print">
-            <div className="certificate-topline"><div className="certificate-brand-mark">✦</div><div><strong>EDUKEN CONSULT</strong><small>LEARN · COMPETE · IMPROVE</small></div><div className="certificate-seal">EDUKEN<br/>CBT</div></div>
+            <div className="certificate-topline"><img className="certificate-brand-logo" src="/icons/icon.svg" alt="EDUKEN CONSULT logo" /><div><strong>EDUKEN CONSULT</strong><small>LEARN · COMPETE · IMPROVE</small></div><div className="certificate-seal">EDUKEN<br/>CBT</div></div>
             <div className="certificate-main">
               <h1>CERTIFICATE</h1><h2>OF ACHIEVEMENT</h2>
               <p>This certificate is proudly presented to</p>
               <div className="certificate-recipient">{profile?.certificate_name || "Student Name"}</div>
               <p>In recognition of outstanding performance as</p>
-              <div className="certificate-rank">{rankLabel(selected.award_rank)}</div>
+              <div className="certificate-rank">{rankLabel(selected.award_rank)}</div><div className="certificate-award-decoration" aria-hidden="true"><span>❧</span><strong>🏆</strong><span>❧</span></div>
               <h3>EDUKEN Weekly CBT Competition</h3>
               <p>Week: {new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-NG")} &nbsp; | &nbsp; Score: {selected.percentage}%</p>
               <em>Your dedication and hard work inspire excellence!</em>
