@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import webpush from "npm:web-push@3.6.7";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
@@ -300,50 +299,8 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
  * and notes such as "(tomorrow)"). Empty optional deadlines are stored as NULL.
  */
 
-const vapidPublicKey = () => Deno.env.get("VAPID_PUBLIC_KEY") || "";
-const vapidPrivateKey = () => Deno.env.get("VAPID_PRIVATE_KEY") || "";
-const vapidSubject = () => Deno.env.get("VAPID_SUBJECT") || "mailto:edukenconsult00@gmail.com";
-
-async function sendBrowserPushToSubscribers(
-  subscriptions: any[],
-  payload: Record<string, unknown>,
-) {
-  const publicKey = vapidPublicKey();
-  const privateKey = vapidPrivateKey();
-  if (!publicKey || !privateKey) {
-    throw new Error("Browser push is selected for this post, but VAPID keys are not configured on the EDUKEN API.");
-  }
-  webpush.setVapidDetails(vapidSubject(), publicKey, privateKey);
-  const expired: string[] = [];
-  const outcomes = await Promise.allSettled(subscriptions.map(async (row: any) => {
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        await webpush.sendNotification({
-          endpoint: row.endpoint,
-          keys: { p256dh: row.p256dh, auth: row.auth },
-        }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });
-        return;
-      } catch (error: any) {
-        const statusCode = Number(error?.statusCode || error?.status || 0);
-        if (statusCode === 404 || statusCode === 410) {
-          expired.push(row.id);
-          return;
-        }
-        const retryable = statusCode === 0 || statusCode === 429 || statusCode >= 500;
-        if (!retryable || attempt === 2) throw error;
-        const retryAfter = Number(error?.headers?.["retry-after"] || 0) * 1000;
-        const delay = Math.min(5000, Math.max(retryAfter, 300 * (2 ** attempt)));
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
-    }
-  }));
-  if (expired.length) {
-    const { error } = await db.from("push_subscriptions").delete().in("id", expired);
-    if (error) console.error("EDUKEN push expired subscription cleanup failed:", error.message);
-  }
-  const failed = outcomes.filter(result => result.status === "rejected");
-  if (failed.length) throw new Error(String((failed[0] as PromiseRejectedResult).reason?.message || "Some browser push deliveries failed."));
-}
+const oneSignalAppId = () => Deno.env.get("ONESIGNAL_APP_ID") || "1103f6e1-a4c2-4c83-847f-81b58e84b745";
+const oneSignalRestApiKey = () => Deno.env.get("ONESIGNAL_REST_API_KEY") || "";
 
 async function sendBrowserPushToUsers(
   userIds: string[],
@@ -351,28 +308,55 @@ async function sendBrowserPushToUsers(
   body: string,
   urlPath: string,
 ) {
+  const restApiKey = oneSignalRestApiKey();
+  if (!restApiKey) {
+    throw new Error("Browser push is selected, but the OneSignal REST API key is not configured on the EDUKEN API.");
+  }
   if (!userIds.length) return;
-  const payload = {
-    title: title.slice(0, 120),
-    body: body.slice(0, 180),
-    url: urlPath,
-    tag: "eduken:" + urlPath,
-  };
-  for (let userStart = 0; userStart < userIds.length; userStart += 250) {
-    const userBatch = userIds.slice(userStart, userStart + 250);
-    for (let offset = 0; ; offset += 500) {
-      const { data, error } = await db.from("push_subscriptions")
-        .select("id,endpoint,p256dh,auth")
-        .in("user_id", userBatch)
-        .order("created_at", { ascending: true })
-        .range(offset, offset + 499);
-      if (error) throw error;
-      if (!data?.length) break;
-      for (let start = 0; start < data.length; start += 100) {
-        await sendBrowserPushToSubscribers(data.slice(start, start + 100), payload);
+  const appId = oneSignalAppId();
+  const destination = "https://eduken-consult-preview.timmyjoe385.workers.dev" + urlPath;
+  // OneSignal accepts up to 2,000 external IDs per targeted notification.
+  for (let offset = 0; offset < userIds.length; offset += 2000) {
+    const userBatch = userIds.slice(offset, offset + 2000);
+    const payload = {
+      app_id: appId,
+      include_aliases: { external_id: userBatch },
+      target_channel: "push",
+      headings: { en: title.slice(0, 120) },
+      contents: { en: body.slice(0, 180) },
+      url: destination,
+      ttl: 3600,
+    };
+    let delivered = false;
+    let lastError = "OneSignal did not confirm the push notification.";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: {
+            "Authorization": "Key " + restApiKey,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const responseText = await response.text();
+        let result: any = {};
+        try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+        if (response.ok && result.id) {
+          delivered = true;
+          break;
+        }
+        lastError = String(result.errors?.[0] || result.message || ("OneSignal request failed with HTTP " + response.status));
+        if (response.status !== 429 && response.status < 500) break;
+        const retryAfter = Number(response.headers.get("retry-after") || 0) * 1000;
+        await new Promise(resolve => setTimeout(resolve, Math.min(5000, Math.max(retryAfter, 300 * (2 ** attempt)))));
+      } catch (error: any) {
+        lastError = String(error?.message || "OneSignal network request failed.");
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 300 * (2 ** attempt)));
       }
-      if (data.length < 500) break;
     }
+    if (!delivered) throw new Error("OneSignal browser push failed: " + lastError);
   }
 }
 
@@ -1211,55 +1195,6 @@ Deno.serve(async (req) => {
         if (!data) return json({ error: "Tracker item not found." }, 404);
         return json({ ok: true });
       }
-    }
-
-    if (path === "/api/push/public-key" && req.method === "GET") {
-      const publicKey = vapidPublicKey();
-      const enabled = Boolean(publicKey && vapidPrivateKey());
-      return json({ enabled, publicKey: enabled ? publicKey : null });
-    }
-
-    if (path === "/api/user/push-subscriptions" && req.method === "POST") {
-      const user = await requireGoogleUser(req);
-      const parsed = parseJsonObjectBody(await req.text());
-      if (!parsed.valid) return json({ error: parsed.error }, 400);
-      const subscription = parsed.value.subscription as any;
-      const endpoint = String(subscription?.endpoint || "");
-      const p256dh = String(subscription?.keys?.p256dh || "");
-      const authKey = String(subscription?.keys?.auth || "");
-      if (!endpoint.startsWith("https://") || endpoint.length > 4096 || !p256dh || !authKey) {
-        return json({ error: "A valid browser push subscription is required." }, 400);
-      }
-      const { data: existingSubscription, error: existingError } = await db.from("push_subscriptions")
-        .select("id,user_id").eq("endpoint", endpoint).maybeSingle();
-      if (existingError) throw existingError;
-      if (existingSubscription && existingSubscription.user_id !== user.id) {
-        return json({ error: "This browser subscription is already linked to another account." }, 409);
-      }
-      const { error } = await db.from("push_subscriptions").upsert({
-        user_id: user.id,
-        endpoint,
-        p256dh,
-        auth: authKey,
-        user_agent: String(req.headers.get("user-agent") || "").slice(0, 500),
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "endpoint" });
-      if (error) throw error;
-      return json({ ok: true });
-    }
-
-    if ((path === "/api/user/push-subscriptions" && req.method === "DELETE") || (path === "/api/user/push-subscriptions/remove" && req.method === "POST")) {
-      const user = await requireGoogleUser(req);
-      const parsed = parseJsonObjectBody(await req.text());
-      if (!parsed.valid) return json({ error: parsed.error }, 400);
-      const endpoint = String(parsed.value.endpoint || "");
-      if (!endpoint.startsWith("https://") || endpoint.length > 4096) {
-        return json({ error: "A valid browser subscription endpoint is required." }, 400);
-      }
-      const { error } = await db.from("push_subscriptions").delete()
-        .eq("user_id", user.id).eq("endpoint", endpoint);
-      if (error) throw error;
-      return json({ ok: true });
     }
 
     if (path === "/api/user/notifications" && req.method === "GET") {
