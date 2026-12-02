@@ -59,6 +59,19 @@ Browser push is an additional delivery channel, not a prerequisite for receiving
 - Support idempotent notification creation, safe retries, stale subscription cleanup and rate limits.
 - Ensure a student can only list, read, or delete their own notifications and push subscriptions.
 
+## VAPID configuration and release operations
+
+The feature code deliberately remains safe when VAPID is not configured: the public-key endpoint reports push as unavailable, the student opt-in control stays disabled, and the in-website inbox continues to work.
+
+Before enabling browser push in an environment:
+1. Generate a dedicated VAPID key pair for that environment (do not reuse production keys in preview).
+2. Store `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` as Supabase Edge Function secrets for that environment. Never commit these values or place the private key in frontend build variables.
+3. Redeploy the `eduken-api` Edge Function to that same environment.
+4. Verify the public-key endpoint returns the public key only, subscribe a test student after an explicit click, and send a test push from a published test post.
+5. Verify permission-denied and unsupported-browser fallbacks, then remove the test subscription.
+
+Production VAPID secrets, production schema changes, and production Edge Function deployment remain separate approval-gated operations. The isolated preview currently has no VAPID keys configured, so browser push remains intentionally disabled there until test keys are supplied.
+
 ## Required verification before release
 
 - Unit and integration tests for publication rules, smart defaults, deduplication, read state, RLS/privacy and push delivery failures.
