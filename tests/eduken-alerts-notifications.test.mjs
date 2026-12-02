@@ -30,3 +30,13 @@ test("notification metadata migration is additive and keeps legacy notices valid
   assert.match(migration, /unique index if not exists notifications_user_source_key_unique/i);
   assert.match(migration, /on public\.notifications \(user_id, source_key\)/i);
 });
+
+test("CBT award notices are merged into the same inbox and remain private", () => {
+  assert.match(api, /from\("cbt_student_notifications"\)/);
+  assert.match(api, /id: "cbt:" \+ item\.id/);
+  assert.match(api, /category: "achievements"/);
+  assert.match(api, /target_path \|\| "\/student-arena"/);
+  assert.match(api, /startsWith\("cbt:"\)/);
+  assert.match(api, /update\(\{ is_read: true \}\)/);
+  assert.doesNotMatch(api, /certificate_name/);
+});
