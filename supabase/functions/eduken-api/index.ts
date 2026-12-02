@@ -181,13 +181,14 @@ const toOpportunity = (x: any) => ({
   featured: Boolean(x.featured),
   urgent: Boolean(x.urgent),
   notifyOnPublish: Boolean(x.notify_on_publish),
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const publicOpportunity = (x: any) => {
   const item = toOpportunity(x);
   return Object.fromEntries(
     Object.entries(item).filter(
-      ([key]) => key !== "notifyOnPublish" && key !== "notify_on_publish",
+      ([key]) => !["notifyOnPublish", "notify_on_publish", "notifyBrowserPush", "notify_browser_push"].includes(key),
     ),
   );
 };
@@ -201,6 +202,8 @@ const toAdmission = (x: any) => ({
   link: x.application_url ?? "",
   sourceUrl: x.official_source ?? "",
   details: x.description ?? "",
+  notifyOnPublish: Boolean(x.notify_on_publish),
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const toUpdate = (x: any) => ({
@@ -208,6 +211,8 @@ const toUpdate = (x: any) => ({
   body: x.content ?? "",
   date: x.created_at ?? "",
   sourceUrl: x.source_url ?? "",
+  notifyOnPublish: Boolean(x.notify_on_publish),
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const toService = (x: any) => ({ ...x });
@@ -261,9 +266,12 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.link !== undefined && x.application_url === undefined) x.application_url = x.link;
     if (x.sourceUrl !== undefined && x.official_source === undefined) x.official_source = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.howToApply !== undefined && x.how_to_apply === undefined) x.how_to_apply = x.howToApply;
     if (x.status !== undefined && x.is_published === undefined) x.is_published = toPublishedBoolean(x.status);
-    delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.status; delete x.howToApply;
+    delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.status; delete x.howToApply;
     if (!x.slug && x.title) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
   }
@@ -277,7 +285,7 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.title === undefined && x.school !== undefined) x.title = x.school;
     if (x.slug) x.slug = slugify(x.slug);
     else if (!x.slug && x.title) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
-    delete x.course; delete x.type; delete x.details; delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.status;
+    delete x.course; delete x.type; delete x.details; delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.status;
   }
   if (table === "updates") {
     if (x.body !== undefined && x.content === undefined) x.content = x.body;
@@ -285,7 +293,7 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
     if (x.title && !x.slug) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
-    delete x.body; delete x.sourceUrl; delete x.notifyOnPublish; delete x.date;
+    delete x.body; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.date;
   }
   // status is a UI-only field for every non-opportunity content table.
   delete x.status;
@@ -399,8 +407,6 @@ async function notifyAllRegisteredStudents(
 
 async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
   if (!opportunity.is_published) return;
-  const systemSettings = await readSystemSettings();
-  if (!systemSettings.subscriberNotificationsEnabled) return;
   const category = String(opportunity.category || "opportunities").trim().toLowerCase();
   const title = String(opportunity.title || "New EDUKEN opportunity");
   const body = [
