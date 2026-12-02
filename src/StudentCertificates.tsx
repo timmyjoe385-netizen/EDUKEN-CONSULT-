@@ -70,6 +70,7 @@ export default function StudentCertificates() {
   const [selected, setSelected] = useState<CertificateAward | null>(null);
   const [pdfSaving, setPdfSaving] = useState(false);
   const [imageSaving, setImageSaving] = useState(false);
+  const [previewImage, setPreviewImage] = useState("");
 
   async function load() {
     setLoading(true);
@@ -226,6 +227,18 @@ export default function StudentCertificates() {
     return canvas;
   }
 
+  useEffect(() => {
+    let active = true;
+    if (!selected) { setPreviewImage(""); return; }
+    setPreviewImage("");
+    void renderCertificateCanvas().then(canvas => {
+      if (active) setPreviewImage(canvas.toDataURL("image/png"));
+    }).catch(reason => {
+      if (active) setError(reason instanceof Error ? reason.message : "The certificate preview could not be prepared.");
+    });
+    return () => { active = false; };
+  }, [selected, profile]);
+
   async function downloadCertificatePdf() {
     if (!selected) return;
     setPdfSaving(true); setError(""); setNotice("");
@@ -337,21 +350,10 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving || imageSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
-          <article className="eduken-certificate-print">
-            <div className="certificate-topline"><img className="certificate-brand-logo" src="/icons/icon.svg" alt="EDUKEN CONSULT logo" /><div><strong>EDUKEN CONSULT</strong><small>LEARN · COMPETE · IMPROVE</small></div><div className="certificate-seal">EDUKEN<br/>CBT</div></div>
-            <div className="certificate-main">
-              <h1>CERTIFICATE</h1><h2>OF ACHIEVEMENT</h2>
-              <p>This certificate is proudly presented to</p>
-              <div className="certificate-recipient">{profile?.certificate_name || "Student Name"}</div>
-              <p>In recognition of outstanding performance as</p>
-              <div className="certificate-rank">{rankLabel(selected.award_rank)}</div><div className="certificate-award-decoration" aria-hidden="true"><span>❧</span><strong>🏆</strong><span>❧</span></div>
-              <h3>EDUKEN Weekly CBT Competition</h3>
-              <p>Week: {new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-NG")} &nbsp; | &nbsp; Score: {selected.percentage}%</p>
-              <em>Your dedication and hard work inspire excellence!</em>
-            </div>
-            <div className="certificate-footer"><div className="certificate-verify"><strong>SCAN TO VERIFY</strong><a href={`${window.location.origin}/verify/certificate/${encodeURIComponent(selected.certificate_id)}`} target="_blank" rel="noreferrer"><img className="certificate-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(`${window.location.origin}/verify/certificate/${selected.certificate_id}`)}`} alt="QR code to verify this EDUKEN certificate" loading="eager" crossOrigin="anonymous" /><small>Open verification page</small></a><small>{selected.certificate_id}</small></div><div className="certificate-signature"><strong>EDUKEN Team</strong><small>Authorised Signature</small><small>EDUKEN CONSULT</small></div><div className="certificate-id"><small>Certificate ID:</small><strong>{selected.certificate_id}</strong></div></div>
+          <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
+            {previewImage ? <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (profile?.certificate_name || "student")} /> : <p>Preparing certificate preview…</p>}
           </article>
-          <p className="certificate-print-note">Download a landscape PDF copy with the verification QR code embedded. This preview is available for approved awards only.</p>
+          <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
         </div>
       )}
     </section>
