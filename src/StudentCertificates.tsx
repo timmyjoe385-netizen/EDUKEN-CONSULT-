@@ -244,7 +244,7 @@ export default function StudentCertificates() {
     setPdfSaving(true); setError(""); setNotice("");
     try {
       const canvas = await renderCertificateCanvas();
-      const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),1600,1131);
+      const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),canvas.width,canvas.height);
       const url = URL.createObjectURL(blob); const link = document.createElement("a");
       link.href=url; link.download="EDUKEN-Certificate-"+selected.certificate_id+".pdf";
       document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1500);
