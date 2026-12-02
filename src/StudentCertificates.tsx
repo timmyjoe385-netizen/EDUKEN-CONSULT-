@@ -134,12 +134,12 @@ export default function StudentCertificates() {
       ctx.fillStyle = "#294b39"; ctx.font = "27px Georgia"; ctx.fillText("In recognition of outstanding performance as",800,665);
       ctx.fillStyle = "#155b36"; ctx.fillRect(190,700,1220,76); ctx.strokeStyle = "#d4ad45"; ctx.lineWidth = 5; ctx.strokeRect(190,700,1220,76);
       ctx.fillStyle = "#fff7dc"; ctx.font = "bold 32px Georgia"; ctx.fillText(rankLabel(selected.award_rank),800,749,1160);
-      ctx.strokeStyle = "#c49b37"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(640,815); ctx.quadraticCurveTo(585,790,565,845); ctx.quadraticCurveTo(610,830,640,815); ctx.moveTo(960,815); ctx.quadraticCurveTo(1015,790,1035,845); ctx.quadraticCurveTo(990,830,960,815); ctx.stroke(); ctx.fillStyle = "#a47b24"; ctx.font = "bold 48px Georgia"; ctx.fillText("🏆",800,850);
-      ctx.fillStyle = "#173f2c"; ctx.font = "bold 32px Georgia"; ctx.fillText("EDUKEN Weekly CBT Competition",800,855);
+      ctx.strokeStyle = "#c49b37"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(640,815); ctx.quadraticCurveTo(585,790,565,845); ctx.quadraticCurveTo(610,830,640,815); ctx.moveTo(960,815); ctx.quadraticCurveTo(1015,790,1035,845); ctx.quadraticCurveTo(990,830,960,815); ctx.stroke(); ctx.fillStyle = "#a47b24"; ctx.font = "bold 48px Georgia"; ctx.fillText("🏆",800,835);
+      ctx.fillStyle = "#173f2c"; ctx.font = "bold 32px Georgia"; ctx.fillText("EDUKEN Weekly CBT Competition",800,880);
       const start = new Date(selected.week_start+"T00:00:00").toLocaleDateString("en-NG");
       const end = new Date(selected.week_end+"T00:00:00").toLocaleDateString("en-NG");
-      ctx.fillStyle = "#385646"; ctx.font = "24px Arial"; ctx.fillText("Week: "+start+" – "+end+"  |  Score: "+selected.score+"/"+selected.total+" ("+Number(selected.percentage).toFixed(2)+"%)",800,900);
-      ctx.font = "italic 23px Georgia"; ctx.fillText("Your dedication and hard work inspire excellence!",800,945);
+      ctx.fillStyle = "#385646"; ctx.font = "24px Arial"; ctx.fillText("Week: "+start+" – "+end+"  |  Score: "+selected.score+"/"+selected.total+" ("+Number(selected.percentage).toFixed(2)+"%)",800,925);
+      ctx.font = "italic 23px Georgia"; ctx.fillText("Your dedication and hard work inspire excellence!",800,970);
       ctx.drawImage(images[1],105,850,190,190); ctx.textAlign = "left"; ctx.font = "bold 18px Arial"; ctx.fillStyle = "#155b36"; ctx.fillText("SCAN TO VERIFY",105,1060);
       ctx.textAlign = "center"; ctx.font = "italic bold 30px cursive"; ctx.fillStyle = "#174c34"; ctx.fillText("EDUKEN Team",800,1040);
       ctx.font = "16px Arial"; ctx.fillText("Authorised Signature · EDUKEN CONSULT",800,1068);
