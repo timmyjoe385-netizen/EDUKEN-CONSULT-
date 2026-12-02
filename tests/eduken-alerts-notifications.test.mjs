@@ -64,3 +64,25 @@ test("service worker displays and safely opens same-origin push notifications", 
   assert.match(sw, /target\.origin !== self\.location\.origin/);
   assert.match(sw, /addEventListener\('notificationclick'/);
 });
+
+test("push subscription endpoints are account-bound and removal is scoped to the owner", () => {
+  assert.match(api, /existingSubscription\.user_id !== user\.id/);
+  assert.match(api, /This browser subscription is already linked to another account/);
+  assert.match(api, /\.eq\("user_id", user\.id\)\.eq\("endpoint", endpoint\)/);
+  assert.match(api, /revoke all on table public\.push_subscriptions from public, anon, authenticated/i);
+});
+
+test("browser permission is requested only after the student activates the control", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /Notification\.requestPermission\(\)/);
+  assert.match(hub, /onClick=\{\(\) => void toggleBrowserPush\(\)\}/);
+  assert.match(hub, /pushPermission === 'denied'/);
+  assert.match(hub, /Your in-website inbox is unaffected/);
+  assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notification\.requestPermission/);
+});
+
+test("browser push subscriptions are disabled by default on every supported content type", () => {
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(pushMigration, new RegExp(`alter table public\\.${table}[\\s\\S]{0,160}notify_browser_push boolean not null default false`, "i"));
+  }
+});
