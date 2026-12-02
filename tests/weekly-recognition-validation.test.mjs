@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   isCertificateIssueEligible,
   validateCertificateName,
@@ -34,4 +35,16 @@ test("only approved top-three awards can be issued", () => {
   assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), true);
   assert.equal(isCertificateIssueEligible({ status: "pending", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
   assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 4, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
+});
+
+test("certificate QR opens the canonical public verification page", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  const verificationPage = readFileSync(new URL("../src/CertificateVerificationPage.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /api\.qrserver\.com\/v1\/create-qr-code/);
+  assert.match(studentUi, /https:\/\/eduken-consult\.timmy385\.workers\.dev\/verify\/certificate/);
+  assert.match(verificationPage, /\/api\/cbt\/certificate\/verify\//);
+  assert.match(verificationPage, /certificate_name_snapshot/);
+  assert.doesNotMatch(verificationPage, /username_snapshot/);
+  assert.match(app, /verify\\\/certificate/);
 });
