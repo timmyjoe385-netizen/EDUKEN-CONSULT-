@@ -53,7 +53,7 @@ test("browser push requires VAPID configuration and explicit Google-authenticate
 });
 
 test("browser push delivery is opt-in per published post", () => {
-  assert.match(api, /if \(item\.notify_browser_push === true\)/);
+  assert.match(api, /if \(item\.notify_browser_push === true && newlyNotifiedUserIds\.size\)/);
   assert.match(pushMigration, /notify_browser_push boolean not null default false/);
 });
 
