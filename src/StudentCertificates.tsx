@@ -249,7 +249,7 @@ export default function StudentCertificates() {
             </div>
             <div className="certificate-footer"><div className="certificate-verify"><strong>SCAN TO VERIFY</strong><a href={`${window.location.origin}/verify/certificate/${encodeURIComponent(selected.certificate_id)}`} target="_blank" rel="noreferrer"><img className="certificate-qr" src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=1&data=${encodeURIComponent(`${window.location.origin}/verify/certificate/${selected.certificate_id}`)}`} alt="QR code to verify this EDUKEN certificate" loading="eager" crossOrigin="anonymous" /><small>Open verification page</small></a><small>{selected.certificate_id}</small></div><div className="certificate-signature"><strong>EDUKEN Team</strong><small>Authorised Signature</small><small>EDUKEN CONSULT</small></div><div className="certificate-id"><small>Certificate ID:</small><strong>{selected.certificate_id}</strong></div></div>
           </article>
-          <p className="certificate-print-note">Use your device's print menu and choose “Save as PDF” to keep a PDF copy. This preview is available for approved awards only.</p>
+          <p className="certificate-print-note">Download a landscape PDF copy with the verification QR code embedded. This preview is available for approved awards only.</p>
         </div>
       )}
     </section>
