@@ -1027,20 +1027,8 @@ export default function PlatformHub({
       {open === 'alerts' && (
         <Drawer title="EDUKEN Alerts" close={() => setOpen('')}>
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Your in-website inbox is automatic for every registered student. Browser push is optional and activates only after you enable it and allow browser permission.
+            Your EDUKEN notification inbox is automatic for every registered student. Alerts appear here whenever EDUKEN publishes relevant updates or approves an achievement or certificate. You do not need to activate notifications.
           </p>
-          <div style={{ border: '1px solid var(--border, #dce5df)', borderRadius: 12, padding: 12, margin: '12px 0' }}>
-            <strong>Browser notifications (optional)</strong>
-            <p style={{ fontSize: 13, lineHeight: 1.5, margin: '6px 0 10px' }}>
-              Receive important EDUKEN alerts on this device. Your in-website inbox works even if you decline.
-            </p>
-            <button className="secondary full" type="button" disabled={pushBusy || (!pushPublicKey && !pushSubscribed) || pushPermission === 'unsupported' || (pushPermission === 'denied' && !pushSubscribed)} onClick={() => void toggleBrowserPush()}>
-              {pushBusy ? 'Updating…' : pushSubscribed ? 'Turn off browser notifications' : pushPermission === 'denied' ? 'Browser permission blocked' : 'Enable browser notifications'}
-            </button>
-            {!pushPublicKey ? <small>Browser push setup is pending server keys. In-website alerts are active.</small> : null}
-            {pushPermission === 'denied' ? <small>Permission is blocked in this browser. Change it in your browser site settings if you want push alerts. Your in-website inbox is unaffected.</small> : null}
-            {pushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, marginBottom: 0 }}>{pushMessage}</p> : null}
-          </div>
           <button className="secondary full" onClick={() => markRead()}>
             <Check size={15} /> Mark all as read
           </button>
