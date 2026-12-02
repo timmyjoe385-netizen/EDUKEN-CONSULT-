@@ -14,6 +14,31 @@ import {
   X,
 } from 'lucide-react';
 
+type OneSignalClient = {
+  init: (options: Record<string, unknown>) => Promise<void>;
+  login: (externalId: string) => Promise<void>;
+  logout: () => Promise<void>;
+  Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
+  User: { PushSubscription: { optIn: () => Promise<void>; optedIn: boolean } };
+};
+let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
+const getOneSignalClient = () => {
+  if (!oneSignalClientPromise) {
+    oneSignalClientPromise = new Promise<OneSignalClient>((resolve, reject) => {
+      const w = window as any;
+      w.OneSignalDeferred = w.OneSignalDeferred || [];
+      w.OneSignalDeferred.push(async (OneSignal: OneSignalClient) => {
+        try {
+          await OneSignal.init({ appId: '1103f6e1-a4c2-4c83-847f-81b58e84b745' });
+          resolve(OneSignal);
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+  }
+  return oneSignalClientPromise;
+};
 type Item = Record<string, any> & { id: string };
 const makeOpportunitySlug = (item: Item) =>
   item.slug ||
@@ -157,6 +182,8 @@ export default function PlatformHub({
   const [customerSignInOpen, setCustomerSignInOpen] = useState(false);
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
+  const [browserPushBusy, setBrowserPushBusy] = useState(false);
+  const [browserPushMessage, setBrowserPushMessage] = useState('');
 
   const refreshWallet = async () => {
     if (!auth.isGoogleSignedIn()) {
@@ -376,6 +403,42 @@ export default function PlatformHub({
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getOneSignalClient().then(async OneSignal => {
+      if (!active) return;
+      if (user?.id) await OneSignal.login(String(user.id));
+      else await OneSignal.logout();
+    }).catch(error => {
+      console.warn('EDUKEN browser push could not initialize:', error);
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const enableBrowserPush = async () => {
+    if (!user?.id) {
+      await signIn();
+      return;
+    }
+    setBrowserPushBusy(true);
+    setBrowserPushMessage('Opening your browser notification permission…');
+    try {
+      const OneSignal = await getOneSignalClient();
+      await OneSignal.login(String(user.id));
+      const granted = await OneSignal.Notifications.requestPermission();
+      if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
+        setBrowserPushMessage('Permission was not granted. You can enable notifications later in your browser site settings.');
+        return;
+      }
+      await OneSignal.User.PushSubscription.optIn();
+      setBrowserPushMessage('Browser push is enabled on this device. EDUKEN can now send important alerts here.');
+    } catch (error) {
+      setBrowserPushMessage(error instanceof Error ? error.message : 'Browser push could not be enabled on this device.');
+    } finally {
+      setBrowserPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (customerSignInRequest > 0) {
@@ -954,6 +1017,14 @@ export default function PlatformHub({
           <button className="secondary full" onClick={() => markRead()}>
             <Check size={15} /> Mark all as read
           </button>
+          <div style={{ border: '1px solid var(--border, #dce6e0)', borderRadius: 12, padding: 12, margin: '12px 0' }}>
+            <b style={{ display: 'block', marginBottom: 5 }}>Phone & browser notifications</b>
+            <p style={{ fontSize: 12, lineHeight: 1.5, margin: '0 0 10px' }}>Enable optional browser push to receive important EDUKEN alerts even when this website is closed. Your in-app inbox works automatically either way.</p>
+            <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
+              {browserPushBusy ? 'Enabling…' : 'Enable browser notifications'}
+            </button>
+            {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '8px 0 0' }}>{browserPushMessage}</p> : null}
+          </div>
           <h4>Notification centre</h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
