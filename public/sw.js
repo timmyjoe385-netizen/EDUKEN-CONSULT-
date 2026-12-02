@@ -4,7 +4,7 @@ const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
-  './icons/icon-192.png',
+  '/icons/icon.svg',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
 ];
@@ -75,8 +75,8 @@ self.addEventListener('push', event => {
   const title = String(payload.title || 'EDUKEN CONSULT').slice(0, 120);
   const options = {
     body: String(payload.body || 'There is a new update in your EDUKEN student inbox.').slice(0, 180),
-    icon: './icons/icon-192.png',
-    badge: './icons/icon-192.png',
+    icon: '/icons/icon.svg',
+    badge: '/icons/icon.svg',
     tag: String(payload.tag || 'eduken-update').slice(0, 120),
     data: { url: typeof payload.url === 'string' ? payload.url : '/' },
     renotify: false,
