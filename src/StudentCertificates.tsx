@@ -7,6 +7,8 @@ type CertificateProfile = {
   certificate_name?: string | null;
   certificate_name_confirmed_at?: string | null;
 };
+type StudentNotice = { id: string; title: string; message: string; target_path: string; is_read: boolean; created_at: string };
+type PublicChampion = { username_snapshot: string; week_start: string; week_end: string; award_rank: number; score: number; total: number; percentage: number };
 type CertificateAward = {
   certificate_id: string;
   week_start: string;
@@ -24,6 +26,8 @@ const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMP
 export default function StudentCertificates() {
   const [profile, setProfile] = useState<CertificateProfile | null>(null);
   const [awards, setAwards] = useState<CertificateAward[]>([]);
+  const [notices, setNotices] = useState<StudentNotice[]>([]);
+  const [champions, setChampions] = useState<PublicChampion[]>([]);
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -40,7 +44,7 @@ export default function StudentCertificates() {
         api.get("/api/cbt/certificates"),
       ]);
       setProfile(profileResult.data?.profile || null);
-      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);
+      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);\n      setNotices(Array.isArray(noticeResult.data?.notifications) ? noticeResult.data.notifications : []);\n      setChampions(Array.isArray(championResult.data?.champions) ? championResult.data.champions : []);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your certificate records could not be loaded.");
     } finally {
@@ -89,6 +93,30 @@ export default function StudentCertificates() {
 
       {profile?.certificate_name_confirmed_at && (
         <div className="certificate-name-confirmed"><span>✓</span><div><strong>Certificate name confirmed</strong><small>{profile.certificate_name}</small></div></div>
+      )}
+
+      {notices.length > 0 && (
+        <div className="student-recognition-notices">
+          <h3>Recognition notifications</h3>
+          {notices.map(notice => <article key={notice.id} className={notice.is_read ? "student-recognition-notice is-read" : "student-recognition-notice"}>
+            <div><strong>{notice.title}</strong><p>{notice.message}</p><small>{new Date(notice.created_at).toLocaleString("en-NG")}</small></div>
+            {!notice.is_read && <button type="button" onClick={async () => {
+              try { await api.post("/api/cbt/notifications/read", { id: notice.id }); setNotices(current => current.map(item => item.id === notice.id ? { ...item, is_read: true } : item)); }
+              catch (reason) { setError(reason instanceof Error ? reason.message : "Could not update notification."); }
+            }}>Mark read</button>}
+          </article>)}
+        </div>
+      )}
+
+      {champions.length > 0 && (
+        <div className="student-weekly-champions">
+          <h3>EDUKEN Weekly CBT Champions</h3>
+          {champions.map(champion => <div key={champion.week_start + "-" + champion.award_rank}>
+            <strong>{["🥇","🥈","🥉"][champion.award_rank - 1]} {champion.username_snapshot}</strong>
+            <span>{champion.award_rank === 1 ? "1st Place" : champion.award_rank === 2 ? "2nd Place" : "3rd Place"} · {Number(champion.percentage).toFixed(2)}%</span>
+            <small>{champion.week_start} – {champion.week_end}</small>
+          </div>)}
+        </div>
       )}
 
       {error && <p className="student-certificates-error" role="alert">{error}</p>}
