@@ -944,6 +944,7 @@ function App() {
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'updates') {
@@ -957,6 +958,7 @@ function App() {
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
@@ -1581,6 +1583,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     admissions: [
       'school',
@@ -1596,6 +1599,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     updates: [
       'category',
@@ -1607,6 +1611,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
       'status',
     ],
     faqs: ['question', 'answer', 'category', 'status'],
@@ -2058,10 +2063,12 @@ function App() {
                       form[field] === true ||
                       String(form[field]).toLowerCase() === 'true' ||
                       String(form[field]) === '1';
-                    const fieldLabel = field
-                      .replace(/_/g, ' ')
-                      .replace(/([A-Z])/g, ' $1')
-                      .replace(/^./, letter => letter.toUpperCase());
+                    const fieldLabel = field === 'notifyBrowserPush'
+                      ? 'Send optional browser push to subscribed students'
+                      : field
+                        .replace(/_/g, ' ')
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/^./, letter => letter.toUpperCase());
                     return (
                       <label
                         key={field}
