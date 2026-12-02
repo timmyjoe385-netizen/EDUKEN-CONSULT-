@@ -927,6 +927,8 @@ function App() {
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             sourceUrl: item.sourceUrl ?? item.source_url ?? item.official_source ?? '',
             link: item.link ?? item.application_url ?? '',
+            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'admissions') {
@@ -1763,7 +1765,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {})}>
+                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish, notifyBrowserPush: false } : {})}>
                     <Plus size={17} /> New
                   </button>
                 </div>
