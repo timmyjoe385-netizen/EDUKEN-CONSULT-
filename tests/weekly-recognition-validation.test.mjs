@@ -50,7 +50,8 @@ test("certificate QR opens the canonical public verification page", () => {
   assert.doesNotMatch(verificationPage, /username_snapshot/);
   const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
-  assert.match(app, /verify\/certificate/);
+  assert.match(app, /CertificateVerificationPage/);
+  assert.match(app, /A-Za-z0-9/);
 });
 
 test("approved certificates have a direct landscape PDF download with embedded verification QR", () => {
@@ -62,4 +63,7 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /crossOrigin = "anonymous"/);
   assert.match(studentUi, /downloadCertificatePdf/);
   assert.doesNotMatch(studentUi, /window\.print\(\)/);
+  assert.match(studentUi, /downloadCertificateImage/);
+  assert.match(studentUi, /image\/png/);
+  assert.match(studentUi, /Download Image \\(PNG\\)/);
 });
