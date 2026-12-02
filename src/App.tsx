@@ -1612,7 +1612,6 @@ function App() {
       'slug',
       'featured',
       'urgent',
-      'notifyOnPublish',
       'notifyBrowserPush',
       'status',
     ],
