@@ -111,3 +111,15 @@ test("student inbox refreshes on focus, visibility and when the centre is opened
   assert.match(hub, /addEventListener\('visibilitychange', onVisibilityChange\)/);
   assert.match(hub, /setOpen\('alerts'\); void refreshNotifications\(\)/);
 });
+
+test("updates admin payload only writes columns supported by the updates table", () => {
+  const hub = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const fieldsStart = hub.indexOf("    updates: [");
+  const fieldsEnd = hub.indexOf("    faqs:", fieldsStart);
+  const updateFields = hub.slice(fieldsStart, fieldsEnd);
+  assert.doesNotMatch(updateFields, /notifyOnPublish/);
+  const mapperStart = api.indexOf('  if (table === "updates") {');
+  const mapperEnd = api.indexOf("\n  }", mapperStart);
+  const updateMapper = api.slice(mapperStart, mapperEnd);
+  assert.doesNotMatch(updateMapper, /notify_on_publish|notifyOnPublish/);
+});
