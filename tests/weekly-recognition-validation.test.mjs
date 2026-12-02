@@ -50,7 +50,7 @@ test("certificate QR opens the canonical public verification page", () => {
   assert.doesNotMatch(verificationPage, /username_snapshot/);
   const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
-  assert.match(app, /verify\\/certificate/);
+  assert.match(app, /verify\/certificate/);
 });
 
 test("approved certificates have a direct landscape PDF download with embedded verification QR", () => {
