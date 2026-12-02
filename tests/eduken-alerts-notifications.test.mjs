@@ -103,3 +103,11 @@ test("push retries transient failures and skips recipients already notified for 
   assert.match(api, /\.select\("user_id"\)/);
   assert.match(api, /sendBrowserPushToUsers\(\[\.\.\.newlyNotifiedUserIds\]/);
 });
+
+test("student inbox refreshes on focus, visibility and when the centre is opened", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const refreshNotifications = async/);
+  assert.match(hub, /addEventListener\('focus', onFocus\)/);
+  assert.match(hub, /addEventListener\('visibilitychange', onVisibilityChange\)/);
+  assert.match(hub, /setOpen\('alerts'\); void refreshNotifications\(\)/);
+});
