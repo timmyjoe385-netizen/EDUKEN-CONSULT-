@@ -3423,7 +3423,7 @@ Deno.serve(async (req) => {
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,certificate_name_snapshot,username_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
       if (error) throw error;
       if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
