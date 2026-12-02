@@ -302,11 +302,24 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
 const oneSignalAppId = () => Deno.env.get("ONESIGNAL_APP_ID") || "1103f6e1-a4c2-4c83-847f-81b58e84b745";
 const oneSignalRestApiKey = () => Deno.env.get("ONESIGNAL_REST_API_KEY") || "";
 
+function previewOriginFromRequest(req: Request) {
+  const rawOrigin = req.headers.get("origin") || "";
+  let origin: URL;
+  try { origin = new URL(rawOrigin); } catch {
+    throw new Error("Browser push requires a valid EDUKEN preview origin.");
+  }
+  if (origin.protocol !== "https:" || !origin.hostname.endsWith("-eduken-consult.timmyjoe385.workers.dev")) {
+    throw new Error("Browser push is restricted to the EDUKEN preview website during testing.");
+  }
+  return origin.origin;
+}
+
 async function sendBrowserPushToUsers(
   userIds: string[],
   title: string,
   body: string,
   urlPath: string,
+  siteOrigin: string,
 ) {
   const restApiKey = oneSignalRestApiKey();
   if (!restApiKey) {
@@ -314,7 +327,7 @@ async function sendBrowserPushToUsers(
   }
   if (!userIds.length) return;
   const appId = oneSignalAppId();
-  const destination = "https://eduken-consult-preview.timmyjoe385.workers.dev" + urlPath;
+  const destination = siteOrigin + urlPath;
   // OneSignal accepts up to 2,000 external IDs per targeted notification.
   for (let offset = 0; offset < userIds.length; offset += 2000) {
     const userBatch = userIds.slice(offset, offset + 2000);
@@ -366,6 +379,7 @@ async function notifyAllRegisteredStudents(
   title: string,
   body: string,
   category: string,
+  req: Request,
 ) {
   if (!item.id) throw new Error("Published content needs an ID before notifications can be created.");
   const sourceKey = sourceType + ":" + String(item.id);
@@ -406,7 +420,7 @@ async function notifyAllRegisteredStudents(
   // Only send push to recipients who received this content alert for the first time.
   // Replaying the publish side effect cannot send duplicate browser notifications.
   if (item.notify_browser_push === true && newlyNotifiedUserIds.size) {
-    await sendBrowserPushToUsers([...newlyNotifiedUserIds], title, body, urlPath);
+    await sendBrowserPushToUsers([...newlyNotifiedUserIds], title, body, urlPath, previewOriginFromRequest(req));
   }
 }
 
@@ -421,7 +435,7 @@ function normalizeStudentNotificationCategory(
   return "updates";
 }
 
-async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
+async function notifyOpportunitySubscribers(opportunity: Record<string, any>, req: Request) {
   if (!opportunity.is_published) return;
   const category = normalizeStudentNotificationCategory("opportunities", opportunity.category);
   const title = String(opportunity.title || "New EDUKEN opportunity");
@@ -430,10 +444,10 @@ async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
     opportunity.deadline ? "Deadline: " + opportunity.deadline : "",
     "Open EDUKEN CONSULT to view details.",
   ].filter(Boolean).join(" · ");
-  await notifyAllRegisteredStudents("opportunities", opportunity, title, body, category);
+  await notifyAllRegisteredStudents("opportunities", opportunity, title, body, category, req);
 }
 
-async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>) {
+async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>, req: Request) {
   if (!item.is_published) return;
   const category = normalizeStudentNotificationCategory(table, item.category);
   const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update"));
@@ -442,7 +456,7 @@ async function notifyEditorialSubscribers(table: "admissions" | "updates", item:
     item.deadline ? "Deadline: " + item.deadline : "",
     "Open EDUKEN CONSULT to view details.",
   ].filter(Boolean).join(" · ");
-  await notifyAllRegisteredStudents(table, item, title, body, category);
+  await notifyAllRegisteredStudents(table, item, title, body, category, req);
 }
 
 async function adminList(table: string) {
@@ -3807,7 +3821,7 @@ Deno.serve(async (req) => {
         if (table === "opportunities") {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [
             {
-              run: () => notifyOpportunitySubscribers(data),
+              run: () => notifyOpportunitySubscribers(data, req),
               errorLabel: "Opportunity was saved, but subscriber notifications failed.",
               warning: "Subscriber notifications could not be completed.",
             },
@@ -3822,7 +3836,7 @@ Deno.serve(async (req) => {
           warnings = await runContentSaveSideEffects(tasks);
         } else if (table === "admissions" || table === "updates") {
           warnings = await runContentSaveSideEffects([{
-            run: () => notifyEditorialSubscribers(table, data),
+            run: () => notifyEditorialSubscribers(table, data, req),
             errorLabel: "Editorial content was saved, but subscriber notifications failed.",
             warning: "Subscriber notifications could not be completed.",
           }]);
