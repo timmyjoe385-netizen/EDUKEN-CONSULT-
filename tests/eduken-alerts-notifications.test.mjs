@@ -45,6 +45,7 @@ test("CBT award notices are merged into the same inbox and remain private", () =
 test("browser push requires VAPID configuration and explicit Google-authenticated subscription", () => {
   assert.match(api, /VAPID_PUBLIC_KEY/);
   assert.match(api, /VAPID_PRIVATE_KEY/);
+  assert.match(api, /const enabled = Boolean\(publicKey && vapidPrivateKey\(\)\)/);
   assert.match(api, /path === "\/api\/push\/public-key"/);
   assert.match(api, /requireGoogleUser\(req\)/);
   assert.match(api, /path === "\/api\/user\/push-subscriptions"/);
