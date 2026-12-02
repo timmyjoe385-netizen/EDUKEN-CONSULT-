@@ -15,11 +15,13 @@ export default function CbtWeeklyRecognitionAdmin() {
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [weekStart, setWeekStart] = useState(() => {
-    const now = new Date();
-    const monday = new Date(now);
-    monday.setHours(0,0,0,0);
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7);
-    return [monday.getFullYear(), String(monday.getMonth() + 1).padStart(2, "0"), String(monday.getDate()).padStart(2, "0")].join("-");
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(new Date());
+    const localDate = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const monday = new Date(Date.UTC(Number(localDate.year), Number(localDate.month) - 1, Number(localDate.day)));
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7) - 7);
+    return monday.toISOString().slice(0, 10);
   });
 
   async function load() {
