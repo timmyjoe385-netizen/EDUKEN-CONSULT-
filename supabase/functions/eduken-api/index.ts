@@ -3430,6 +3430,36 @@ Deno.serve(async (req) => {
       return json({ valid: true, certificate: data });
     }
 
+    if (path === "/api/cbt/notifications" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("cbt_student_notifications")
+        .select("id,notification_type,title,message,target_path,is_read,created_at")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return json({ notifications: data ?? [] });
+    }
+
+    if (path === "/api/cbt/notifications/read" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid || typeof parsed.value.id !== "string") return json({ error: "A notification ID is required." }, 400);
+      const { data, error } = await db.from("cbt_student_notifications")
+        .update({ is_read: true }).eq("id", parsed.value.id).eq("user_id", user.id)
+        .select("id,is_read").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Notification not found." }, 404);
+      return json({ notification: data });
+    }
+
+    if (path === "/api/cbt/weekly-champions" && req.method === "GET") {
+      const { data, error } = await db.from("cbt_public_recognition_announcements")
+        .select("username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at")
+        .eq("is_published", true).order("week_start", { ascending: false })
+        .order("award_rank", { ascending: true }).limit(30);
+      if (error) throw error;
+      return json({ champions: data ?? [] });
+    }
+
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
