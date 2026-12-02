@@ -1199,6 +1199,12 @@ Deno.serve(async (req) => {
       if (!endpoint.startsWith("https://") || endpoint.length > 4096 || !p256dh || !authKey) {
         return json({ error: "A valid browser push subscription is required." }, 400);
       }
+      const { data: existingSubscription, error: existingError } = await db.from("push_subscriptions")
+        .select("id,user_id").eq("endpoint", endpoint).maybeSingle();
+      if (existingError) throw existingError;
+      if (existingSubscription && existingSubscription.user_id !== user.id) {
+        return json({ error: "This browser subscription is already linked to another account." }, 409);
+      }
       const { error } = await db.from("push_subscriptions").upsert({
         user_id: user.id,
         endpoint,
