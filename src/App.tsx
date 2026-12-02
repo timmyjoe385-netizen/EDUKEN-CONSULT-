@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 const PlatformHub = lazy(() => import('./PlatformHub'));
+const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
@@ -2673,6 +2674,10 @@ function App() {
         <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
       </div>
     );
+  }
+
+  if (/^\/verify\/certificate\/[A-Za-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return <Suspense fallback={<SectionLoading />}><CertificateVerificationPage /></Suspense>;
   }
 
   if (isContentCategoryPage) {
