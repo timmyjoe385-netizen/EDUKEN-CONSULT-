@@ -39,12 +39,16 @@ export default function StudentCertificates() {
     setLoading(true);
     setError("");
     try {
-      const [profileResult, certificateResult] = await Promise.all([
+      const [profileResult, certificateResult, noticeResult, championResult] = await Promise.all([
         api.get("/api/cbt/student-profile"),
         api.get("/api/cbt/certificates"),
+        api.get("/api/cbt/notifications"),
+        api.get("/api/cbt/weekly-champions"),
       ]);
       setProfile(profileResult.data?.profile || null);
-      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);\n      setNotices(Array.isArray(noticeResult.data?.notifications) ? noticeResult.data.notifications : []);\n      setChampions(Array.isArray(championResult.data?.champions) ? championResult.data.champions : []);
+      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);
+      setNotices(Array.isArray(noticeResult.data?.notifications) ? noticeResult.data.notifications : []);
+      setChampions(Array.isArray(championResult.data?.champions) ? championResult.data.champions : []);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your certificate records could not be loaded.");
     } finally {
