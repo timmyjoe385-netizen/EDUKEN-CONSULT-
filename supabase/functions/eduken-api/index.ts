@@ -1214,7 +1214,8 @@ Deno.serve(async (req) => {
 
     if (path === "/api/push/public-key" && req.method === "GET") {
       const publicKey = vapidPublicKey();
-      return json({ enabled: Boolean(publicKey), publicKey: publicKey || null });
+      const enabled = Boolean(publicKey && vapidPrivateKey());
+      return json({ enabled, publicKey: enabled ? publicKey : null });
     }
 
     if (path === "/api/user/push-subscriptions" && req.method === "POST") {
