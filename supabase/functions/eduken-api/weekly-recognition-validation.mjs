@@ -20,7 +20,7 @@ export function weeklyCertificateId(year, weekStart, rank) {
   if (!/^\d{8}$/.test(date) || !Number.isInteger(Number(rank)) || rank < 1 || rank > 3) {
     throw new Error("A valid week start and award rank are required.");
   }
-  return \`EDUKEN-CBT-\${year}-\${date}-\${rank}\`;
+  return "EDUKEN-CBT-" + year + "-" + date + "-" + rank;
 }
 
 export function isCertificateIssueEligible(award) {
