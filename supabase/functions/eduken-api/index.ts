@@ -3520,7 +3520,7 @@ Deno.serve(async (req) => {
       const userId = typeof parsed.value.userId === "string" ? parsed.value.userId : "";
       const requestedRank = Number(parsed.value.rank);
       const weekStart = typeof parsed.value.weekStart === "string" ? parsed.value.weekStart : "";
-      if (!userId || ![1, 2, 3].includes(requestedRank) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(weekStart)) {
+      if (!userId || ![1, 2, 3].includes(requestedRank) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)) {
         return json({ error: "A valid candidate, weekly period and rank are required." }, 400);
       }
       const { data: candidates, error: candidateError } = await db.rpc("cbt_weekly_top_three_candidates", { p_week_start: weekStart });
@@ -3535,33 +3535,26 @@ Deno.serve(async (req) => {
         return json({ error: "The student must confirm their full certificate name before approval." }, 409);
       }
       const certificateId = weeklyCertificateId(new Date(weekStart + "T00:00:00Z").getUTCFullYear(), weekStart, requestedRank);
-      const { data: award, error: awardError } = await db.from("cbt_weekly_awards").insert({
-        user_id: userId, username_snapshot: candidate.username,
-        certificate_name_snapshot: profile.certificate_name,
-        week_start: candidate.week_start, week_end: candidate.week_end,
-        award_rank: requestedRank, score: candidate.score, total: candidate.total,
-        duration_seconds: candidate.duration_seconds, submitted_at: candidate.submitted_at,
-        certificate_id: certificateId, status: "approved",
-        approved_by: admin.id, approved_at: new Date().toISOString(),
-      }).select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,approved_at").single();
-      if (awardError?.code === "23505") return json({ error: "This weekly position has already been approved." }, 409);
-      if (awardError) throw awardError;
-      const { error: privateNoticeError } = await db.from("cbt_student_notifications").insert({
-        user_id: userId, notification_type: "weekly_award",
-        title: "You've been recognised by EDUKEN!",
-        message: "Congratulations! You have been approved as weekly CBT position #" + requestedRank + ". Your certificate is being prepared in My Achievements.",
-        target_path: "/student-arena",
-        related_award_id: award.id,
+      // One database transaction creates/reuses the award and both notification records.
+      // Retrying an approval cannot leave a certificate without its congratulations or public entry.
+      const { data: award, error: awardError } = await db.rpc("approve_cbt_weekly_award", {
+        p_user_id: userId,
+        p_username_snapshot: candidate.username,
+        p_certificate_name_snapshot: profile.certificate_name,
+        p_week_start: candidate.week_start,
+        p_week_end: candidate.week_end,
+        p_award_rank: requestedRank,
+        p_score: candidate.score,
+        p_total: candidate.total,
+        p_duration_seconds: candidate.duration_seconds,
+        p_submitted_at: candidate.submitted_at,
+        p_certificate_id: certificateId,
+        p_approved_by: admin.id,
       });
-      if (privateNoticeError) throw privateNoticeError;
-      const { error: publicNoticeError } = await db.from("cbt_public_recognition_announcements").insert({
-        award_id: award.id, username_snapshot: candidate.username,
-        week_start: candidate.week_start, week_end: candidate.week_end,
-        award_rank: requestedRank, score: candidate.score, total: candidate.total,
-        percentage: Number(award.percentage), is_published: true,
-        published_at: new Date().toISOString(),
-      });
-      if (publicNoticeError) throw publicNoticeError;
+      if (awardError) {
+        if (awardError.code === "23505") return json({ error: "This weekly position has already been approved for another student." }, 409);
+        throw awardError;
+      }
       return json({ award }, 201);
     }
 
