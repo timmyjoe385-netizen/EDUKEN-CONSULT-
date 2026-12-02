@@ -606,7 +606,7 @@ export default function PlatformHub({
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
-          <span className="student-category-icon">🔔</span><span><strong>EDUKEN Alerts {alerts.some(item => !item.read) ? <small>({alerts.filter(item => !item.read).length} unread)</small> : null}</strong><small>Your automatic student notification inbox</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>Open notification centre</button></span></span>
+          <span className="student-category-icon">🔔</span><span><strong>EDUKEN Alerts {alerts.some(item => !item.read) ? <small>({alerts.filter(item => !item.read).length} unread)</small> : null}</strong><small>Your automatic student notification inbox</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); void refreshNotifications(); }}>Open notification centre</button></span></span>
         </div>
       </nav>
       <div className="platform-grid">
@@ -698,7 +698,7 @@ export default function PlatformHub({
           <p>
             Your EDUKEN inbox is automatic for every registered student. Open the notification centre to review updates and achievements.
           </p>
-          <button className="secondary" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>
+          <button className="secondary" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); void refreshNotifications(); }}>
             <Bell size={15} /> Manage alerts
           </button>
         </div>
