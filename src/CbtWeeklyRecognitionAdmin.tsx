@@ -19,7 +19,7 @@ export default function CbtWeeklyRecognitionAdmin() {
     const monday = new Date(now);
     monday.setHours(0,0,0,0);
     monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) - 7);
-    return monday.toISOString().slice(0,10);
+    return [monday.getFullYear(), String(monday.getMonth() + 1).padStart(2, "0"), String(monday.getDate()).padStart(2, "0")].join("-");
   });
 
   async function load() {
