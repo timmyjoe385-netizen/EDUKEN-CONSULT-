@@ -453,8 +453,7 @@ export default function PlatformHub({
       const registration = await navigator.serviceWorker.register('/sw.js');
       const existing = await registration.pushManager.getSubscription();
       if (existing) {
-        await api.delete('/api/user/push-subscriptions');
-        await api.post('/api/user/push-subscriptions', { endpoint: existing.endpoint });
+        await api.post('/api/user/push-subscriptions/remove', { endpoint: existing.endpoint });
         await existing.unsubscribe();
         setPushMessage('Browser notifications have been turned off for this device.');
         return;
