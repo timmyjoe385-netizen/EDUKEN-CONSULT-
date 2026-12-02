@@ -62,6 +62,8 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /canvas\.toDataURL/);
   assert.match(studentUi, /crossOrigin = "anonymous"/);
   assert.match(studentUi, /downloadCertificatePdf/);
+  assert.match(studentUi, /pdfFromJpeg\(canvas\.toDataURL\("image\/jpeg",0\.94\),canvas\.width,canvas\.height\)/);
+  assert.doesNotMatch(studentUi, /pdfFromJpeg\([^\n]*,1600,1131\)/);
   assert.doesNotMatch(studentUi, /window\.print\(\)/);
   assert.match(studentUi, /downloadCertificateImage/);
   assert.match(studentUi, /image\/png/);
