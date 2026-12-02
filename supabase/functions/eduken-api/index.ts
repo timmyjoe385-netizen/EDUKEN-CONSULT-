@@ -317,15 +317,25 @@ async function sendBrowserPushToSubscribers(
   webpush.setVapidDetails(vapidSubject(), publicKey, privateKey);
   const expired: string[] = [];
   const outcomes = await Promise.allSettled(subscriptions.map(async (row: any) => {
-    try {
-      await webpush.sendNotification({
-        endpoint: row.endpoint,
-        keys: { p256dh: row.p256dh, auth: row.auth },
-      }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });
-    } catch (error: any) {
-      const statusCode = Number(error?.statusCode || error?.status || 0);
-      if (statusCode === 404 || statusCode === 410) expired.push(row.id);
-      else throw error;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await webpush.sendNotification({
+          endpoint: row.endpoint,
+          keys: { p256dh: row.p256dh, auth: row.auth },
+        }, JSON.stringify(payload), { TTL: 3600, urgency: "normal" });
+        return;
+      } catch (error: any) {
+        const statusCode = Number(error?.statusCode || error?.status || 0);
+        if (statusCode === 404 || statusCode === 410) {
+          expired.push(row.id);
+          return;
+        }
+        const retryable = statusCode === 0 || statusCode === 429 || statusCode >= 500;
+        if (!retryable || attempt === 2) throw error;
+        const retryAfter = Number(error?.headers?.["retry-after"] || 0) * 1000;
+        const delay = Math.min(5000, Math.max(retryAfter, 300 * (2 ** attempt)));
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
     }
   }));
   if (expired.length) {
@@ -336,28 +346,34 @@ async function sendBrowserPushToSubscribers(
   if (failed.length) throw new Error(String((failed[0] as PromiseRejectedResult).reason?.message || "Some browser push deliveries failed."));
 }
 
-async function sendBrowserPushToAllStudents(
+async function sendBrowserPushToUsers(
+  userIds: string[],
   title: string,
   body: string,
   urlPath: string,
 ) {
+  if (!userIds.length) return;
   const payload = {
     title: title.slice(0, 120),
     body: body.slice(0, 180),
     url: urlPath,
     tag: "eduken:" + urlPath,
   };
-  for (let offset = 0; ; offset += 500) {
-    const { data, error } = await db.from("push_subscriptions")
-      .select("id,endpoint,p256dh,auth")
-      .order("created_at", { ascending: true })
-      .range(offset, offset + 499);
-    if (error) throw error;
-    if (!data?.length) break;
-    for (let start = 0; start < data.length; start += 100) {
-      await sendBrowserPushToSubscribers(data.slice(start, start + 100), payload);
+  for (let userStart = 0; userStart < userIds.length; userStart += 250) {
+    const userBatch = userIds.slice(userStart, userStart + 250);
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await db.from("push_subscriptions")
+        .select("id,endpoint,p256dh,auth")
+        .in("user_id", userBatch)
+        .order("created_at", { ascending: true })
+        .range(offset, offset + 499);
+      if (error) throw error;
+      if (!data?.length) break;
+      for (let start = 0; start < data.length; start += 100) {
+        await sendBrowserPushToSubscribers(data.slice(start, start + 100), payload);
+      }
+      if (data.length < 500) break;
     }
-    if (data.length < 500) break;
   }
 }
 
@@ -379,6 +395,7 @@ async function notifyAllRegisteredStudents(
 
   // In-app alerts are automatic for every registered account. Topic subscriptions
   // remain exclusively for the separate account-free email alert service.
+  const newlyNotifiedUserIds = new Set<string>();
   for (let page = 1; ; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw error;
@@ -394,16 +411,19 @@ async function notifyAllRegisteredStudents(
         url: urlPath,
         source_key: sourceKey,
       }));
-      const { error: insertError } = await db.from("notifications").upsert(rows, {
+      const { data: insertedRows, error: insertError } = await db.from("notifications").upsert(rows, {
         onConflict: "user_id,source_key",
         ignoreDuplicates: true,
-      });
+      }).select("user_id");
       if (insertError) throw insertError;
+      for (const inserted of insertedRows || []) newlyNotifiedUserIds.add(inserted.user_id);
     }
     if (users.length < 1000) break;
   }
-  if (item.notify_browser_push === true) {
-    await sendBrowserPushToAllStudents(title, body, urlPath);
+  // Only send push to recipients who received this content alert for the first time.
+  // Replaying the publish side effect cannot send duplicate browser notifications.
+  if (item.notify_browser_push === true && newlyNotifiedUserIds.size) {
+    await sendBrowserPushToUsers([...newlyNotifiedUserIds], title, body, urlPath);
   }
 }
 
