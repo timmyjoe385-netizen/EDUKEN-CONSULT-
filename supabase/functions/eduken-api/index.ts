@@ -285,11 +285,10 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
   if (table === "updates") {
     if (x.body !== undefined && x.content === undefined) x.content = x.body;
     if (x.sourceUrl !== undefined && x.source_url === undefined) x.source_url = x.sourceUrl;
-    if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
     if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.title && !x.slug) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
-    delete x.body; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.date;
+    delete x.body; delete x.sourceUrl; delete x.notifyBrowserPush; delete x.date;
   }
   delete x.status;
   return x;
