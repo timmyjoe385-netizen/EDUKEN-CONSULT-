@@ -298,49 +298,73 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
  * and notes such as "(tomorrow)"). Empty optional deadlines are stored as NULL.
  */
 
+async function notifyAllRegisteredStudents(
+  sourceType: "opportunities" | "admissions" | "updates",
+  item: Record<string, any>,
+  title: string,
+  body: string,
+  category: string,
+) {
+  if (!item.id) throw new Error("Published content needs an ID before notifications can be created.");
+  const sourceKey = sourceType + ":" + String(item.id);
+  const slug = String(item.slug || "").trim();
+  const urlPath = sourceType === "opportunities"
+    ? (slug ? "/opportunities/" + encodeURIComponent(slug) : "/opportunities")
+    : sourceType === "admissions"
+      ? (slug ? "/admissions/" + encodeURIComponent(slug) : "/admissions")
+      : (slug ? "/newsroom/" + encodeURIComponent(slug) : "/newsroom");
+
+  // In-app alerts are automatic for every registered account. Topic subscriptions
+  // remain exclusively for the separate account-free email alert service.
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = data?.users ?? [];
+    if (!users.length) break;
+    for (let offset = 0; offset < users.length; offset += 500) {
+      const rows = users.slice(offset, offset + 500).map((user: any) => ({
+        user_id: user.id,
+        title: title.slice(0, 180),
+        body: body.slice(0, 500),
+        read: false,
+        category: category || "updates",
+        url: urlPath,
+        source_key: sourceKey,
+      }));
+      const { error: insertError } = await db.from("notifications").upsert(rows, {
+        onConflict: "user_id,source_key",
+        ignoreDuplicates: true,
+      });
+      if (insertError) throw insertError;
+    }
+    if (users.length < 1000) break;
+  }
+}
+
 async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
   if (!opportunity.notify_on_publish || !opportunity.is_published) return;
   const systemSettings = await readSystemSettings();
   if (!systemSettings.subscriberNotificationsEnabled) return;
-  const category = String(opportunity.category || "").trim().toLowerCase();
-  const { data: subscriptions, error } = await db.from("topic_subscriptions").select("user_id,topic");
-  if (error) throw error;
-  const recipients = new Set<string>();
-  for (const subscription of subscriptions ?? []) {
-    const topic = String(subscription.topic || "").trim().toLowerCase();
-    if (topic === "opportunities" || topic === "all opportunities" || (category && topic === category)) recipients.add(subscription.user_id);
-  }
-  if (!recipients.size) return;
-  const title = String(opportunity.title || "New EDUKEN opportunity").slice(0, 180);
-  const body = [category ? "Category: " + category : "", opportunity.deadline ? "Deadline: " + opportunity.deadline : "", opportunity.slug ? "Open EDUKEN CONSULT to view details." : ""].filter(Boolean).join(" · ").slice(0, 500);
-  const rows = [...recipients].map(user_id => ({ user_id, title, body, read: false }));
-  const { error: insertError } = await db.from("notifications").insert(rows);
-  if (insertError) throw insertError;
+  const category = String(opportunity.category || "opportunities").trim().toLowerCase();
+  const title = String(opportunity.title || "New EDUKEN opportunity");
+  const body = [
+    category ? "Category: " + category : "",
+    opportunity.deadline ? "Deadline: " + opportunity.deadline : "",
+    "Open EDUKEN CONSULT to view details.",
+  ].filter(Boolean).join(" · ");
+  await notifyAllRegisteredStudents("opportunities", opportunity, title, body, category);
 }
 
 async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>) {
   if (!item.notify_on_publish || !item.is_published) return;
-  const category = String(item.category || "").trim().toLowerCase();
-  const topicAliases = table === "admissions"
-    ? new Set(["admissions", "all admissions", "admission updates"])
-    : new Set(["updates", "all updates", "educational updates", "educational-updates"]);
-  const { data: subscriptions, error } = await db.from("topic_subscriptions").select("user_id,topic");
-  if (error) throw error;
-  const recipients = new Set<string>();
-  for (const subscription of subscriptions ?? []) {
-    const topic = String(subscription.topic || "").trim().toLowerCase();
-    if (topicAliases.has(topic) || (category && topic === category)) recipients.add(subscription.user_id);
-  }
-  if (!recipients.size) return;
-  const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update")).slice(0, 180);
+  const category = String(item.category || (table === "admissions" ? "admissions" : "updates")).trim().toLowerCase();
+  const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update"));
   const body = [
     category ? "Category: " + category : "",
     item.deadline ? "Deadline: " + item.deadline : "",
-    item.slug ? "Open EDUKEN CONSULT to view details." : "",
-  ].filter(Boolean).join(" · ").slice(0, 500);
-  const rows = [...recipients].map(user_id => ({ user_id, title, body, read: false }));
-  const { error: insertError } = await db.from("notifications").insert(rows);
-  if (insertError) throw insertError;
+    "Open EDUKEN CONSULT to view details.",
+  ].filter(Boolean).join(" · ");
+  await notifyAllRegisteredStudents(table, item, title, body, category);
 }
 
 async function adminList(table: string) {
