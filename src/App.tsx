@@ -37,6 +37,7 @@ const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
 const CbtPage = lazy(() => import('./CbtPage'));
+const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 const CbtQuestionBankAdmin = lazy(() => import('./CbtQuestionBankAdmin'));
 const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
@@ -2685,6 +2686,10 @@ function App() {
 
   if (isContentCategoryPage) {
     return <ContentCategoryPage category={categoryPageSlug} opportunities={content.opportunities} admissions={content.admissions} updates={content.updates} loading={loading} />;
+  }
+
+  if (/^\/verify\/certificate\/[A-Za-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return <Suspense fallback={<SectionLoading />}><CertificateVerificationPage /></Suspense>;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
