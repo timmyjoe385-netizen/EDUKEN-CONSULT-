@@ -36,3 +36,19 @@ The Student Arena already has Google-authenticated profiles, unique usernames, s
 4. Add My Achievements and private/public notifications, reusing the existing email-alert implementation where appropriate.
 5. Test migration, auth/privacy, score ranking, duplicate prevention, PDF generation, mobile UI and end-to-end approval.
 6. Open a PR for review. Production deployment requires separate explicit approval.
+
+## Notification integration boundary
+
+The recognition feature now creates two separate records when an administrator approves a Top 3 award:
+- A private in-app congratulations notification visible only to that student.
+- A public weekly champions announcement that exposes the competition username and result only; it never exposes the confirmed certificate name.
+
+This is intentionally not wired to the existing account-free email-alert subscription list. Those recipients explicitly opted into selected educational-opportunity topics, so winner messages must not be sent through that list.
+
+The broader EDUKEN ALERTS module remains a separate connected workstream:
+- in-app notifications for registered students when eligible new educational content is published;
+- browser push only after the student grants browser permission;
+- optional student email delivery only after a clear opt-in and with preference/unsubscribe controls;
+- deduplicated event queue, delivery history, retry handling and admin monitoring.
+
+The recognition workflow can later publish its private/public events into that shared notification delivery layer. The current PR provides the private in-app and public announcement records for weekly awards only. It does not yet deliver browser push or automatic email to winners.
