@@ -29,12 +29,15 @@ The automatic in-website inbox is mandatory for every registered student. Option
 - Deduplicate notifications by content item, recipient and channel/event so retries do not create duplicates.
 - Avoid notification fatigue: no push for every routine post by default.
 
-## Deferred external notifications
+## Optional browser push
 
-- Browser push is postponed for this release; no VAPID keys or browser permission prompts are needed.
-- Keep the automatic in-website inbox fully functional without any external notification provider.
-- If off-site alerts are added later, evaluate a managed provider such as OneSignal. Such providers may manage browser-push credentials, but browser push still relies on the underlying web-push/VAPID standard.
-- Any future provider integration requires separate review of cost, privacy, consent, data handling and preview-only testing before production approval.
+- OneSignal Web SDK v16 is the approved browser-push provider for this release.
+- Students explicitly activate browser permission from the EDUKEN notification centre; no automatic permission prompt is allowed.
+- The OneSignal App ID is public client configuration. The App REST API key is a server-only secret named `ONESIGNAL_REST_API_KEY`.
+- EDUKEN sends pushes only to the OneSignal external IDs of students who received the corresponding in-app alert for the first time.
+- OneSignal manages browser push subscriptions and encryption material; EDUKEN must not expose provider secrets in browser code or store VAPID private keys.
+- The in-app inbox remains fully functional when a student declines or disables browser push.
+- Browser push must be tested on the isolated preview app before any production configuration or release.
 
 ## Admin experience
 
@@ -55,7 +58,7 @@ The automatic in-website inbox is mandatory for every registered student. Option
 
 - Inspect and reuse existing `notifications`, `topic_subscriptions`, email-alert and authenticated account APIs before adding tables.
 - Use authenticated user IDs for recipient ownership; enforce RLS and server-side authorization.
-- Store push endpoint and encryption keys securely; never expose VAPID private keys or service-role credentials to the browser.
+- Keep the OneSignal App REST API key in server-side secrets only; OneSignal manages browser subscription endpoints and encryption material.
 - Support idempotent notification creation, safe retries, stale subscription cleanup and rate limits.
 - Ensure a student can only list, read, or delete their own notifications and push subscriptions.
 
