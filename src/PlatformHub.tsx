@@ -122,6 +122,7 @@ export default function PlatformHub({
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [pushPublicKey, setPushPublicKey] = useState<string | null>(null);
   const [pushPermission, setPushPermission] = useState<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState('');
   const [open, setOpen] = useState('');
@@ -157,6 +158,12 @@ export default function PlatformHub({
         if (active) setPushPublicKey(null);
       });
     if ('Notification' in window) setPushPermission(Notification.permission);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration('/sw.js')
+        .then(registration => registration?.pushManager.getSubscription())
+        .then(subscription => { if (active) setPushSubscribed(Boolean(subscription)); })
+        .catch(() => undefined);
+    }
     return () => { active = false; };
   }, []);
 
@@ -455,6 +462,7 @@ export default function PlatformHub({
       if (existing) {
         await api.post('/api/user/push-subscriptions/remove', { endpoint: existing.endpoint });
         await existing.unsubscribe();
+        setPushSubscribed(false);
         setPushMessage('Browser notifications have been turned off for this device.');
         return;
       }
@@ -473,6 +481,7 @@ export default function PlatformHub({
         applicationServerKey: decodePushKey(pushPublicKey) as BufferSource,
       });
       await api.post('/api/user/push-subscriptions', { subscription: subscription.toJSON() });
+      setPushSubscribed(true);
       setPushMessage('Browser notifications are enabled on this device.');
     } catch (error) {
       setPushMessage(error instanceof Error ? error.message : 'Could not update browser notification settings.');
@@ -992,7 +1001,7 @@ export default function PlatformHub({
               Receive important EDUKEN alerts on this device. Your in-website inbox works even if you decline.
             </p>
             <button className="secondary full" type="button" disabled={pushBusy || !pushPublicKey || pushPermission === 'unsupported'} onClick={() => void toggleBrowserPush()}>
-              {pushBusy ? 'Updating…' : pushPermission === 'granted' ? 'Turn off browser notifications' : 'Enable browser notifications'}
+              {pushBusy ? 'Updating…' : pushSubscribed ? 'Turn off browser notifications' : 'Enable browser notifications'}
             </button>
             {!pushPublicKey ? <small>Browser push setup is pending server keys. In-website alerts are active.</small> : null}
             {pushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, marginBottom: 0 }}>{pushMessage}</p> : null}
