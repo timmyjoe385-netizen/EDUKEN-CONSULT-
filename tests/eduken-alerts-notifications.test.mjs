@@ -152,3 +152,12 @@ test("preview push links use the actual authorized preview origin, not a stale h
   assert.match(api, /const destination = siteOrigin \+ urlPath/);
   assert.doesNotMatch(api, /https:\/\/eduken-consult-preview\.timmyjoe385\.workers\.dev/);
 });
+
+
+test("EDUKEN ALERTS specification reflects the approved OneSignal browser-push decision", () => {
+  const spec = readFileSync(new URL("../docs/EDUKEN_ALERTS_SPEC.md", import.meta.url), "utf8");
+  assert.match(spec, /OneSignal Web SDK v16 is the approved browser-push provider/);
+  assert.match(spec, /ONESIGNAL_REST_API_KEY/);
+  assert.doesNotMatch(spec, /Browser push is postponed for this release/);
+  assert.doesNotMatch(spec, /evaluate a managed provider such as OneSignal/);
+});
