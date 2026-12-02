@@ -69,6 +69,7 @@ export default function StudentCertificates() {
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<CertificateAward | null>(null);
   const [pdfSaving, setPdfSaving] = useState(false);
+  const [imageSaving, setImageSaving] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -110,10 +111,8 @@ export default function StudentCertificates() {
   }
 
 
-  async function downloadCertificatePdf() {
-    if (!selected) return;
-    setPdfSaving(true); setError(""); setNotice("");
-    try {
+  async function renderCertificateCanvas(): Promise<HTMLCanvasElement> {
+    if (!selected) throw new Error("Select an approved certificate first.");
       const verifyUrl = window.location.origin + "/verify/certificate/" + encodeURIComponent(selected.certificate_id);
       const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=2&data=" + encodeURIComponent(verifyUrl);
       const images = await Promise.all([loadCertificateImage("/icons/icon.svg"),loadCertificateImage(qrUrl)]);
@@ -145,6 +144,14 @@ export default function StudentCertificates() {
       ctx.textAlign = "center"; ctx.font = "italic bold 30px cursive"; ctx.fillStyle = "#174c34"; ctx.fillText("EDUKEN Team",800,1040);
       ctx.font = "16px Arial"; ctx.fillText("Authorised Signature · EDUKEN CONSULT",800,1068);
       ctx.textAlign = "right"; ctx.font = "bold 17px Arial"; ctx.fillText("Certificate ID: "+selected.certificate_id,1480,1090);
+    return canvas;
+  }
+
+  async function downloadCertificatePdf() {
+    if (!selected) return;
+    setPdfSaving(true); setError(""); setNotice("");
+    try {
+      const canvas = await renderCertificateCanvas();
       const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),1600,1131);
       const url = URL.createObjectURL(blob); const link = document.createElement("a");
       link.href=url; link.download="EDUKEN-Certificate-"+selected.certificate_id+".pdf";
@@ -153,6 +160,21 @@ export default function StudentCertificates() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The certificate PDF could not be created. Please try again.");
     } finally { setPdfSaving(false); }
+  }
+
+  async function downloadCertificateImage() {
+    if (!selected) return;
+    setImageSaving(true); setError(""); setNotice("");
+    try {
+      const canvas = await renderCertificateCanvas();
+      const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("The certificate image could not be created.")),"image/png"));
+      const url = URL.createObjectURL(blob); const link = document.createElement("a");
+      link.href=url; link.download="EDUKEN-Certificate-"+selected.certificate_id+".png";
+      document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1500);
+      setNotice("Your certificate PNG image is ready to share.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The certificate image could not be created. Please try again.");
+    } finally { setImageSaving(false); }
   }
 
   if (loading) return <section className="student-certificates"><p>Loading your achievements…</p></section>;
@@ -233,7 +255,8 @@ export default function StudentCertificates() {
         <div className="certificate-preview-backdrop" role="dialog" aria-modal="true" aria-label="EDUKEN certificate preview">
           <div className="certificate-preview-actions">
             <button type="button" onClick={() => setSelected(null)}>Close</button>
-            <button type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
+            <button type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving || imageSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
+            <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print">
             <div className="certificate-topline"><img className="certificate-brand-logo" src="/icons/icon.svg" alt="EDUKEN CONSULT logo" /><div><strong>EDUKEN CONSULT</strong><small>LEARN · COMPETE · IMPROVE</small></div><div className="certificate-seal">EDUKEN<br/>CBT</div></div>
