@@ -15,16 +15,6 @@ import {
 } from 'lucide-react';
 
 type Item = Record<string, any> & { id: string };
-const TOPICS = [
-  'Scholarships',
-  'Jobs',
-  'Internships',
-  'Admissions',
-  'Grants',
-  'Fellowships',
-  'Competitions',
-  'Remote Jobs',
-];
 const makeOpportunitySlug = (item: Item) =>
   item.slug ||
   String(item.title || item.id || '')
@@ -123,7 +113,6 @@ export default function PlatformHub({
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
   const [notificationFilter, setNotificationFilter] = useState('all');
-  const [topics, setTopics] = useState<string[]>([]);
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
   const [course, setCourse] = useState('');
@@ -335,19 +324,17 @@ export default function PlatformHub({
       return;
     }
     try {
-      const [me, saves, apps, notices, topicData, studentProfile] = await Promise.all([
+      const [me, saves, apps, notices, studentProfile] = await Promise.all([
         api.get('/api/me'),
         api.get('/api/user/saved'),
         api.get('/api/user/tracker'),
         api.get('/api/user/notifications'),
-        api.get('/api/user/topics'),
         api.get('/api/cbt/student-profile'),
       ]);
       setUser(me.data.user);
       setSaved(saves.data.items || []);
       setTracker(apps.data.items || []);
       setAlerts(notices.data.items || []);
-      setTopics(topicData.data.topics || []);
       setStudentUsername(studentProfile.data?.profile?.username || '');
       void refreshWallet();
       api.post('/api/user/reminders/check', {}).catch(() => undefined);
@@ -423,19 +410,6 @@ export default function PlatformHub({
       await refresh();
     }
     setOpen('tracker');
-  };
-
-  const toggleTopic = async (topic: string) => {
-    if (!user) {
-      await signIn();
-      return;
-    }
-    const active = topics.includes(topic);
-    await api.post(
-      '/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'),
-      { topic }
-    );
-    await refresh();
   };
 
   const markRead = async (id?: string) => {
@@ -627,7 +601,7 @@ export default function PlatformHub({
           </div>
           <h3>Smart Alerts</h3>
           <p>
-            Follow the topics you care about and manage alerts in your EDUKEN account. Background push notifications are not available yet.
+            Your EDUKEN inbox is automatic for every registered student. Open the notification centre to review updates and achievements.
           </p>
           <button className="secondary" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>
             <Bell size={15} /> Manage alerts
