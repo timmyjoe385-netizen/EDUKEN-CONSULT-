@@ -19,7 +19,7 @@ type OneSignalClient = {
   login: (externalId: string) => Promise<void>;
   logout: () => Promise<void>;
   Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
-  User: { PushSubscription: { optIn: () => Promise<void>; optedIn: boolean } };
+  User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
 };
 let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
 const getOneSignalClient = () => {
@@ -415,6 +415,20 @@ export default function PlatformHub({
     });
     return () => { active = false; };
   }, [user?.id]);
+
+  const disableBrowserPush = async () => {
+    setBrowserPushBusy(true);
+    setBrowserPushMessage('Turning off browser notifications on this device…');
+    try {
+      const OneSignal = await getOneSignalClient();
+      await OneSignal.User.PushSubscription.optOut();
+      setBrowserPushMessage('Browser notifications are off on this device. Your in-app EDUKEN inbox remains active.');
+    } catch (error) {
+      setBrowserPushMessage(error instanceof Error ? error.message : 'Browser notifications could not be turned off.');
+    } finally {
+      setBrowserPushBusy(false);
+    }
+  };
 
   const enableBrowserPush = async () => {
     if (!user?.id) {
@@ -1022,6 +1036,9 @@ export default function PlatformHub({
             <p style={{ fontSize: 12, lineHeight: 1.5, margin: '0 0 10px' }}>Enable optional browser push to receive important EDUKEN alerts even when this website is closed. Your in-app inbox works automatically either way.</p>
             <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
               {browserPushBusy ? 'Enabling…' : 'Enable browser notifications'}
+            </button>
+            <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()} style={{ marginTop: 7 }}>
+              Turn off browser notifications on this device
             </button>
             {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '8px 0 0' }}>{browserPushMessage}</p> : null}
           </div>
