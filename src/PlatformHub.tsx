@@ -993,7 +993,7 @@ export default function PlatformHub({
       {open === 'alerts' && (
         <Drawer title="EDUKEN Alerts" close={() => setOpen('')}>
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Your in-website inbox is automatic for every registered student. Browser push is being added separately and will only activate with your permission.
+            Your in-website inbox is automatic for every registered student. Browser push is optional and activates only after you enable it and allow browser permission.
           </p>
           <div style={{ border: '1px solid var(--border, #dce5df)', borderRadius: 12, padding: 12, margin: '12px 0' }}>
             <strong>Browser notifications (optional)</strong>
