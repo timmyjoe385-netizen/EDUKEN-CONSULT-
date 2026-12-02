@@ -46,6 +46,7 @@ create or replace function public.cbt_weekly_top_three_candidates(p_week_start d
 returns table (
   user_id uuid,
   username text,
+  award_rank integer,
   score integer,
   total integer,
   percentage numeric,
@@ -99,7 +100,7 @@ as $$
     from best_per_student b
   )
   select
-    r.user_id, r.username, r.score, r.total,
+    r.user_id, r.username, r.award_rank::integer, r.score, r.total,
     round(r.score::numeric / nullif(r.total, 0) * 100, 2),
     r.duration_seconds, r.submitted_at,
     (select starts_on from bounds),
