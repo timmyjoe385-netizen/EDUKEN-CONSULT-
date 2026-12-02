@@ -211,7 +211,6 @@ const toUpdate = (x: any) => ({
   body: x.content ?? "",
   date: x.created_at ?? "",
   sourceUrl: x.source_url ?? "",
-  notifyOnPublish: Boolean(x.notify_on_publish),
   notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
