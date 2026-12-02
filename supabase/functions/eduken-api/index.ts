@@ -407,9 +407,20 @@ async function notifyAllRegisteredStudents(
   }
 }
 
+function normalizeStudentNotificationCategory(
+  sourceType: "opportunities" | "admissions" | "updates",
+  rawCategory: unknown,
+) {
+  const value = String(rawCategory || "").trim().toLowerCase();
+  if (/jamb|utme|admission|caps|matriculation/.test(value) || sourceType === "admissions") return "admissions";
+  if (/scholarship|grant|bursary|fellowship/.test(value)) return "scholarships";
+  if (/job|internship|career|vacancy|employment/.test(value)) return "jobs";
+  return "updates";
+}
+
 async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
   if (!opportunity.is_published) return;
-  const category = String(opportunity.category || "opportunities").trim().toLowerCase();
+  const category = normalizeStudentNotificationCategory("opportunities", opportunity.category);
   const title = String(opportunity.title || "New EDUKEN opportunity");
   const body = [
     category ? "Category: " + category : "",
@@ -421,7 +432,7 @@ async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
 
 async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>) {
   if (!item.is_published) return;
-  const category = String(item.category || (table === "admissions" ? "admissions" : "updates")).trim().toLowerCase();
+  const category = normalizeStudentNotificationCategory(table, item.category);
   const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update"));
   const body = [
     category ? "Category: " + category : "",
