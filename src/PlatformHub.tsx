@@ -122,6 +122,7 @@ export default function PlatformHub({
   const [saved, setSaved] = useState<Item[]>([]);
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState('all');
   const [topics, setTopics] = useState<string[]>([]);
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
@@ -536,7 +537,7 @@ export default function PlatformHub({
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
-          <span className="student-category-icon">🔔</span><span><strong>Notifications</strong><small>Choose topics and manage account alerts</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>Manage notifications</button></span></span>
+          <span className="student-category-icon">🔔</span><span><strong>EDUKEN Alerts {alerts.some(item => !item.read) ? <small>({alerts.filter(item => !item.read).length} unread)</small> : null}</strong><small>Your automatic student notification inbox</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>Open notification centre</button></span></span>
         </div>
       </nav>
       <div className="platform-grid">
@@ -938,14 +939,21 @@ export default function PlatformHub({
       )}
 
       {open === 'alerts' && (
-        <Drawer title="Notifications & Alerts" close={() => setOpen('')}>
+        <Drawer title="EDUKEN Alerts" close={() => setOpen('')}>
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Background push notifications are not available yet. You can still choose your alert topics and read or mark in-app alerts as read here.
+            Your in-website inbox is automatic for every registered student. Browser push is being added separately and will only activate with your permission.
           </p>
           <button className="secondary full" onClick={() => markRead()}>
             <Check size={15} /> Mark all as read
           </button>
-          <h4>Topics</h4>
+          <h4>Notification centre</h4>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
+              <button key={filter} type="button" className={notificationFilter === filter ? 'primary' : 'secondary'} onClick={() => setNotificationFilter(filter)} style={{ padding: '7px 10px', borderRadius: 20, fontSize: 12 }}>
+                {filter === 'all' ? 'All' : filter[0].toUpperCase() + filter.slice(1)}
+              </button>
+            ))}
+          </div>
           {TOPICS.map(topic => {
             const enabled = topics.includes(topic);
             return (
@@ -969,16 +977,38 @@ export default function PlatformHub({
             );
           })}
           <h4>Recent alerts</h4>
-          {alerts.map(x => (
+          {alerts.filter(item => {
+            if (notificationFilter === 'all') return true;
+            const category = String(item.category || '').toLowerCase();
+            if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+            if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+            if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+            if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+            return category.includes(notificationFilter);
+          }).length ? alerts.filter(item => {
+            if (notificationFilter === 'all') return true;
+            const category = String(item.category || '').toLowerCase();
+            if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+            if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+            if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+            if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+            return category.includes(notificationFilter);
+          }).map(x => (
             <button
               className={'alert-row ' + (x.read ? 'read' : '')}
               key={x.id}
-              onClick={() => markRead(x.id)}
+              onClick={() => {
+                void markRead(x.id).then(() => {
+                  const destination = typeof x.url === 'string' && x.url.startsWith('/') && !x.url.startsWith('//') ? x.url : '';
+                  if (destination) window.location.assign(destination);
+                });
+              }}
             >
               <b>{x.title}</b>
               <span>{x.body}</span>
+              {!x.read ? <small>New</small> : null}
             </button>
-          ))}
+          )) : <div className="empty">No notifications in this category yet.</div>}
         </Drawer>
       )}
     </section>
