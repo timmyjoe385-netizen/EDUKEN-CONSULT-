@@ -3419,7 +3419,7 @@ Deno.serve(async (req) => {
       return json({ profile: data || null });
     }
 
-    const certificateVerifyPath = path.match(/^\\/api\\/cbt\\/certificate\\/verify\\/([A-Za-z0-9-]+)$/);
+    const certificateVerifyPath = path.match(/^\/api\/cbt\/certificate\/verify\/([A-Za-z0-9-]+)$/);
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
