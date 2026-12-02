@@ -144,3 +144,11 @@ test("students can opt out of OneSignal browser push without disabling the in-ap
   assert.match(hub, /Turn off browser notifications on this device/);
   assert.match(hub, /Your in-app EDUKEN inbox remains active/);
 });
+
+
+test("preview push links use the actual authorized preview origin, not a stale hard-coded worker URL", () => {
+  assert.match(api, /function previewOriginFromRequest\(req: Request\)/);
+  assert.match(api, /origin\.hostname\.endsWith\("-eduken-consult\.timmyjoe385\.workers\.dev"\)/);
+  assert.match(api, /const destination = siteOrigin \+ urlPath/);
+  assert.doesNotMatch(api, /https:\/\/eduken-consult-preview\.timmyjoe385\.workers\.dev/);
+});
