@@ -1209,7 +1209,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    if (path === "/api/user/push-subscriptions" && req.method === "DELETE") {
+    if ((path === "/api/user/push-subscriptions" && req.method === "DELETE") || (path === "/api/user/push-subscriptions/remove" && req.method === "POST")) {
       const user = await requireGoogleUser(req);
       const parsed = parseJsonObjectBody(await req.text());
       if (!parsed.valid) return json({ error: parsed.error }, 400);
