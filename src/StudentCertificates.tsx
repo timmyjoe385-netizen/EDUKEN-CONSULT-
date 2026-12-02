@@ -126,6 +126,7 @@ export default function StudentCertificates() {
       ctx.strokeStyle = "#c9a64c"; ctx.lineWidth = 7; ctx.strokeRect(48,48,1504,1035);
       ctx.drawImage(images[0],105,90,100,100); ctx.textAlign = "left"; ctx.fillStyle = "#123b29"; ctx.font = "bold 48px Georgia"; ctx.fillText("EDUKEN CONSULT",225,145);
       ctx.font = "20px Arial"; ctx.fillStyle = "#557263"; ctx.fillText("LEARN · COMPETE · IMPROVE",228,180);
+      ctx.strokeStyle = "#c49b37"; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(1430,145,64,0,Math.PI*2); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(1430,145,53,0,Math.PI*2); ctx.stroke(); ctx.textAlign = "center"; ctx.fillStyle = "#8d6c1f"; ctx.font = "bold 22px Georgia"; ctx.fillText("EDUKEN",1430,140); ctx.fillText("CBT",1430,170);
       ctx.textAlign = "center"; ctx.fillStyle = "#10452d"; ctx.font = "bold 92px Georgia"; ctx.fillText("CERTIFICATE",800,350);
       ctx.fillStyle = "#a47b24"; ctx.font = "bold 34px Georgia"; ctx.fillText("O F   A C H I E V E M E N T",800,410);
       ctx.fillStyle = "#294b39"; ctx.font = "28px Georgia"; ctx.fillText("This certificate is proudly presented to",800,490);
@@ -134,6 +135,7 @@ export default function StudentCertificates() {
       ctx.fillStyle = "#294b39"; ctx.font = "27px Georgia"; ctx.fillText("In recognition of outstanding performance as",800,665);
       ctx.fillStyle = "#155b36"; ctx.fillRect(190,700,1220,76); ctx.strokeStyle = "#d4ad45"; ctx.lineWidth = 5; ctx.strokeRect(190,700,1220,76);
       ctx.fillStyle = "#fff7dc"; ctx.font = "bold 32px Georgia"; ctx.fillText(rankLabel(selected.award_rank),800,749,1160);
+      ctx.strokeStyle = "#c49b37"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(640,815); ctx.quadraticCurveTo(585,790,565,845); ctx.quadraticCurveTo(610,830,640,815); ctx.moveTo(960,815); ctx.quadraticCurveTo(1015,790,1035,845); ctx.quadraticCurveTo(990,830,960,815); ctx.stroke(); ctx.fillStyle = "#a47b24"; ctx.font = "bold 48px Georgia"; ctx.fillText("🏆",800,850);
       ctx.fillStyle = "#173f2c"; ctx.font = "bold 32px Georgia"; ctx.fillText("EDUKEN Weekly CBT Competition",800,855);
       const start = new Date(selected.week_start+"T00:00:00").toLocaleDateString("en-NG");
       const end = new Date(selected.week_end+"T00:00:00").toLocaleDateString("en-NG");
