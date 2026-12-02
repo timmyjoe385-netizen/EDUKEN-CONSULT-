@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, auth } from './lib/api';
 import StudentProgress from './StudentProgress';
+import StudentCertificates from './StudentCertificates';
 
 type StudentProfile = { username: string; created_at: string };
 type WeeklyChampion = {
@@ -241,6 +242,7 @@ export default function StudentArena() {
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
       {signedIn && <StudentProgress />}
+      {signedIn && profile && <StudentCertificates />}
     </section>
   );
 }
