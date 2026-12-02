@@ -249,16 +249,12 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
   delete x.created_at;
   delete x.updated_at;
 
-  // All content tables store publication as a database boolean. The admin UI
-  // uses a readable Draft/Published status string instead.
   const toPublishedBoolean = (value: unknown) => {
     if (typeof value === "boolean") return value;
     const normalized = String(value ?? "").trim().toUpperCase();
     return normalized === "PUBLISHED" || normalized === "TRUE" || normalized === "1";
   };
   if (table !== "opportunities" && x.status !== undefined) {
-    // The UI status is authoritative when editing an existing row; the raw
-    // is_published value may otherwise still reflect the previous state.
     x.is_published = toPublishedBoolean(x.status);
   }
 
@@ -266,8 +262,6 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.link !== undefined && x.application_url === undefined) x.application_url = x.link;
     if (x.sourceUrl !== undefined && x.official_source === undefined) x.official_source = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
-    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
-    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.howToApply !== undefined && x.how_to_apply === undefined) x.how_to_apply = x.howToApply;
     if (x.status !== undefined && x.is_published === undefined) x.is_published = toPublishedBoolean(x.status);
@@ -282,6 +276,7 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.link !== undefined && x.application_url === undefined) x.application_url = x.link;
     if (x.sourceUrl !== undefined && x.official_source === undefined) x.official_source = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.title === undefined && x.school !== undefined) x.title = x.school;
     if (x.slug) x.slug = slugify(x.slug);
     else if (!x.slug && x.title) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
@@ -291,15 +286,14 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.body !== undefined && x.content === undefined) x.content = x.body;
     if (x.sourceUrl !== undefined && x.source_url === undefined) x.source_url = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.title && !x.slug) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
     delete x.body; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.date;
   }
-  // status is a UI-only field for every non-opportunity content table.
   delete x.status;
   return x;
 }
-
 
 /**
  * Convert editorial deadline text into the date-only format required by Postgres.
