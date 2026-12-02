@@ -91,7 +91,7 @@ test("browser permission is requested only after the student activates the contr
   assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
   assert.match(hub, /onClick=\{\(\) => void enableBrowserPush\(\)\}/);
   assert.match(hub, /permissionNative !== 'granted'/);
-  assert.match(hub, /Your in-app inbox remains active/);
+  assert.match(hub, /Your in-app EDUKEN inbox remains active/);
   assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
 });
 
