@@ -70,7 +70,7 @@ test("push subscription endpoints are account-bound and removal is scoped to the
   assert.match(api, /existingSubscription\.user_id !== user\.id/);
   assert.match(api, /This browser subscription is already linked to another account/);
   assert.match(api, /\.eq\("user_id", user\.id\)\.eq\("endpoint", endpoint\)/);
-  assert.match(api, /revoke all on table public\.push_subscriptions from public, anon, authenticated/i);
+  assert.match(pushMigration, /revoke all on table public\.push_subscriptions from public, anon, authenticated/i);
 });
 
 test("browser permission is requested only after the student activates the control", () => {
