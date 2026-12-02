@@ -130,6 +130,7 @@ create index if not exists cbt_student_notifications_user_created_idx
 alter table public.cbt_student_notifications enable row level security;
 revoke all on public.cbt_student_notifications from public, anon, authenticated;
 grant select on public.cbt_student_notifications to authenticated;
+grant update (is_read) on public.cbt_student_notifications to authenticated;
 create policy "Students read only their own CBT notifications"
   on public.cbt_student_notifications for select to authenticated
   using (auth.uid() = user_id);
