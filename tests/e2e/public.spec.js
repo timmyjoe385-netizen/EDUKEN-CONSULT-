@@ -1216,8 +1216,7 @@ test('public opportunity content omits internal notification preferences', () =>
     handler.indexOf('async function scoped('),
   );
   expect(handler).toContain('const publicOpportunity =');
-  expect(handler).toContain('key !== "notifyOnPublish"');
-  expect(handler).toContain('key !== "notify_on_publish"');
+  expect(handler).toContain('["notifyOnPublish", "notify_on_publish", "notifyBrowserPush", "notify_browser_push"].includes(key)');
   expect(publicContent).toContain('map(publicOpportunity)');
   expect(publicContent).not.toContain('map(toOpportunity)');
 });
