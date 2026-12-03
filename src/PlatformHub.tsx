@@ -363,13 +363,19 @@ export default function PlatformHub({
   };
 
   const toggleTopic = async (topic: string) => {
-    if (!user) {
+    // The cached profile can briefly be empty while secondary dashboard reads
+    // are loading. The persisted Google session is the source of truth here.
+    if (!auth.isGoogleSignedIn()) {
       await signIn();
       return;
     }
-    const active = topics.includes(topic);
-    await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
-    await refresh();
+    try {
+      const active = topics.includes(topic);
+      await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
+      await refresh();
+    } catch (error) {
+      setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
+    }
   };
 
   const refresh = async () => {
@@ -384,27 +390,33 @@ export default function PlatformHub({
       setWalletTransactions([]);
       return;
     }
+
+    // Establish the signed-in account independently. A failed optional panel
+    // (notifications, tracker, saved items or CBT profile) must never make a
+    // valid Google session look signed out and trigger another sign-in loop.
     try {
-      const [me, saves, apps, notices, topicData, studentProfile] = await Promise.all([
-        api.get('/api/me'),
-        api.get('/api/user/saved'),
-        api.get('/api/user/tracker'),
-        api.get('/api/user/notifications'),
-        api.get('/api/user/topics'),
-        api.get('/api/cbt/student-profile'),
-      ]);
-      setUser(me.data.user);
-      setSaved(saves.data.items || []);
-      setTracker(apps.data.items || []);
-      setAlerts(notices.data.items || []);
-      setTopics(topicData.data.topics || []);
-      setStudentUsername(studentProfile.data?.profile?.username || '');
-      void refreshWallet();
-      api.post('/api/user/reminders/check', {}).catch(() => undefined);
+      const me = await api.get('/api/me');
+      setUser(me.data.user || auth.getUser());
     } catch {
       setUser(null);
       setStudentUsername('');
+      return;
     }
+
+    const [saves, apps, notices, topicData, studentProfile] = await Promise.allSettled([
+      api.get('/api/user/saved'),
+      api.get('/api/user/tracker'),
+      api.get('/api/user/notifications'),
+      api.get('/api/user/topics'),
+      api.get('/api/cbt/student-profile'),
+    ]);
+    if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
+    if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
+    if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
+    if (topicData.status === 'fulfilled') setTopics(topicData.value.data.topics || []);
+    if (studentProfile.status === 'fulfilled') setStudentUsername(studentProfile.value.data?.profile?.username || '');
+    void refreshWallet();
+    api.post('/api/user/reminders/check', {}).catch(() => undefined);
   };
 
   useEffect(() => {
