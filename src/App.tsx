@@ -2605,7 +2605,7 @@ function App() {
             <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise questions and prepare for examinations.</small></span></a>
             <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Access available registration and document services.</small></span></a>
-            <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
+            <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Discover scholarships, grants, jobs and internships.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read news and announcements.</small></span></a>
             <div className="mobile-nav-group-label">HELP</div>
