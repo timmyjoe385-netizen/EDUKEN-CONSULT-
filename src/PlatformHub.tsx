@@ -40,6 +40,16 @@ const getOneSignalClient = () => {
   return oneSignalClientPromise;
 };
 type Item = Record<string, any> & { id: string };
+const TOPICS = [
+  'Scholarships',
+  'Jobs',
+  'Internships',
+  'Admissions',
+  'Grants',
+  'Fellowships',
+  'Competitions',
+  'Remote Jobs',
+];
 const makeOpportunitySlug = (item: Item) =>
   item.slug ||
   String(item.title || item.id || '')
@@ -137,6 +147,7 @@ export default function PlatformHub({
   const [saved, setSaved] = useState<Item[]>([]);
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
+  const [topics, setTopics] = useState<string[]>([]);
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
@@ -351,6 +362,16 @@ export default function PlatformHub({
     }
   };
 
+  const toggleTopic = async (topic: string) => {
+    if (!user) {
+      await signIn();
+      return;
+    }
+    const active = topics.includes(topic);
+    await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
+    await refresh();
+  };
+
   const refresh = async () => {
     if (!auth.isGoogleSignedIn()) {
       setUser(null);
@@ -364,17 +385,19 @@ export default function PlatformHub({
       return;
     }
     try {
-      const [me, saves, apps, notices, studentProfile] = await Promise.all([
+      const [me, saves, apps, notices, topicData, studentProfile] = await Promise.all([
         api.get('/api/me'),
         api.get('/api/user/saved'),
         api.get('/api/user/tracker'),
         api.get('/api/user/notifications'),
+        api.get('/api/user/topics'),
         api.get('/api/cbt/student-profile'),
       ]);
       setUser(me.data.user);
       setSaved(saves.data.items || []);
       setTracker(apps.data.items || []);
       setAlerts(notices.data.items || []);
+      setTopics(topicData.data.topics || []);
       setStudentUsername(studentProfile.data?.profile?.username || '');
       void refreshWallet();
       api.post('/api/user/reminders/check', {}).catch(() => undefined);
@@ -1047,24 +1070,37 @@ export default function PlatformHub({
       )}
 
       {open === 'alerts' && (
-        <Drawer title="EDUKEN Alerts" close={() => setOpen('')}>
+        <Drawer title="Notifications & Alerts" close={() => setOpen('')}>
+          <div style={{ border: '2px solid var(--accent, #1f6b48)', borderRadius: 14, padding: 14, margin: '0 0 16px', background: 'var(--surface-soft, #f3f8f4)' }}>
+            <b style={{ display: 'block', marginBottom: 6, fontSize: 15 }}>📲 Get EDUKEN alerts on your phone</b>
+            <p style={{ fontSize: 13, lineHeight: 1.5, margin: '0 0 12px' }}>Turn on browser notifications to receive important updates even when EDUKEN is not open. Tap once and your browser will ask whether to allow notifications. Your in-app alerts will continue working either way.</p>
+            <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
+              {browserPushBusy ? 'Enabling…' : '🔔 Enable phone notifications'}
+            </button>
+            {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '10px 0 0' }}>{browserPushMessage}</p> : null}
+            <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()} style={{ marginTop: 8 }}>
+              Turn off notifications on this device
+            </button>
+          </div>
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Your EDUKEN notification inbox is automatic for every registered student. Alerts appear here whenever EDUKEN publishes relevant updates or approves an achievement or certificate. You do not need to activate notifications.
+            Your in-app EDUKEN inbox works automatically for registered students. Choose the topics you want to follow below.
           </p>
-          <button className="secondary full" onClick={() => markRead()}>
+          <h4>Topics</h4>
+          {TOPICS.map(topic => {
+            const enabled = topics.includes(topic);
+            return (
+              <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
+                <span className="topic-switch-label">{topic}</span>
+                <span className="topic-switch-state">
+                  <span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span>
+                  <b>{enabled ? 'ON' : 'OFF'}</b>
+                </span>
+              </button>
+            );
+          })}
+          <button className="secondary full" style={{ marginTop: 14 }} onClick={() => markRead()}>
             <Check size={15} /> Mark all as read
           </button>
-          <div style={{ border: '1px solid var(--border, #dce6e0)', borderRadius: 12, padding: 12, margin: '12px 0' }}>
-            <b style={{ display: 'block', marginBottom: 5 }}>Phone & browser notifications</b>
-            <p style={{ fontSize: 12, lineHeight: 1.5, margin: '0 0 10px' }}>Enable optional browser push to receive important EDUKEN alerts even when this website is closed. Your in-app inbox works automatically either way.</p>
-            <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
-              {browserPushBusy ? 'Enabling…' : 'Enable browser notifications'}
-            </button>
-            <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()} style={{ marginTop: 7 }}>
-              Turn off browser notifications on this device
-            </button>
-            {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '8px 0 0' }}>{browserPushMessage}</p> : null}
-          </div>
           <h4>Notification centre</h4>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
             {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
