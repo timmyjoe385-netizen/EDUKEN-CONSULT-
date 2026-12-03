@@ -5046,3 +5046,24 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .hybrid-nav .brand { flex: 0 1 auto; }
   .site .hybrid-nav .brand > span { white-space: nowrap; }
 }
+
+
+/* Public copy restriction: editable fields remain usable; verified admins are exempt. */
+html:not([data-eduken-admin="true"]) body,
+html:not([data-eduken-admin="true"]) body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+html:not([data-eduken-admin="true"]) input,
+html:not([data-eduken-admin="true"]) textarea,
+html:not([data-eduken-admin="true"]) select,
+html:not([data-eduken-admin="true"]) [contenteditable="true"],
+html:not([data-eduken-admin="true"]) [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+html[data-eduken-admin="true"] body,
+html[data-eduken-admin="true"] body * {
+  -webkit-user-select: text;
+  user-select: text;
+}

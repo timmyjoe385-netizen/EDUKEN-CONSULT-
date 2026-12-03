@@ -103,6 +103,49 @@ function App() {
   const [user, setUser] = useState<any>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [adminView, setAdminView] = useState(false);
+
+  // Only a server-verified EDUKEN administrator may select/copy site content.
+  // This is a deterrent for casual copying, not DRM: browser tools and screenshots
+  // can still expose content, so never treat this as content security.
+  useEffect(() => {
+    const root = document.documentElement;
+    const editableTarget = (target: EventTarget | null) =>
+      target instanceof HTMLElement &&
+      Boolean(target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'));
+
+    const syncAdminCopyAccess = () => {
+      root.dataset.edukenAdmin = adminView ? 'true' : 'false';
+    };
+    syncAdminCopyAccess();
+
+    const blockPublicCopy = (event: Event) => {
+      if (root.dataset.edukenAdmin === 'true' || editableTarget(event.target)) return;
+      event.preventDefault();
+    };
+    const blockPublicCopyKeys = (event: KeyboardEvent) => {
+      if (root.dataset.edukenAdmin === 'true' || editableTarget(event.target)) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ['c', 'x', 'a'].includes(key)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    document.addEventListener('copy', blockPublicCopy, true);
+    document.addEventListener('cut', blockPublicCopy, true);
+    document.addEventListener('contextmenu', blockPublicCopy, true);
+    document.addEventListener('selectstart', blockPublicCopy, true);
+    document.addEventListener('keydown', blockPublicCopyKeys, true);
+    return () => {
+      delete root.dataset.edukenAdmin;
+      document.removeEventListener('copy', blockPublicCopy, true);
+      document.removeEventListener('cut', blockPublicCopy, true);
+      document.removeEventListener('contextmenu', blockPublicCopy, true);
+      document.removeEventListener('selectstart', blockPublicCopy, true);
+      document.removeEventListener('keydown', blockPublicCopyKeys, true);
+    };
+  }, [adminView]);
+
   const [adminTab, setAdminTab] = useState('opportunities');
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
   const [settingsLoading, setSettingsLoading] = useState(false);
