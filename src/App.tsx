@@ -2644,21 +2644,15 @@ function App() {
             <div className="mobile-nav-group-label">STUDENT SPACE</div>
             <a href="/my-eduken" className="is-active" aria-current="page" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise questions and prepare for examinations.</small></span></a>
-            <div className={servicesMenuOpen ? "mobile-drawer-submenu is-open" : "mobile-drawer-submenu"}>
-              <button type="button" className="mobile-drawer-submenu-trigger" aria-expanded={servicesMenuOpen} aria-controls="mobile-jamb-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
-                <GraduationCap size={19} />
-                <span><strong>JAMB Services</strong><small>Browse available registration and document services.</small></span>
-                <ChevronDown size={17} className="mobile-drawer-chevron" aria-hidden="true" />
-              </button>
-              {servicesMenuOpen ? (
-                <div className="mobile-drawer-submenu-items" id="mobile-jamb-services-menu">
-                  <a href="/services" onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>View all JAMB Services</a>
-                  {content.services.filter(isJambCatalogueService).map(service => (
-                    <a key={service.id} href={"/services#jamb-service-" + service.id} onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>{service.name}</a>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            <div className="mobile-nav-group-label">AVAILABLE SERVICES</div>
+            <a href="/services#available-services" onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>
+              <GraduationCap size={19} /><span><strong>All EDUKEN Services</strong><small>Browse every published JAMB and non-JAMB service.</small></span>
+            </a>
+            {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+              <a key={service.id || service.name} className="mobile-service-link" href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>
+                <BookOpen size={18} /><span><strong>{service.name}</strong><small>{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</small></span>
+              </a>
+            ))}
             <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Discover scholarships, grants, jobs and internships.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read news and announcements.</small></span></a>
