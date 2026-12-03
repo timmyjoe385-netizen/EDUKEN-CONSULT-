@@ -179,7 +179,7 @@ test('category pages expose the same accessible mobile navigation drawer', async
 
 test('shared navigation lists every published service on all public site routes', async ({ page }) => {
   await mockPublicContent(page);
-  const routes = ['/', '/admissions', '/opportunities', '/newsroom', '/jamb-news', '/scholarships', '/education-news', '/school-updates', '/jobs-internships'];
+  const routes = ['/', '/admissions', '/opportunities', '/newsroom', '/services', '/jamb-news', '/scholarships', '/education-news', '/school-updates', '/jobs-internships'];
   for (const path of routes) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
@@ -196,7 +196,7 @@ test('shared navigation lists every published service on all public site routes'
 test('desktop services dropdown includes the full published service catalogue', async ({ page }) => {
   await mockPublicContent(page);
   await page.setViewportSize({ width: 1280, height: 900 });
-  for (const path of ['/', '/admissions', '/opportunities', '/newsroom']) {
+  for (const path of ['/', '/admissions', '/opportunities', '/newsroom', '/services']) {
     await page.goto(path);
     await page.getByRole('button', { name: 'Browse EDUKEN services' }).click();
     const dropdown = page.locator('#eduken-services-menu');
