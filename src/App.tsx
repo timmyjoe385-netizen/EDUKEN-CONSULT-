@@ -2505,7 +2505,13 @@ function App() {
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19}/><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
             <a href="/admissions" onClick={() => setMenu(false)}><School size={19}/><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19}/><span><strong>Educational Updates</strong><small>Education news and announcements.</small></span></a>
-            <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>Services</strong><small>Explore EDUKEN services.</small></span></a>
+            <a href="/services#available-services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>All EDUKEN Services</strong><small>Browse the complete published service catalogue.</small></span></a>
+            <div className="mobile-nav-group-label">AVAILABLE SERVICES</div>
+            {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+              <a key={service.id || service.name} className="mobile-service-link" href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setMenu(false)}>
+                <BookOpen size={18}/><span><strong>{service.name}</strong><small>{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</small></span>
+              </a>
+            ))}
             <div className="mobile-nav-group-label">LEARNING & STUDENT SPACE</div>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19}/><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
             <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19}/><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
@@ -2693,7 +2699,13 @@ function App() {
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19}/><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
             <a href="/admissions" onClick={() => setMenu(false)}><School size={19}/><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19}/><span><strong>Educational Updates</strong><small>Education news and announcements.</small></span></a>
-            <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>Services</strong><small>Explore EDUKEN services.</small></span></a>
+            <a href="/services#available-services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>All EDUKEN Services</strong><small>Browse the complete published service catalogue.</small></span></a>
+            <div className="mobile-nav-group-label">AVAILABLE SERVICES</div>
+            {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+              <a key={service.id || service.name} className="mobile-service-link" href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setMenu(false)}>
+                <BookOpen size={18}/><span><strong>{service.name}</strong><small>{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</small></span>
+              </a>
+            ))}
             <div className="mobile-nav-group-label">LEARNING & STUDENT SPACE</div>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19}/><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
             <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19}/><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
@@ -2724,7 +2736,13 @@ function App() {
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19}/><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
             <a href="/admissions" onClick={() => setMenu(false)}><School size={19}/><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19}/><span><strong>Educational Updates</strong><small>Education news and announcements.</small></span></a>
-            <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>Services</strong><small>Explore EDUKEN services.</small></span></a>
+            <a href="/services#available-services" onClick={() => setMenu(false)}><GraduationCap size={19}/><span><strong>All EDUKEN Services</strong><small>Browse the complete published service catalogue.</small></span></a>
+            <div className="mobile-nav-group-label">AVAILABLE SERVICES</div>
+            {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+              <a key={service.id || service.name} className="mobile-service-link" href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setMenu(false)}>
+                <BookOpen size={18}/><span><strong>{service.name}</strong><small>{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</small></span>
+              </a>
+            ))}
             <div className="mobile-nav-group-label">LEARNING & STUDENT SPACE</div>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19}/><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
             <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19}/><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
