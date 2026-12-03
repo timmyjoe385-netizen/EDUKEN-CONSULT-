@@ -2595,7 +2595,7 @@ function App() {
             <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
             <span>EDUKEN <b>CONSULT</b></span>
           </a>
-          <nav id="primary-navigation" className={menu ? 'nav-links open' : 'nav-links'} aria-label="Student navigation">
+          <nav id="primary-navigation" className={menu ? 'nav-links mobile-drawer-links open' : 'nav-links mobile-drawer-links'} aria-label="Student navigation">
             <div className="mobile-drawer-heading">
               <span className="mobile-drawer-brand">EDUKEN <b>CONSULT</b></span>
               <span className="mobile-drawer-tagline">Your Education. Your Future.</span>
@@ -2773,14 +2773,6 @@ function App() {
           {menu ? <X /> : <Menu />}
         </button>
       </header> 
-      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        <a href="/" aria-label="Home"><Home size={20} /><span>Home</span></a>
-        <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
-        <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
-        <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
-        <button type="button" aria-label={menu ? "Close menu" : "More navigation"} aria-expanded={menu} aria-controls="primary-navigation" onClick={() => setMenu(open => !open)}><Menu size={20} /><span>More</span></button>
-      </nav>
-
       {installOpen && !installed && (
         <div
           className="install-sheet"
