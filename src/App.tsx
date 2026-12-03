@@ -2622,7 +2622,7 @@ function App() {
         <nav className="mobile-bottom-nav" aria-label="Quick student navigation">
           <a href="/" aria-label="Home"><Home size={20} /><span>Home</span></a>
           <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
-          <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
+          <a href="/my-eduken" className="is-active" aria-label="My EDUKEN" aria-current="page"><UserRound size={20} /><span>My EDUKEN</span></a>
           <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
           <a href="/#updates" aria-label="Updates"><Newspaper size={20} /><span>Updates</span></a>
         </nav>
