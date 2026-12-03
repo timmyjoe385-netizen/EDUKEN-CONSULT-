@@ -2753,7 +2753,12 @@ function App() {
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/aggregate-calculator') {
-    return <Suspense fallback={<SectionLoading />}><AggregateCalculator /></Suspense>;
+    return (
+      <div className="site aggregate-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><AggregateCalculator /></Suspense>
+      </div>
+    );
   }
 
   return (
