@@ -43,8 +43,8 @@ const isExpired = (value: unknown) => {
   return deadline.getTime() < Date.now();
 };
 
-export default function ContentCategoryPage({ category, opportunities, admissions, updates, loading }: {
-  category: string; opportunities: Item[]; admissions: Item[]; updates: Item[]; loading: boolean;
+export default function ContentCategoryPage({ category, opportunities, admissions, updates, services = [], loading }: {
+  category: string; opportunities: Item[]; admissions: Item[]; updates: Item[]; services?: Item[]; loading: boolean;
 }) {
   const key = (pageConfig[category as Category] ? category : 'education-news') as Category;
   const config = pageConfig[key];
@@ -108,7 +108,16 @@ export default function ContentCategoryPage({ category, opportunities, admission
         <a className="content-category-page__brand" href="/">EDUKEN <strong>CONSULT</strong></a>
         <button type="button" className="content-category-page__menu-btn" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-controls="category-primary-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? '×' : '☰'}</button>
         <div id="category-primary-navigation" className="content-category-page__nav-links">
-          <a href="/" onClick={() => setMenuOpen(false)}>Home</a><a href="/opportunities" onClick={() => setMenuOpen(false)}>Opportunities</a><a href="/admissions" onClick={() => setMenuOpen(false)}>Admissions</a><a href="/newsroom" onClick={() => setMenuOpen(false)}>Educational Updates</a><a href="/services" onClick={() => setMenuOpen(false)}>Services</a><a href="/cbt" onClick={() => setMenuOpen(false)}>CBT Practice</a><a href="/my-eduken" onClick={() => setMenuOpen(false)}>My EDUKEN</a>
+          <a href="/" onClick={() => setMenuOpen(false)}>Home</a><a href="/opportunities" onClick={() => setMenuOpen(false)}>Opportunities</a><a href="/admissions" onClick={() => setMenuOpen(false)}>Admissions</a><a href="/newsroom" onClick={() => setMenuOpen(false)}>Educational Updates</a>
+          <a href="/services#available-services" onClick={() => setMenuOpen(false)}>All EDUKEN Services</a>
+          <div className="content-category-page__service-links" aria-label="Published EDUKEN services">
+            {services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+              <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setMenuOpen(false)}>
+                {clean(service.name)}{service.is_available === false ? ' (Unavailable)' : ''}
+              </a>
+            ))}
+          </div>
+          <a href="/cbt" onClick={() => setMenuOpen(false)}>CBT Practice</a><a href="/aggregate-calculator" onClick={() => setMenuOpen(false)}>Aggregate Calculator</a><a href="/my-eduken" onClick={() => setMenuOpen(false)}>My EDUKEN</a>
         </div>
       </nav>
       <div className="content-category-page__breadcrumb"><a href="/">Home</a><span>›</span><span>{config.title}</span></div>
