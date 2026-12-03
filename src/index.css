@@ -5165,3 +5165,66 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
     color: #fff;
   }
 }
+
+
+/* Expandable items inside the My EDUKEN mobile drawer. */
+@media (max-width: 1350px) {
+  .site.my-eduken-page .mobile-drawer-submenu { width: 100%; }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #18392d;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger > span {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger strong {
+    color: #18392d;
+    font-size: 14px;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger small {
+    color: #5b7064;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger > svg:first-child { color: #176b48; flex: 0 0 auto; }
+  .site.my-eduken-page .mobile-drawer-chevron { color: #176b48; transition: transform .18s ease; }
+  .site.my-eduken-page .mobile-drawer-submenu.is-open .mobile-drawer-chevron { transform: rotate(180deg); }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger:hover,
+  .site.my-eduken-page .mobile-drawer-submenu-trigger:focus-visible { background: #e7f2eb; outline-offset: 2px; }
+  .site.my-eduken-page .mobile-drawer-submenu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 2px 0 8px 39px;
+    padding: 5px 0 5px 12px;
+    border-left: 2px solid #b9e8d0;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-items a {
+    display: block;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #315442;
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-items a:hover,
+  .site.my-eduken-page .mobile-drawer-submenu-items a:focus-visible {
+    background: #e7f2eb;
+    color: #123d2d;
+  }
+}
