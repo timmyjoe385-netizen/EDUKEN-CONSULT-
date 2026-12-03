@@ -136,6 +136,7 @@ function App() {
   const [emailActionSubmitting, setEmailActionSubmitting] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
   const contentEditorRef = useRef<HTMLTextAreaElement | null>(null);
+  const serviceDeepLinkHandled = useRef(false);
 
   const formatAdminText = (field: string, kind: 'bold' | 'heading' | 'bullet') => {
     const textarea = contentEditorRef.current;
@@ -254,7 +255,7 @@ function App() {
         <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration and document support.</small></span></a>
         <div className="mobile-service-submenu" aria-label="Available JAMB services">
           {content.services.filter(isJambCatalogueService).map((service) => (
-            <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
+            <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
               <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'View service details'}</small>
             </a>
           ))}
@@ -272,7 +273,7 @@ function App() {
           <div className="desktop-services-menu__panel">
             <a href="/services">All JAMB Services</a>
             {content.services.filter(isJambCatalogueService).map(service => (
-              <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(service.name)}`}>
+              <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`}>
                 <span>{service.name}</span><small>{service.is_available === false ? 'Unavailable' : 'Available'}</small>
               </a>
             ))}
@@ -487,6 +488,33 @@ function App() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (serviceDeepLinkHandled.current || loading || contentLoadFailed) return;
+    const params = new URLSearchParams(window.location.search);
+    const requestedServiceId = params.get('requestService');
+    if (!requestedServiceId) return;
+    const requestedService = content.services.find(service =>
+      String(service.id || '') === requestedServiceId ||
+      String(service.name || '') === requestedServiceId
+    );
+    if (!requestedService) return;
+    serviceDeepLinkHandled.current = true;
+    if (requestedService.is_available === false) {
+      setToast('This service is currently unavailable. Please choose another available service.');
+    } else if (!auth.isGoogleSignedIn()) {
+      setServicesCustomerSignInMessage('Sign in with Google to continue with ' + requestedService.name + '.');
+      setServicesCustomerSignInOpen(true);
+      setSelectedService(requestedService);
+      setServiceForm({});
+    } else {
+      setSelectedService(requestedService);
+      setServiceForm({});
+    }
+    params.delete('requestService');
+    const nextQuery = params.toString();
+    window.history.replaceState({}, document.title, window.location.pathname + (nextQuery ? '?' + nextQuery : '') + window.location.hash);
+  }, [loading, contentLoadFailed, content.services]);
 
   useEffect(() => {
     let active = true;
@@ -2761,7 +2789,7 @@ function App() {
           <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration support, result printing and other JAMB services.</small></span></a>
           <div className="mobile-service-submenu" aria-label="Available JAMB services">
             {content.services.filter(isJambCatalogueService).map((service) => (
-              <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
+              <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
                 <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'View service details'}</small>
               </a>
             ))}
