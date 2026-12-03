@@ -2519,7 +2519,14 @@ function App() {
             <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19}/><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
           </nav>
           <nav className="desktop-nav-links" aria-label="Main navigation">
-            <a href="/">Home</a><a href="/admissions">Admissions</a><a href="/newsroom">Newsroom</a><a href="/services">Services</a>
+            <a href="/">Home</a><a href="/opportunities">Opportunities</a><a href="/admissions">Admissions</a><a href="/newsroom">Updates</a>
+            <div className={servicesMenuOpen ? 'nav-dropdown is-open' : 'nav-dropdown'}>
+              <button type="button" className="nav-dropdown-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>Services <ChevronDown size={14} aria-hidden="true"/></button>
+              {servicesMenuOpen && <div className="nav-dropdown-menu" id="eduken-services-menu">
+                <a href="/services#available-services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">All EDUKEN Services</span><span className="nav-dropdown-description">Browse every published service</span></a>
+                {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">{service.name}</span><span className="nav-dropdown-description">{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</span></a>)}
+              </div>}
+            </div>
           </nav>
           <div className="auth-nav-actions">{themeToggle}<a className="header-sign-in" href="/my-eduken" onClick={() => setMenu(false)}>My EDUKEN</a></div>
           <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>{menu ? <X/> : <Menu/>}</button>
@@ -2713,7 +2720,14 @@ function App() {
             <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19}/><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
           </nav>
           <nav className="desktop-nav-links" aria-label="Main navigation">
-            <a href="/">Home</a><a href="/opportunities">Opportunities</a><a href="/newsroom">Newsroom</a><a href="/services">Services</a>
+            <a href="/">Home</a><a href="/opportunities">Opportunities</a><a href="/admissions">Admissions</a><a href="/newsroom">Updates</a>
+            <div className={servicesMenuOpen ? 'nav-dropdown is-open' : 'nav-dropdown'}>
+              <button type="button" className="nav-dropdown-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>Services <ChevronDown size={14} aria-hidden="true"/></button>
+              {servicesMenuOpen && <div className="nav-dropdown-menu" id="eduken-services-menu">
+                <a href="/services#available-services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">All EDUKEN Services</span><span className="nav-dropdown-description">Browse every published service</span></a>
+                {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">{service.name}</span><span className="nav-dropdown-description">{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</span></a>)}
+              </div>}
+            </div>
           </nav>
           <div className="auth-nav-actions">{themeToggle}<a className="header-sign-in" href="/my-eduken" onClick={() => setMenu(false)}>My EDUKEN</a></div>
           <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>{menu ? <X/> : <Menu/>}</button>
@@ -2750,7 +2764,14 @@ function App() {
             <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19}/><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
           </nav>
           <nav className="desktop-nav-links" aria-label="Main navigation">
-            <a href="/">Home</a><a href="/opportunities">Opportunities</a><a href="/admissions">Admissions</a><a href="/services">Services</a>
+            <a href="/">Home</a><a href="/opportunities">Opportunities</a><a href="/admissions">Admissions</a><a href="/newsroom">Updates</a>
+            <div className={servicesMenuOpen ? 'nav-dropdown is-open' : 'nav-dropdown'}>
+              <button type="button" className="nav-dropdown-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>Services <ChevronDown size={14} aria-hidden="true"/></button>
+              {servicesMenuOpen && <div className="nav-dropdown-menu" id="eduken-services-menu">
+                <a href="/services#available-services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">All EDUKEN Services</span><span className="nav-dropdown-description">Browse every published service</span></a>
+                {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">{service.name}</span><span className="nav-dropdown-description">{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</span></a>)}
+              </div>}
+            </div>
           </nav>
           <div className="auth-nav-actions">{themeToggle}<a className="header-sign-in" href="/my-eduken" onClick={() => setMenu(false)}>My EDUKEN</a></div>
           <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>{menu ? <X/> : <Menu/>}</button>
