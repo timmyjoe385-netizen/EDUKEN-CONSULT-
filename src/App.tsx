@@ -2605,6 +2605,13 @@ function App() {
             <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise questions and prepare for examinations.</small></span></a>
             <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Access available registration and document services.</small></span></a>
+            <div className="mobile-service-submenu" aria-label="Available JAMB services">
+              {content.services.filter(isJambCatalogueService).map((service) => (
+                <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
+                  <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'View service details'}</small>
+                </a>
+              ))}
+            </div>
             <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Discover scholarships, grants, jobs and internships.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read news and announcements.</small></span></a>
@@ -2739,6 +2746,13 @@ function App() {
           <div className="mobile-nav-group-label">MAIN MENU</div>
           <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Your EDUKEN homepage and quick links.</small></span></a>
           <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration support, result printing and other JAMB services.</small></span></a>
+          <div className="mobile-service-submenu" aria-label="Available JAMB services">
+            {content.services.filter(isJambCatalogueService).map((service) => (
+              <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'View service details'}</small>
+              </a>
+            ))}
+          </div>
           <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance, screening and school updates.</small></span></a>
           <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
           <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read education news and important announcements.</small></span></a>
@@ -2850,7 +2864,7 @@ function App() {
                   const available = service.is_available !== false;
                   const requirements = jambServicePublicRequirements(service);
                   return (
-                    <article className="services-page-card" key={service.id}>
+                    <article className="services-page-card" id={`service-${service.name}`} key={service.id}>
                       <span className="services-page-card__category">{service.category || 'JAMB Services'}</span>
                       <h3>{service.name}</h3>
                       <p>{service.description || 'Contact EDUKEN to confirm the details of this service.'}</p>
@@ -3461,7 +3475,7 @@ function App() {
               const available = service.is_available !== false;
               const publicRequirements = jambServicePublicRequirements(service);
               return (
-                <article className={`jamb-service-card ${available ? 'is-available' : 'is-unavailable'}`} key={service.id}>
+                <article className={`jamb-service-card ${available ? 'is-available' : 'is-unavailable'}`} id={`service-${service.name}`} key={service.id}>
                   <div className="jamb-service-card__topline">
                     <span className="jamb-service-card__category">{service.category || 'JAMB Services'}</span>
                     <span className={`jamb-service-status ${available ? 'is-available' : 'is-unavailable'}`} aria-label={available ? 'Available' : 'Unavailable'}>
