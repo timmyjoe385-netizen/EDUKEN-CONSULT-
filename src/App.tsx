@@ -91,7 +91,6 @@ function App() {
   const isServicesPage = window.location.pathname.replace(/\/+$/, '') === '/services';
   const categoryPageSlug = window.location.pathname.replace(/\/+$/, '').slice(1);
   const isContentCategoryPage = ['jamb-news', 'scholarships', 'education-news', 'school-updates', 'jobs-internships'].includes(categoryPageSlug);
-  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const [oppFilter, setOppFilter] = useState('All');
   const [updateFilter, setUpdateFilter] = useState('All updates');
   const [search, setSearch] = useState('');
