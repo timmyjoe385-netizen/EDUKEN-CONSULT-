@@ -80,7 +80,8 @@ test("service worker displays and safely opens same-origin push notifications", 
 
 test("OneSignal identities are bound to the signed-in EDUKEN account and cleared on logout", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(hub, /auth\.isGoogleSignedIn\(\)/);
+  assert.match(hub, /OneSignal\.login\(String\(signedInUser\.id\)\)/);
   assert.match(hub, /OneSignal\.logout\(\)/);
   assert.match(api, /include_aliases: \{ external_id: userBatch \}/);
   assert.match(api, /target_channel: "push"/);
