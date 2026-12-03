@@ -2739,7 +2739,7 @@ function App() {
           <div className="mobile-nav-group-label">MAIN MENU</div>
           <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Your EDUKEN homepage and quick links.</small></span></a>
           <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration support, result printing and other JAMB services.</small></span></a>
-          <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance, screening and school updates.</small></span></a>
+          <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance, screening and school updates.</small></span></a>
           <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
           <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read education news and important announcements.</small></span></a>
           <div className="mobile-nav-group-label">LEARNING & STUDENT SPACE</div>
