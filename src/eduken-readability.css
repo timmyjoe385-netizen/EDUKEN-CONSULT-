@@ -282,3 +282,34 @@ html[data-theme="dark"] .site .discovery-card__copy small { color: #c2d2c7 !impo
   .content-category-page__nav.is-open .content-category-page__nav-links { display:flex; }
   .content-category-page__nav-links a { display:block; padding:13px 10px; border-bottom:1px solid #edf2ee; font-size:14px; }
 }
+
+
+/* Complete service catalogue navigation: keep long menus usable on every screen. */
+.nav-dropdown-menu {
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mobile-service-link { padding-left: 28px !important; }
+.content-category-page__service-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  padding: 4px 0 8px 14px;
+  border-left: 2px solid #dce7df;
+}
+.content-category-page__service-links a {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .content-category-page__service-links {
+    padding: 4px 0 8px 12px;
+  }
+  .content-category-page__service-links a {
+    padding: 10px 10px 10px 18px !important;
+    font-size: 13px !important;
+  }
+}
