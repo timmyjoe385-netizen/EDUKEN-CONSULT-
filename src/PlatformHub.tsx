@@ -470,7 +470,11 @@ export default function PlatformHub({
   };
 
   const enableBrowserPush = async () => {
-    if (!user?.id) {
+    // React's dashboard profile state can lag behind the persisted Supabase
+    // session. Use the same durable Google-session check as topic management
+    // so an already authenticated student is not sent through sign-in again.
+    const signedInUser = auth.getUser() || user;
+    if (!auth.isGoogleSignedIn() || !signedInUser?.id) {
       await signIn();
       return;
     }
@@ -478,7 +482,7 @@ export default function PlatformHub({
     setBrowserPushMessage('Opening your browser notification permission…');
     try {
       const OneSignal = await getOneSignalClient();
-      await OneSignal.login(String(user.id));
+      await OneSignal.login(String(signedInUser.id));
       const granted = await OneSignal.Notifications.requestPermission();
       if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
         setBrowserPushPromptVisible(false);
