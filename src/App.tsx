@@ -2935,7 +2935,7 @@ function App() {
                   const available = service.is_available !== false;
                   const requirements = jambServicePublicRequirements(service);
                   return (
-                    <article className="services-page-card" key={service.id}>
+                    <article id={`service-${encodeURIComponent(String(service.id || service.name))}`} className="services-page-card" key={service.id}>
                       <span className="services-page-card__category">{service.category || 'JAMB Services'}</span>
                       <h3>{service.name}</h3>
                       <p>{service.description || 'Contact EDUKEN to confirm the details of this service.'}</p>
@@ -2961,7 +2961,7 @@ function App() {
               </div>
               <div className="services-page-grid">
                 {content.services.filter(s => !s.is_catalog_item && !isJambCatalogueService(s)).map((service) => (
-                  <article className="services-page-card" key={service.id || service.name}>
+                  <article id={`service-${encodeURIComponent(String(service.id || service.name))}`} className="services-page-card" key={service.id || service.name}>
                     <span className="services-page-card__category">{service.category || 'EDUKEN Support'}</span>
                     <h3>{service.name}</h3>
                     <p>{service.description || 'Submit an enquiry to learn more about this service.'}</p>
