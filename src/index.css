@@ -4981,7 +4981,7 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
   }
   .site .mobile-bottom-nav svg { flex: 0 0 auto; }
   .site .mobile-bottom-nav a:hover,
-  .site .mobile-bottom-nav button:hover { background: #eaf3ed; color: #145a3c; }
+  .site .mobile-bottom-nav button:hover { background: #285b43; color: #b9e8d0; }
   .site main { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
   .site footer { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
@@ -5065,10 +5065,11 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
     max-width: 370px;
     height: 100vh;
     height: 100dvh;
-    background: #123d2d;
-    color: #fff;
-    border: 0;
-    box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
+    background: #f7f8f5;
+    color: #18392d;
+    border: 1px solid #dce8df;
+    border-left: 0;
+    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
   }
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links.open {
     display: flex;
@@ -5119,50 +5120,6 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
     position: relative;
     z-index: 125;
-  }
-}
-
-
-/* Final cascade guard for the agreed EDUKEN drawer palette. */
-@media (max-width: 1350px) {
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links {
-    background: #f7f8f5;
-    color: #18392d;
-    border: 1px solid #dce8df;
-    border-left: 0;
-    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
-  }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a,
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links button {
-    color: #18392d;
-  }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-heading {
-    margin: -18px -16px 12px;
-    padding: 24px 20px 20px;
-    background: #123d2d;
-    color: #fff;
-    border-bottom: 3px solid #b9e8d0;
-  }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-brand { color: #fff; }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-tagline { color: #dceee3; }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-nav-group-label { color: #527260; }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a > svg { color: #176b48; }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:hover,
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:focus-visible {
-    background: #e7f2eb;
-    color: #123d2d;
-  }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a.is-active {
-    background: #e1f1e7;
-    color: #123d2d;
-    font-weight: 750;
-    box-shadow: inset 3px 0 0 #176b48;
-  }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a small { color: #5b7064; }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
-    border-color: #c9d9ce;
-    background: #123d2d;
-    color: #fff;
   }
 }
 
