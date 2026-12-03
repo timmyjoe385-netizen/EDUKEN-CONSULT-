@@ -2749,6 +2749,13 @@ function App() {
           <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Consultation & Support</strong><small>Speak with EDUKEN for personal guidance.</small></span></a>
           {!installed && <button className="install-nav" onClick={() => { setMenu(false); installApp(); }}>Install EDUKEN App</button>}
         </nav>
+        <nav className="desktop-nav-links" aria-label="Main navigation">
+          <a href="/">Home</a>
+          <a href="/opportunities">Opportunities</a>
+          <a href="/admissions">Admissions</a>
+          <a href="/newsroom">Updates</a>
+          <a href="/services">Services</a>
+        </nav>
         <div className="auth-nav-actions">
           {themeToggle}
           <a className="header-sign-in" href="/my-eduken" onClick={() => setMenu(false)} aria-label="My EDUKEN — student workspace">
