@@ -428,23 +428,14 @@ export default function PlatformHub({
   }, []);
 
   useEffect(() => {
-    let active = true;
-    void getOneSignalClient().then(async OneSignal => {
-      if (!active) return;
-      if (user?.id) {
-        await OneSignal.login(String(user.id));
-        let dismissed = false;
-        try { dismissed = window.localStorage.getItem('eduken-browser-push-prompt-dismissed') === '1'; } catch { /* storage may be unavailable */ }
-        const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-        setBrowserPushPromptVisible(permission === 'default' && !dismissed);
-      } else {
-        await OneSignal.logout();
-        setBrowserPushPromptVisible(false);
-      }
-    }).catch(error => {
-      console.warn('EDUKEN browser push could not initialize:', error);
-    });
-    return () => { active = false; };
+    if (!user?.id) {
+      setBrowserPushPromptVisible(false);
+      return;
+    }
+    let dismissed = false;
+    try { dismissed = window.localStorage.getItem('eduken-browser-push-prompt-dismissed') === '1'; } catch { /* storage may be unavailable */ }
+    const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+    setBrowserPushPromptVisible((permission === 'default' || permission === 'unsupported') && !dismissed);
   }, [user?.id]);
 
   const disableBrowserPush = async () => {
@@ -615,7 +606,7 @@ export default function PlatformHub({
         </p>
         <button
           type="button"
-          className="icon-button"
+          className="primary"
           aria-label={alerts.some(item => !item.read) ? `Open EDUKEN Alerts, ${alerts.filter(item => !item.read).length} unread` : 'Open EDUKEN Alerts'}
           title="Open EDUKEN Alerts"
           onClick={() => {
@@ -623,9 +614,10 @@ export default function PlatformHub({
             setOpen('alerts');
             void refreshNotifications();
           }}
-          style={{ position: 'absolute', top: 12, right: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, borderRadius: 999, background: 'var(--surface, #fff)', border: '1px solid var(--border, #dce5df)', zIndex: 2 }}
+          style={{ position: 'absolute', top: 12, right: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 999, zIndex: 2 }}
         >
-          <Bell size={20} />
+          <Bell size={18} />
+          <span>EDUKEN Alerts</span>
           {alerts.some(item => !item.read) ? (
             <span aria-label={`${alerts.filter(item => !item.read).length} unread alerts`} style={{ position: 'absolute', top: -5, right: -5, minWidth: 19, height: 19, padding: '0 5px', borderRadius: 999, background: '#b42318', color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: '19px', textAlign: 'center' }}>
               {alerts.filter(item => !item.read).length > 99 ? '99+' : alerts.filter(item => !item.read).length}
