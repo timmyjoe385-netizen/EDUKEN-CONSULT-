@@ -149,7 +149,12 @@ async function requireUser(req: Request) {
 
 async function requireGoogleUser(req: Request) {
   const user = await requireUser(req);
+  const linkedProviders = user.app_metadata?.providers;
+  // Supabase identity linking can retain the first provider in app_metadata.provider.
+  // Check the full linked-provider list as well as the identity objects so an
+  // already Google-linked student is not incorrectly sent back through sign-in.
   const hasGoogleIdentity = user.app_metadata?.provider === "google" ||
+    (Array.isArray(linkedProviders) && linkedProviders.includes("google")) ||
     (Array.isArray(user.identities) && user.identities.some((identity: any) => identity?.provider === "google"));
   if (!hasGoogleIdentity) {
     throw new Response(JSON.stringify({ error: "Sign in with Google to use your EDUKEN student account." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
