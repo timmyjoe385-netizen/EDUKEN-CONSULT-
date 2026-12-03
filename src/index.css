@@ -5000,3 +5000,9 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .mobile-bottom-nav,
   .site .hybrid-nav .nav-links { scroll-behavior: auto; transition: none !important; }
 }
+
+@media (max-width: 1200px) {
+  .site.my-eduken-page .platform-hub {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
