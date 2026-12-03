@@ -224,6 +224,22 @@ function App() {
     setThemePreference(current => current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
   };
 
+  const navigationJambServices = useMemo(() => {
+    const databaseServices = Array.isArray(content.services) ? content.services.filter(isJambCatalogueService) : [];
+    const byName = new Map(databaseServices.map(service => [String(service.name || '').trim().toLowerCase(), service]));
+    const catalogueServices = JAMB_SERVICE_TEMPLATES.map(template => {
+      const existing = byName.get(template.name.trim().toLowerCase());
+      return existing ? { ...template, ...existing, name: existing.name || template.name } : { ...template, id: template.name, is_navigation_only: true };
+    });
+    const catalogueNames = new Set(JAMB_SERVICE_TEMPLATES.map(template => template.name.trim().toLowerCase()));
+    const additionalServices = databaseServices.filter(service => !catalogueNames.has(String(service.name || '').trim().toLowerCase()));
+    return [...catalogueServices, ...additionalServices].sort((left, right) => String(left.name || '').localeCompare(String(right.name || '')));
+  }, [content.services]);
+
+  const jambServiceMenuHref = (service: Item) => service.is_navigation_only
+    ? `/services#service-${encodeURIComponent(String(service.name || ''))}`
+    : `/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(String(service.name || ''))}`;
+
   const themeToggle = (
     <button
       type="button"
@@ -257,9 +273,9 @@ function App() {
         <details className="mobile-service-details">
           <summary>Browse individual JAMB services <ChevronDown size={15} /></summary>
           <div className="mobile-service-submenu" aria-label="Available JAMB services">
-            {content.services.filter(isJambCatalogueService).map((service) => (
-              <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
-                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'Open request form'}</small>
+            {navigationJambServices.map((service) => (
+              <a key={service.id || service.name} href={jambServiceMenuHref(service)} onClick={() => setMenu(false)}>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : service.is_navigation_only ? 'View service details' : 'Open request form'}</small>
               </a>
             ))}
           </div>
@@ -276,9 +292,9 @@ function App() {
           <summary>JAMB Services <ChevronDown size={14} /></summary>
           <div className="desktop-services-menu__panel">
             <a href="/services">All JAMB Services</a>
-            {content.services.filter(isJambCatalogueService).map(service => (
-              <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`}>
-                <span>{service.name}</span><small>{service.is_available === false ? 'Unavailable' : 'Available'}</small>
+            {navigationJambServices.map(service => (
+              <a key={service.id || service.name} href={jambServiceMenuHref(service)}>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Unavailable' : service.is_navigation_only ? 'View details' : 'Available'}</small>
               </a>
             ))}
           </div>
