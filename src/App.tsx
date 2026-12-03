@@ -88,6 +88,7 @@ const emptyContent: Content = {
 
 function App() {
   const [menu, setMenu] = useState(false);
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const isServicesPage = window.location.pathname.replace(/\/+$/, '') === '/services';
   const categoryPageSlug = window.location.pathname.replace(/\/+$/, '').slice(1);
   const isContentCategoryPage = ['jamb-news', 'scholarships', 'education-news', 'school-updates', 'jobs-internships'].includes(categoryPageSlug);
@@ -2754,7 +2755,20 @@ function App() {
           <a href="/opportunities">Opportunities</a>
           <a href="/admissions">Admissions</a>
           <a href="/newsroom">Updates</a>
-          <a href="/services">Services</a>
+          <div className={servicesMenuOpen ? 'nav-dropdown is-open' : 'nav-dropdown'}>
+            <button type="button" className="nav-dropdown-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
+              Services <ChevronDown size={14} aria-hidden="true" />
+            </button>
+            {servicesMenuOpen && (
+              <div className="nav-dropdown-menu" id="eduken-services-menu">
+                <a href="/services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">JAMB Services</span><span className="nav-dropdown-description">Available JAMB-related support</span></a>
+                <a href="/admissions" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Admissions & Screening</span><span className="nav-dropdown-description">School guidance and admission updates</span></a>
+                <a href="/services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Academic & Document Services</span><span className="nav-dropdown-description">Printing, document and academic support</span></a>
+                <a href="/my-eduken" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Student Portal</span><span className="nav-dropdown-description">Wallet, requests and deliverables</span></a>
+                <a className="nav-dropdown-all" href="/services" onClick={() => setServicesMenuOpen(false)}>View all services <ArrowRight size={14} aria-hidden="true" /></a>
+              </div>
+            )}
+          </div>
         </nav>
         <div className="auth-nav-actions">
           {themeToggle}
