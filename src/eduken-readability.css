@@ -239,3 +239,33 @@ html[data-theme="dark"] .site .discovery-card__copy small { color:#c2d2c7 !impor
 }
 html[data-theme="dark"] .site .discovery-card__copy strong { color: #e5f0e8 !important; }
 html[data-theme="dark"] .site .discovery-card__copy small { color: #c2d2c7 !important; }
+
+
+/* Intentional text selection: keep interface chrome non-selectable while
+   preserving native copy/selection for student-facing information. */
+.site {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.site :is(
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  [data-copyable],
+  .copyable-content,
+  .rich-content,
+  .article-body,
+  .update-card,
+  .newsroom-card,
+  .spotlight-card,
+  .closing-card,
+  .opp-card,
+  .content-category-card,
+  .student-deliverable-copy,
+  .faq-row p,
+  .faq-row li
+) {
+  -webkit-user-select: text;
+  user-select: text;
+}
