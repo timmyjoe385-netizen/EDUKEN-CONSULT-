@@ -5057,7 +5057,7 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
 /* EDUKEN mobile drawer: premium practical palette.
    Off-white surface, forest-green typography, restrained mint interaction states. */
 @media (max-width: 1350px) {
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links {
+  .site .hybrid-nav .nav-links {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 120;
@@ -5071,53 +5071,53 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
     border-left: 0;
     box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links.open {
+  .site .hybrid-nav .nav-links.open {
     display: flex;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a,
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links button {
+  .site .hybrid-nav .nav-links a,
+  .site .hybrid-nav .nav-links button {
     color: #18392d;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-heading {
+  .site .hybrid-nav .mobile-drawer-heading {
     margin: -18px -16px 12px;
     padding: 24px 20px 20px;
     background: #123d2d;
     color: #fff;
     border-bottom: 3px solid #b9e8d0;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-brand {
+  .site .hybrid-nav .mobile-drawer-brand {
     color: #fff;
     letter-spacing: .035em;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-tagline {
+  .site .hybrid-nav .mobile-drawer-tagline {
     color: #dceee3;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-nav-group-label {
+  .site .hybrid-nav .mobile-nav-group-label {
     color: #527260;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a > svg {
+  .site .hybrid-nav .nav-links a > svg {
     color: #176b48;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:hover,
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:focus-visible {
+  .site .hybrid-nav .nav-links a:hover,
+  .site .hybrid-nav .nav-links a:focus-visible {
     background: #e7f2eb;
     color: #123d2d;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a.is-active {
+  .site .hybrid-nav .nav-links a.is-active {
     background: #e1f1e7;
     color: #123d2d;
     font-weight: 750;
     box-shadow: inset 3px 0 0 #176b48;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a small {
+  .site .hybrid-nav .nav-links a small {
     color: #5b7064;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
+  .site .hybrid-nav .menu-btn {
     border-color: #c9d9ce;
     background: #123d2d;
     color: #fff;
   }
-  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
+  .site .hybrid-nav .menu-btn {
     position: relative;
     z-index: 125;
   }
