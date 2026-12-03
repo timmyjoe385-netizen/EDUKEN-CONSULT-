@@ -269,3 +269,16 @@ html[data-theme="dark"] .site .discovery-card__copy small { color: #c2d2c7 !impo
   -webkit-user-select: text;
   user-select: text;
 }
+
+
+/* Consistent mobile drawer for standalone EDUKEN category pages. */
+.content-category-page__menu-btn { display:none; min-width:44px; min-height:44px; border:1px solid #d5e3d9; border-radius:10px; background:#fff; color:#17613f; font-size:23px; font-weight:700; cursor:pointer; }
+.content-category-page__nav-links { display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
+.content-category-page__nav-links a { color:#43594b; text-decoration:none; font-size:13px; font-weight:700; }
+@media (max-width: 760px) {
+  .content-category-page__nav { position:relative; flex-wrap:wrap; }
+  .content-category-page__menu-btn { display:inline-flex; align-items:center; justify-content:center; margin-left:auto; }
+  .content-category-page__nav-links { display:none; flex:0 0 100%; flex-direction:column; align-items:stretch; gap:0; padding:8px 0; border-top:1px solid #dce7df; }
+  .content-category-page__nav.is-open .content-category-page__nav-links { display:flex; }
+  .content-category-page__nav-links a { display:block; padding:13px 10px; border-bottom:1px solid #edf2ee; font-size:14px; }
+}
