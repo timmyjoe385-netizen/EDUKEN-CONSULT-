@@ -5171,3 +5171,37 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
 .site .hybrid-nav .mobile-service-details .mobile-service-submenu {
   margin: 5px 0 0; padding-left: 9px;
 }
+
+
+/* Keep the mobile navigation drawer and the page as independent scroll areas. */
+@media (max-width: 1350px) {
+  .site .hybrid-nav .nav-links.mobile-drawer-links {
+    position: fixed !important;
+    top: 72px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: none !important;
+    height: auto;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-gutter: stable;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .site .hybrid-nav .nav-links.mobile-drawer-links.open {
+    display: flex;
+  }
+  .site .hybrid-nav .mobile-service-submenu {
+    max-height: none;
+    overflow: visible;
+  }
+}
+.site .hybrid-nav .desktop-services-menu__panel {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
