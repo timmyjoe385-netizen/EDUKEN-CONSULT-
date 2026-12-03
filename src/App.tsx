@@ -254,13 +254,16 @@ function App() {
         <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
         <a href="/aggregate-calculator" onClick={() => setMenu(false)}><Calculator size={19} /><span><strong>Aggregate Calculator</strong><small>Estimate your admission aggregate.</small></span></a>
         <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration and document support.</small></span></a>
-        <div className="mobile-service-submenu" aria-label="Available JAMB services">
-          {content.services.filter(isJambCatalogueService).map((service) => (
-            <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
-              <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'View service details'}</small>
-            </a>
-          ))}
-        </div>
+        <details className="mobile-service-details">
+          <summary>Browse individual JAMB services <ChevronDown size={15} /></summary>
+          <div className="mobile-service-submenu" aria-label="Available JAMB services">
+            {content.services.filter(isJambCatalogueService).map((service) => (
+              <a key={service.id || service.name} href={`/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(service.name)}`} onClick={() => setMenu(false)}>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : 'Open request form'}</small>
+              </a>
+            ))}
+          </div>
+        </details>
         <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
