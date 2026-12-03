@@ -50,6 +50,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
   const config = pageConfig[key];
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const match = window.location.hash.match(/^#(?:admission\/|admission-)(.+)$/);
@@ -103,9 +104,12 @@ export default function ContentCategoryPage({ category, opportunities, admission
 
   return <main id={key === 'admissions' ? 'admissions' : key === 'education-news' ? 'updates' : key === 'opportunities' ? 'opportunities' : undefined} className="content-category-page">
     <div className="content-category-page__inner">
-      <nav className="content-category-page__nav" aria-label="EDUKEN navigation">
+      <nav className={menuOpen ? 'content-category-page__nav is-open' : 'content-category-page__nav'} aria-label="EDUKEN navigation">
         <a className="content-category-page__brand" href="/">EDUKEN <strong>CONSULT</strong></a>
-        <div><a href="/jamb-news">JAMB News</a><a href="/admissions">Admissions</a><a href="/scholarships">Scholarships</a><a href="/jobs-internships">Jobs</a></div>
+        <button type="button" className="content-category-page__menu-btn" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-controls="category-primary-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? '×' : '☰'}</button>
+        <div id="category-primary-navigation" className="content-category-page__nav-links">
+          <a href="/" onClick={() => setMenuOpen(false)}>Home</a><a href="/opportunities" onClick={() => setMenuOpen(false)}>Opportunities</a><a href="/admissions" onClick={() => setMenuOpen(false)}>Admissions</a><a href="/newsroom" onClick={() => setMenuOpen(false)}>Educational Updates</a><a href="/services" onClick={() => setMenuOpen(false)}>Services</a><a href="/cbt" onClick={() => setMenuOpen(false)}>CBT Practice</a><a href="/my-eduken" onClick={() => setMenuOpen(false)}>My EDUKEN</a>
+        </div>
       </nav>
       <div className="content-category-page__breadcrumb"><a href="/">Home</a><span>›</span><span>{config.title}</span></div>
       <header className="content-category-page__hero">
