@@ -198,6 +198,17 @@ function App() {
     }
   }, [customerSignInRequest]);
 
+  // Keep the page behind the mobile navigation stationary while the drawer
+  // has its own scroll area. Restore the previous document setting on close.
+  useEffect(() => {
+    if (!menu) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menu]);
+
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
