@@ -2624,7 +2624,6 @@ function App() {
           <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
           <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
           <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
-          <button type="button" aria-label="More navigation" aria-expanded={menu} aria-controls="primary-navigation" onClick={() => setMenu(open => !open)}><Menu size={20} /><span>More</span></button>
         </nav>
         <Suspense fallback={<SectionLoading />}>
           <PlatformHub
