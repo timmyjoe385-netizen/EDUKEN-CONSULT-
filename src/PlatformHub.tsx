@@ -1079,7 +1079,7 @@ export default function PlatformHub({
             </button>
             {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '10px 0 0' }}>{browserPushMessage}</p> : null}
             <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()} style={{ marginTop: 8 }}>
-              Turn off notifications on this device
+              Turn off browser notifications on this device
             </button>
           </div>
           <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
