@@ -4948,9 +4948,9 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
     padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
-    background: rgba(255,255,255,.97);
-    border-top: 1px solid #dce6de;
-    box-shadow: 0 -8px 24px rgba(18, 48, 34, .08);
+    background: #123d2d;
+    border-top: 1px solid #285b43;
+    box-shadow: 0 -8px 24px rgba(18, 48, 34, .18);
     backdrop-filter: blur(14px);
   }
   .site .mobile-bottom-nav a,
@@ -4966,14 +4966,18 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: #385748;
+    color: #fff;
     font-size: 10px;
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
   }
   .site .mobile-bottom-nav a:focus-visible,
-  .site .mobile-bottom-nav button:focus-visible { outline: 2px solid #176b48; outline-offset: -2px; }
+  .site .mobile-bottom-nav button:focus-visible { outline: 2px solid #b9e8d0; outline-offset: -2px; }
+  .site .mobile-bottom-nav a.is-active {
+    background: #285b43;
+    color: #b9e8d0;
+  }
   .site .mobile-bottom-nav svg { flex: 0 0 auto; }
   .site .mobile-bottom-nav a:hover,
   .site .mobile-bottom-nav button:hover { background: #eaf3ed; color: #145a3c; }
@@ -4992,11 +4996,12 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
   .site .mobile-bottom-nav button { font-size: 9px; }
 }
 html[data-theme="dark"] .site .mobile-bottom-nav {
-  background: rgba(7, 20, 38, .97);
-  border-top-color: #294560;
+  background: #123d2d;
+  border-top-color: #285b43;
 }
 html[data-theme="dark"] .site .mobile-bottom-nav a,
-html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
+html[data-theme="dark"] .site .mobile-bottom-nav button { color: #fff; }
+html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
 @media (prefers-reduced-motion: reduce) {
   .site .mobile-bottom-nav,
   .site .hybrid-nav .nav-links { scroll-behavior: auto; transition: none !important; }
