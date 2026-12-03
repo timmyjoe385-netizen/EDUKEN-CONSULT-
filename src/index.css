@@ -5158,3 +5158,16 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
 .site .hybrid-nav .nav-links.mobile-drawer-links > a:focus-visible {
   outline: 3px solid #a9e0bd; outline-offset: 2px;
 }
+
+.site .hybrid-nav .mobile-service-details { margin: 0 0 8px 42px; }
+.site .hybrid-nav .mobile-service-details > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; padding: 8px 10px; border-radius: 8px;
+  background: rgba(255,255,255,.13); color: #fff; cursor: pointer;
+  font-size: 12px; font-weight: 750; list-style: none;
+}
+.site .hybrid-nav .mobile-service-details > summary::-webkit-details-marker { display: none; }
+.site .hybrid-nav .mobile-service-details[open] > summary { background: rgba(255,255,255,.2); }
+.site .hybrid-nav .mobile-service-details .mobile-service-submenu {
+  margin: 5px 0 0; padding-left: 9px;
+}
