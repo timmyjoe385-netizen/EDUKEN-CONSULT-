@@ -2624,6 +2624,7 @@ function App() {
           <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
           <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
           <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
+          <a href="/#updates" aria-label="Updates"><Newspaper size={20} /><span>Updates</span></a>
         </nav>
         <Suspense fallback={<SectionLoading />}>
           <PlatformHub
