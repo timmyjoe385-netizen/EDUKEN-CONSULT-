@@ -4891,7 +4891,8 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
     -webkit-overflow-scrolling: touch;
   }
-  .site .hybrid-nav.is-menu-open { z-index: 130; }\n  .site .hybrid-nav .nav-links.open { display: flex; }
+  .site .hybrid-nav.is-menu-open { z-index: 130; }
+  .site .hybrid-nav .nav-links.open { display: flex; }
   .site .hybrid-nav.is-menu-open::after {
     content: "";
     position: fixed;
