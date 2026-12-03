@@ -24,6 +24,7 @@ import {
   Sun,
   Plus,
   Search,
+  School,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -2700,7 +2701,7 @@ function App() {
           TEST PREVIEW ONLY — isolated data · external service and wallet checkouts are disabled · no real payments or fulfilment
         </div>
       )}
-      <header className="nav">
+      <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
         <a className="brand" href="/" onClick={() => setMenu(false)}>
           <img
             className="brand-logo"
