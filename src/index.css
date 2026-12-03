@@ -5046,3 +5046,35 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .hybrid-nav .brand { flex: 0 1 auto; }
   .site .hybrid-nav .brand > span { white-space: nowrap; }
 }
+
+
+/* Keep the hybrid mobile drawer above legacy responsive navigation styles.
+   The older .site:not(... ) .nav-links selector is more specific than the
+   original hybrid selector and was replacing the fixed teal drawer with a
+   white, absolutely-positioned dropdown beneath the backdrop. */
+@media (max-width: 1350px) {
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: min(88vw, 370px);
+    max-width: 370px;
+    height: 100vh;
+    height: 100dvh;
+    background: #087e7d;
+    color: #fff;
+    border: 0;
+    box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links.open {
+    display: flex;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links a,
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links button {
+    color: #fff;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .menu-btn {
+    position: relative;
+    z-index: 125;
+  }
+}
