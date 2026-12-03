@@ -5046,3 +5046,50 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .hybrid-nav .brand { flex: 0 1 auto; }
   .site .hybrid-nav .brand > span { white-space: nowrap; }
 }
+
+
+/* EDUKEN navigation readability and service-list consistency */
+.site .hybrid-nav .nav-links.mobile-drawer-links,
+.site .hybrid-nav .nav-links:not(.mobile-drawer-links) {
+  box-sizing: border-box;
+  background: #174b38;
+  color: #fff;
+}
+.site .hybrid-nav .nav-links a,
+.site .hybrid-nav .nav-links a strong,
+.site .hybrid-nav .nav-links a small { overflow-wrap: anywhere; }
+.site .hybrid-nav .mobile-service-submenu {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 8px 42px;
+  padding: 5px 0 7px 10px;
+  border-left: 2px solid rgba(205, 239, 218, .55);
+}
+.site .hybrid-nav .mobile-service-submenu a {
+  display: grid;
+  gap: 2px;
+  min-height: 42px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  text-decoration: none;
+}
+.site .hybrid-nav .mobile-service-submenu a span {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.site .hybrid-nav .mobile-service-submenu a small {
+  color: #d7f0e3;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.site .hybrid-nav .mobile-service-submenu a:focus-visible,
+.site .hybrid-nav .mobile-service-submenu a:hover {
+  outline: 2px solid #b8e8c9;
+  background: rgba(255,255,255,.16);
+}
+.site .services-page-card[id],
+.site .jamb-service-card[id] { scroll-margin-top: 96px; }
