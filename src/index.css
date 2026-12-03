@@ -4857,11 +4857,12 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
 
 
 /* Responsive EDUKEN hybrid navigation — isolated feature branch */
+.desktop-nav-links { display: none; }
 .mobile-drawer-heading,
 .mobile-nav-group-label,
 .mobile-bottom-nav { display: none; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .site .hybrid-nav {
     min-height: 68px;
     height: auto;
@@ -5005,4 +5006,37 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site.my-eduken-page .platform-hub {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
+}
+
+@media (max-width: 1200px) {
+  .site .desktop-nav-links { display: none !important; }
+  .site .mobile-drawer-links { display: none; }
+  .site .mobile-drawer-links.open { display: flex; }
+  .site .hybrid-nav .auth-nav-actions { margin-left: auto; }
+}
+@media (min-width: 1201px) {
+  .site .desktop-nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 1.35vw, 20px);
+    min-width: 0;
+    flex: 1 1 auto;
+    margin: 0 12px;
+    white-space: nowrap;
+    font-size: clamp(11px, .9vw, 13px);
+    font-weight: 650;
+    color: #53605a;
+  }
+  .site .desktop-nav-links a { display: inline-flex; align-items: center; min-height: 42px; }
+  .site .desktop-nav-links a:hover { color: #174b38; }
+  .site .hybrid-nav .mobile-drawer-links,
+  .site .hybrid-nav .menu-btn,
+  .site .mobile-bottom-nav { display: none !important; }
+  .site .hybrid-nav .auth-nav-actions { flex: 0 0 auto; gap: 8px; }
+}
+@media (min-width: 1201px) and (max-width: 1350px) {
+  .site .desktop-nav-links { gap: 10px; margin-inline: 6px; font-size: 11px; }
+  .site .hybrid-nav .brand { font-size: 13px; }
+  .site .hybrid-nav .header-sign-in { padding-inline: 10px; }
 }
