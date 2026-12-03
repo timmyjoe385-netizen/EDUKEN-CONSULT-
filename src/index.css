@@ -5042,7 +5042,7 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
 }
 
 @media (max-width: 1350px) {
-  .site .hybrid-nav .auth-nav-actions .header-sign-in { display: none; }
+  .site .hybrid-nav .auth-nav-actions .header-sign-in { display: inline-flex; }
   .site .hybrid-nav .brand { flex: 0 1 auto; }
   .site .hybrid-nav .brand > span { white-space: nowrap; }
 }
