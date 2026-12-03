@@ -513,7 +513,7 @@ export default function PlatformHub({
           admissions from one mobile-first platform.
         </p>
         {user ? (
-          <p className="student-account-identity">
+          <p className="student-account-identity" id="student-account-identity">
             Signed in to EDUKEN as <strong>{studentUsername ? '@' + studentUsername : 'Google account'}</strong>
             {!studentUsername ? <> · <a href="/cbt">Create your student username</a></> : null}
           </p>
@@ -524,13 +524,13 @@ export default function PlatformHub({
           <span className="student-category-icon">🎯</span><span><strong>My Learning</strong><small>CBT practice, scores and progress</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
-          <span className="student-category-icon">🎓</span><span><strong>Admissions</strong><small>Find schools and calculate your aggregate</small><span className="student-category-links"><a href="/#admissions">Admission guidance</a><a href="/aggregate-calculator">Aggregate calculator</a></span></span>
+          <span className="student-category-icon">🎓</span><span><strong>Admissions</strong><small>Find schools and calculate your aggregate</small><span className="student-category-links"><a href="/admissions">Admission guidance</a><a href="/aggregate-calculator">Aggregate calculator</a></span></span>
         </div>
         <div className="student-category-card">
           <span className="student-category-icon">🌱</span><span><strong>My Opportunities</strong><small>Save and follow scholarships, jobs and grants</small><span className="student-category-links"><button type="button" onClick={() => setOpen('saved')}>Saved ({saved.length})</button><button type="button" onClick={() => setOpen('tracker')}>Application tracker ({tracker.length})</button></span></span>
         </div>
         <div className="student-category-card">
-          <span className="student-category-icon">👤</span><span><strong>My Account</strong><small>Student username and service wallet</small><span className="student-category-links"><a href="/cbt">Student profile</a><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInOpen(true); return; } setWalletMessage(''); setOpen('wallet'); void refreshWallet(); }}>Wallet</button></span></span>
+          <span className="student-category-icon">👤</span><span><strong>My Account</strong><small>Student username and service wallet</small><span className="student-category-links"><a href="#student-account-identity">Account details</a><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInOpen(true); return; } setWalletMessage(''); setOpen('wallet'); void refreshWallet(); }}>Wallet</button></span></span>
         </div>
         <a className="student-category-card" href="#student-deliverables-title">
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
