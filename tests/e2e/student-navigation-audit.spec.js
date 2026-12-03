@@ -37,7 +37,10 @@ const fixture = {
     verified: true,
   }],
   faqs: [],
-  services: [],
+  services: [
+    { id: 'navigation-audit-jamb-service', name: 'JAMB Result Printing', category: 'JAMB Services', description: 'Test service listing.', is_published: true, is_catalog_item: true, is_available: true },
+    { id: 'navigation-audit-guidance-service', name: 'Personal Admission Guidance', category: 'Educational Guidance', description: 'Test guidance listing.', is_published: true, is_catalog_item: false, is_available: true },
+  ],
 };
 
 async function mockPublicContent(page) {
@@ -153,5 +156,52 @@ test('student navigation menu opens and a chosen destination loads on the first 
     await link.click();
     await expect(page).toHaveURL(/\/admissions$/);
     await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
+  }
+});
+
+
+test('category pages expose the same accessible mobile navigation drawer', async ({ page }) => {
+  await mockPublicContent(page);
+  for (const path of ['/jamb-news', '/scholarships', '/education-news', '/school-updates', '/jobs-internships']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const button = page.getByRole('button', { name: 'Open navigation' });
+    await expect(button).toBeVisible();
+    await button.click();
+    const navigation = page.locator('#category-primary-navigation');
+    await expect(navigation).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Admissions', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Close navigation' }).click();
+    await expect(navigation).not.toBeVisible();
+  }
+});
+
+
+test('shared navigation lists every published service on all public site routes', async ({ page }) => {
+  await mockPublicContent(page);
+  const routes = ['/', '/admissions', '/opportunities', '/newsroom', '/services', '/jamb-news', '/scholarships', '/education-news', '/school-updates', '/jobs-internships'];
+  for (const path of routes) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const button = page.getByRole('button', { name: 'Open navigation' });
+    await expect(button, path + ' should expose the shared mobile navigation').toBeVisible();
+    await button.click();
+    const navigation = page.locator(path.includes('jamb-news') || path.includes('scholarships') || path.includes('education-news') || path.includes('school-updates') || path.includes('jobs-internships') ? '#category-primary-navigation' : '#primary-navigation');
+    await expect(navigation).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'JAMB Result Printing', exact: false })).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Personal Admission Guidance', exact: false })).toBeVisible();
+  }
+});
+
+test('desktop services dropdown includes the full published service catalogue', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of ['/', '/admissions', '/opportunities', '/newsroom', '/services']) {
+    await page.goto(path);
+    await page.getByRole('button', { name: 'Browse EDUKEN services' }).click();
+    const dropdown = page.locator('#eduken-services-menu');
+    await expect(dropdown).toBeVisible();
+    await expect(dropdown.getByRole('link', { name: /JAMB Result Printing/ })).toBeVisible();
+    await expect(dropdown.getByRole('link', { name: /Personal Admission Guidance/ })).toBeVisible();
   }
 });
