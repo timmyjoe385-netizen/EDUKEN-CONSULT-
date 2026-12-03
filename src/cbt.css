@@ -169,3 +169,93 @@
 .cbt-mock-subject-field select{width:100%;min-width:0;background:#fff}
 .cbt-mock-subject-field select:disabled{color:#8b958e}
 @media(max-width:640px){.cbt-mock-subject-selects{grid-template-columns:1fr;gap:10px}.cbt-mock-subject-field{font-size:12px}.cbt-mock-banner{align-items:stretch;flex-direction:column}.cbt-mock-banner>.cbt-primary-button{width:100%}}
+
+/* CBT results: enforce readable, high-contrast text regardless of global theme rules. */
+.cbt-page .cbt-result-hero {
+  color: #17211d;
+  color-scheme: light;
+}
+.cbt-page .cbt-result-hero .cbt-eyebrow,
+.cbt-page .cbt-review-heading .cbt-eyebrow {
+  color: #17643d;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+.cbt-page .cbt-result-hero h1 {
+  color: #173f2b !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #173f2b !important;
+  text-shadow: none;
+  filter: none;
+}
+.cbt-page .cbt-result-hero > p {
+  color: #526158 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #526158 !important;
+}
+.cbt-page .cbt-score-ring {
+  border-color: #c9e3d1;
+  border-top-color: #17643d;
+  background: #fff;
+}
+.cbt-page .cbt-score-ring strong {
+  color: #174d35 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #174d35 !important;
+  font-weight: 850;
+}
+.cbt-page .cbt-score-ring span {
+  color: #526158 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #526158 !important;
+}
+.cbt-page .cbt-result-stats > div {
+  background: #f0f5f1;
+  border: 1px solid #dce8df;
+}
+.cbt-page .cbt-result-stats strong {
+  color: #174d35 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #174d35 !important;
+  font-weight: 850;
+}
+.cbt-page .cbt-result-stats span {
+  color: #46564c !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #46564c !important;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.cbt-page .cbt-review-heading h2 {
+  color: #173f2b !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #173f2b !important;
+}
+.cbt-page .cbt-review-heading > span {
+  color: #17643d !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #17643d !important;
+}
+.cbt-page .cbt-review-question b,
+.cbt-page .cbt-review-question strong {
+  color: #17211d !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #17211d !important;
+}
+.cbt-page .cbt-review-question p {
+  color: #46564c !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #46564c !important;
+}
+.cbt-page .cbt-review-question small {
+  color: #3f5146 !important;
+  background: #f0f5f1;
+  border: 1px solid #e0e9e2;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #3f5146 !important;
+}
+@media (max-width: 680px) {
+  .cbt-page .cbt-result-hero h1 { font-size: 25px; }
+  .cbt-page .cbt-result-stats span { font-size: 9px; }
+}
+
