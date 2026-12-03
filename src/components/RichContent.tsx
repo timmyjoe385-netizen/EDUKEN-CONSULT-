@@ -109,5 +109,5 @@ export default function RichContent({ text = '', className, title = '' }: Props)
   });
 
   flushList();
-  return <div className={className || 'rich-content'}>{blocks}</div>;
+  return <div className={className || 'rich-content'} data-copyable="true">{blocks}</div>;
 }
