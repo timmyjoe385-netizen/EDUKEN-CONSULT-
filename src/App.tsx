@@ -198,6 +198,17 @@ function App() {
     }
   }, [customerSignInRequest]);
 
+  // Keep the page behind the mobile navigation stationary while the drawer
+  // has its own scroll area. Restore the previous document setting on close.
+  useEffect(() => {
+    if (!menu) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menu]);
+
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -2602,9 +2613,23 @@ function App() {
               <span className="mobile-drawer-tagline">Your Education. Your Future.</span>
             </div>
             <div className="mobile-nav-group-label">STUDENT SPACE</div>
-            <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
+            <a href="/my-eduken" className="is-active" aria-current="page" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
             <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise questions and prepare for examinations.</small></span></a>
-            <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Access available registration and document services.</small></span></a>
+            <div className={servicesMenuOpen ? "mobile-drawer-submenu is-open" : "mobile-drawer-submenu"}>
+              <button type="button" className="mobile-drawer-submenu-trigger" aria-expanded={servicesMenuOpen} aria-controls="mobile-jamb-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
+                <GraduationCap size={19} />
+                <span><strong>JAMB Services</strong><small>Browse available registration and document services.</small></span>
+                <ChevronDown size={17} className="mobile-drawer-chevron" aria-hidden="true" />
+              </button>
+              {servicesMenuOpen ? (
+                <div className="mobile-drawer-submenu-items" id="mobile-jamb-services-menu">
+                  <a href="/services" onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>View all JAMB Services</a>
+                  {content.services.filter(isJambCatalogueService).map(service => (
+                    <a key={service.id} href={"/services#jamb-service-" + service.id} onClick={() => { setMenu(false); setServicesMenuOpen(false); }}>{service.name}</a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
             <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Discover scholarships, grants, jobs and internships.</small></span></a>
             <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read news and announcements.</small></span></a>
@@ -2622,9 +2647,9 @@ function App() {
         <nav className="mobile-bottom-nav" aria-label="Quick student navigation">
           <a href="/" aria-label="Home"><Home size={20} /><span>Home</span></a>
           <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
-          <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
+          <a href="/my-eduken" className="is-active" aria-label="My EDUKEN" aria-current="page"><UserRound size={20} /><span>My EDUKEN</span></a>
           <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
-          <button type="button" aria-label="More navigation" aria-expanded={menu} aria-controls="primary-navigation" onClick={() => setMenu(open => !open)}><Menu size={20} /><span>More</span></button>
+          <a href="/#updates" aria-label="Updates"><Newspaper size={20} /><span>Updates</span></a>
         </nav>
         <Suspense fallback={<SectionLoading />}>
           <PlatformHub
@@ -3461,7 +3486,7 @@ function App() {
               const available = service.is_available !== false;
               const publicRequirements = jambServicePublicRequirements(service);
               return (
-                <article className={`jamb-service-card ${available ? 'is-available' : 'is-unavailable'}`} key={service.id}>
+                <article id={"jamb-service-" + service.id} className={`jamb-service-card ${available ? 'is-available' : 'is-unavailable'}`} key={service.id}>
                   <div className="jamb-service-card__topline">
                     <span className="jamb-service-card__category">{service.category || 'JAMB Services'}</span>
                     <span className={`jamb-service-status ${available ? 'is-available' : 'is-unavailable'}`} aria-label={available ? 'Available' : 'Unavailable'}>

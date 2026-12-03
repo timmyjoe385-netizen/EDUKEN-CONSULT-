@@ -4886,10 +4886,11 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     gap: 3px;
     margin: 0;
     padding: max(18px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
-    background: #087e7d;
-    color: #fff;
-    border: 0;
-    box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
+    background: #f7f8f5;
+    color: #18392d;
+    border: 1px solid #dce8df;
+    border-left: 0;
+    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
     -webkit-overflow-scrolling: touch;
   }
   .site .hybrid-nav.is-menu-open { z-index: 130; }
@@ -4948,9 +4949,9 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 2px;
     padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
-    background: rgba(255,255,255,.97);
-    border-top: 1px solid #dce6de;
-    box-shadow: 0 -8px 24px rgba(18, 48, 34, .08);
+    background: #123d2d;
+    border-top: 1px solid #285b43;
+    box-shadow: 0 -8px 24px rgba(18, 48, 34, .18);
     backdrop-filter: blur(14px);
   }
   .site .mobile-bottom-nav a,
@@ -4966,17 +4967,21 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: #385748;
+    color: #fff;
     font-size: 10px;
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
   }
   .site .mobile-bottom-nav a:focus-visible,
-  .site .mobile-bottom-nav button:focus-visible { outline: 2px solid #176b48; outline-offset: -2px; }
+  .site .mobile-bottom-nav button:focus-visible { outline: 2px solid #b9e8d0; outline-offset: -2px; }
+  .site .mobile-bottom-nav a.is-active {
+    background: #285b43;
+    color: #b9e8d0;
+  }
   .site .mobile-bottom-nav svg { flex: 0 0 auto; }
   .site .mobile-bottom-nav a:hover,
-  .site .mobile-bottom-nav button:hover { background: #eaf3ed; color: #145a3c; }
+  .site .mobile-bottom-nav button:hover { background: #285b43; color: #b9e8d0; }
   .site main { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
   .site footer { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
@@ -4992,11 +4997,12 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
   .site .mobile-bottom-nav button { font-size: 9px; }
 }
 html[data-theme="dark"] .site .mobile-bottom-nav {
-  background: rgba(7, 20, 38, .97);
-  border-top-color: #294560;
+  background: #123d2d;
+  border-top-color: #285b43;
 }
 html[data-theme="dark"] .site .mobile-bottom-nav a,
-html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
+html[data-theme="dark"] .site .mobile-bottom-nav button { color: #fff; }
+html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
 @media (prefers-reduced-motion: reduce) {
   .site .mobile-bottom-nav,
   .site .hybrid-nav .nav-links { scroll-behavior: auto; transition: none !important; }
@@ -5045,4 +5051,137 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .hybrid-nav .auth-nav-actions .header-sign-in { display: inline-flex; }
   .site .hybrid-nav .brand { flex: 0 1 auto; }
   .site .hybrid-nav .brand > span { white-space: nowrap; }
+}
+
+
+/* EDUKEN mobile drawer: premium practical palette.
+   Off-white surface, forest-green typography, restrained mint interaction states. */
+@media (max-width: 1350px) {
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: min(88vw, 370px);
+    max-width: 370px;
+    height: 100vh;
+    height: 100dvh;
+    background: #f7f8f5;
+    color: #18392d;
+    border: 1px solid #dce8df;
+    border-left: 0;
+    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links.open {
+    display: flex;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a,
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links button {
+    color: #18392d;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-heading {
+    margin: -18px -16px 12px;
+    padding: 24px 20px 20px;
+    background: #123d2d;
+    color: #fff;
+    border-bottom: 3px solid #b9e8d0;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-brand {
+    color: #fff;
+    letter-spacing: .035em;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-tagline {
+    color: #dceee3;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-nav-group-label {
+    color: #527260;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a > svg {
+    color: #176b48;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:hover,
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:focus-visible {
+    background: #e7f2eb;
+    color: #123d2d;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a.is-active {
+    background: #e1f1e7;
+    color: #123d2d;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #176b48;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a small {
+    color: #5b7064;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
+    border-color: #c9d9ce;
+    background: #123d2d;
+    color: #fff;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
+    position: relative;
+    z-index: 125;
+  }
+}
+
+
+/* Expandable items inside the My EDUKEN mobile drawer. */
+@media (max-width: 1350px) {
+  .site.my-eduken-page .mobile-drawer-submenu { width: 100%; }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #18392d;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger > span {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger strong {
+    color: #18392d;
+    font-size: 14px;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger small {
+    color: #5b7064;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger > svg:first-child { color: #176b48; flex: 0 0 auto; }
+  .site.my-eduken-page .mobile-drawer-chevron { color: #176b48; transition: transform .18s ease; }
+  .site.my-eduken-page .mobile-drawer-submenu.is-open .mobile-drawer-chevron { transform: rotate(180deg); }
+  .site.my-eduken-page .mobile-drawer-submenu-trigger:hover,
+  .site.my-eduken-page .mobile-drawer-submenu-trigger:focus-visible { background: #e7f2eb; outline-offset: 2px; }
+  .site.my-eduken-page .mobile-drawer-submenu-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 2px 0 8px 39px;
+    padding: 5px 0 5px 12px;
+    border-left: 2px solid #b9e8d0;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-items a {
+    display: block;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: #315442;
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .site.my-eduken-page .mobile-drawer-submenu-items a:hover,
+  .site.my-eduken-page .mobile-drawer-submenu-items a:focus-visible {
+    background: #e7f2eb;
+    color: #123d2d;
+  }
 }
