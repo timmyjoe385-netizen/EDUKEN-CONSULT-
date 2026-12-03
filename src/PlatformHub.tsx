@@ -184,6 +184,7 @@ export default function PlatformHub({
   const [studentUsername, setStudentUsername] = useState('');
   const [browserPushBusy, setBrowserPushBusy] = useState(false);
   const [browserPushMessage, setBrowserPushMessage] = useState('');
+  const [browserPushPromptVisible, setBrowserPushPromptVisible] = useState(false);
 
   const refreshWallet = async () => {
     if (!auth.isGoogleSignedIn()) {
@@ -298,7 +299,6 @@ export default function PlatformHub({
       setWalletAction(false);
     }
   };
-
   const refreshDeliverables = async () => {
     if (!auth.isGoogleSignedIn()) {
       setDeliverables([]);
@@ -408,8 +408,16 @@ export default function PlatformHub({
     let active = true;
     void getOneSignalClient().then(async OneSignal => {
       if (!active) return;
-      if (user?.id) await OneSignal.login(String(user.id));
-      else await OneSignal.logout();
+      if (user?.id) {
+        await OneSignal.login(String(user.id));
+        let dismissed = false;
+        try { dismissed = window.localStorage.getItem('eduken-browser-push-prompt-dismissed') === '1'; } catch { /* storage may be unavailable */ }
+        const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+        setBrowserPushPromptVisible(permission === 'default' && !dismissed);
+      } else {
+        await OneSignal.logout();
+        setBrowserPushPromptVisible(false);
+      }
     }).catch(error => {
       console.warn('EDUKEN browser push could not initialize:', error);
     });
@@ -442,10 +450,12 @@ export default function PlatformHub({
       await OneSignal.login(String(user.id));
       const granted = await OneSignal.Notifications.requestPermission();
       if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
+        setBrowserPushPromptVisible(false);
         setBrowserPushMessage('Permission was not granted. You can enable notifications later in your browser site settings.');
         return;
       }
       await OneSignal.User.PushSubscription.optIn();
+      setBrowserPushPromptVisible(false);
       setBrowserPushMessage('Browser push is enabled on this device. EDUKEN can now send important alerts here.');
     } catch (error) {
       setBrowserPushMessage(error instanceof Error ? error.message : 'Browser push could not be enabled on this device.');
@@ -597,8 +607,7 @@ export default function PlatformHub({
             <span aria-label={`${alerts.filter(item => !item.read).length} unread alerts`} style={{ position: 'absolute', top: -5, right: -5, minWidth: 19, height: 19, padding: '0 5px', borderRadius: 999, background: '#b42318', color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: '19px', textAlign: 'center' }}>
               {alerts.filter(item => !item.read).length > 99 ? '99+' : alerts.filter(item => !item.read).length}
             </span>
-          ) : null}
-        </button>
+          ) : null}        </button>
         {user ? (
           <p className="student-account-identity">
             Signed in to EDUKEN as <strong>{studentUsername ? '@' + studentUsername : 'Google account'}</strong>
@@ -606,6 +615,21 @@ export default function PlatformHub({
           </p>
         ) : null}
       </div>
+      {user && browserPushPromptVisible ? (
+        <div role="region" aria-label="Enable EDUKEN phone notifications" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 0 18px', padding: '14px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3' }}>
+          <div style={{ flex: '1 1 220px' }}>
+            <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Get important EDUKEN alerts on your phone</strong>
+            <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Tap once and your browser will ask whether to allow notifications. Your in-app inbox already works automatically.</span>
+          </div>
+          <button className="primary" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
+            {browserPushBusy ? 'Opening permission…' : 'Turn on notifications'}
+          </button>
+          <button className="secondary" type="button" onClick={() => {
+            setBrowserPushPromptVisible(false);
+            try { window.localStorage.setItem('eduken-browser-push-prompt-dismissed', '1'); } catch { /* storage may be unavailable */ }
+          }}>Not now</button>
+        </div>
+      ) : null}
       <nav className="student-dashboard-categories" aria-label="Student dashboard categories">
         <a className="student-category-card" href="/cbt">
           <span className="student-category-icon">🎯</span><span><strong>My Learning</strong><small>CBT practice, scores and progress</small></span><span aria-hidden="true">›</span>
@@ -897,8 +921,7 @@ export default function PlatformHub({
                       <small style={{ display: 'block', marginTop: 4 }}>Expires: {formatNigeriaDate(walletTransferInfo.expiresAt)}</small>
                     </div>
                   ) : <p><b>Expiry time was not supplied by the bank. Confirm validity before transferring.</b></p>}
-                  <p>Reference: <b>{walletTransferInfo.reference}</b></p>
-                  <small>Do not transfer after expiry. Your wallet balance updates only after verified confirmation; bank transfers may take a few minutes.</small>
+                  <p>Reference: <b>{walletTransferInfo.reference}</b></p>                  <small>Do not transfer after expiry. Your wallet balance updates only after verified confirmation; bank transfers may take a few minutes.</small>
                 </div>
               ) : null}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
