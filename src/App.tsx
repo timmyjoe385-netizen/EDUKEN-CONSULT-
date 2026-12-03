@@ -2591,22 +2591,41 @@ function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/my-eduken') {
     return (
       <div className="site my-eduken-page">
-        <header className="nav">
+        <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
           <a className="brand" href="/">
             <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
             <span>EDUKEN <b>CONSULT</b></span>
           </a>
-          <nav className="nav-links">
-            <a href="/">Home</a>
-            <a href="/services">Services</a>
-            <a href="/cbt">CBT Practice</a>
-            <a href="/#updates">Updates</a>
+          <nav id="primary-navigation" className={menu ? 'nav-links open' : 'nav-links'} aria-label="Student navigation">
+            <div className="mobile-drawer-heading">
+              <span className="mobile-drawer-brand">EDUKEN <b>CONSULT</b></span>
+              <span className="mobile-drawer-tagline">Your Education. Your Future.</span>
+            </div>
+            <div className="mobile-nav-group-label">STUDENT SPACE</div>
+            <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace, account and services.</small></span></a>
+            <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise questions and prepare for examinations.</small></span></a>
+            <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Access available registration and document services.</small></span></a>
+            <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Find guidance and admission updates.</small></span></a>
+            <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Discover scholarships, grants, jobs and internships.</small></span></a>
+            <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read news and announcements.</small></span></a>
+            <div className="mobile-nav-group-label">HELP</div>
+            <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
           </nav>
           <div className="auth-nav-actions">
             {themeToggle}
             <a className="header-sign-in" href="/my-eduken">My EDUKEN</a>
           </div>
+          <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
+            {menu ? <X /> : <Menu />}
+          </button>
         </header>
+        <nav className="mobile-bottom-nav" aria-label="Quick student navigation">
+          <a href="/" aria-label="Home"><Home size={20} /><span>Home</span></a>
+          <a href="/cbt" aria-label="CBT Practice"><Monitor size={20} /><span>CBT</span></a>
+          <a href="/my-eduken" aria-label="My EDUKEN"><UserRound size={20} /><span>My EDUKEN</span></a>
+          <a href="/services" aria-label="JAMB Services"><GraduationCap size={20} /><span>Services</span></a>
+          <button type="button" aria-label="More navigation" aria-expanded={menu} aria-controls="primary-navigation" onClick={() => setMenu(open => !open)}><Menu size={20} /><span>More</span></button>
+        </nav>
         <Suspense fallback={<SectionLoading />}>
           <PlatformHub
             opportunities={content.opportunities}
