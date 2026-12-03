@@ -155,3 +155,20 @@ test('student navigation menu opens and a chosen destination loads on the first 
     await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
   }
 });
+
+
+test('category pages expose the same accessible mobile navigation drawer', async ({ page }) => {
+  await mockPublicContent(page);
+  for (const path of ['/jamb-news', '/scholarships', '/education-news', '/school-updates', '/jobs-internships']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const button = page.getByRole('button', { name: 'Open navigation' });
+    await expect(button).toBeVisible();
+    await button.click();
+    const navigation = page.locator('#category-primary-navigation');
+    await expect(navigation).toBeVisible();
+    await expect(navigation.getByRole('link', { name: 'Admissions', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Close navigation' }).click();
+    await expect(navigation).not.toBeVisible();
+  }
+});
