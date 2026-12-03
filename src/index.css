@@ -4886,10 +4886,11 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
     gap: 3px;
     margin: 0;
     padding: max(18px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
-    background: #087e7d;
-    color: #fff;
-    border: 0;
-    box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
+    background: #f7f8f5;
+    color: #18392d;
+    border: 1px solid #dce8df;
+    border-left: 0;
+    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
     -webkit-overflow-scrolling: touch;
   }
   .site .hybrid-nav.is-menu-open { z-index: 130; }
@@ -5053,10 +5054,8 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
 }
 
 
-/* Keep the hybrid mobile drawer above legacy responsive navigation styles.
-   The older .site:not(... ) .nav-links selector is more specific than the
-   original hybrid selector and was replacing the fixed teal drawer with a
-   white, absolutely-positioned dropdown beneath the backdrop. */
+/* EDUKEN mobile drawer: premium practical palette.
+   Off-white surface, forest-green typography, restrained mint interaction states. */
 @media (max-width: 1350px) {
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links {
     position: fixed;
@@ -5066,7 +5065,7 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
     max-width: 370px;
     height: 100vh;
     height: 100dvh;
-    background: #087e7d;
+    background: #123d2d;
     color: #fff;
     border: 0;
     box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
@@ -5076,6 +5075,45 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
   }
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a,
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links button {
+    color: #18392d;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-heading {
+    margin: -18px -16px 12px;
+    padding: 24px 20px 20px;
+    background: #123d2d;
+    color: #fff;
+    border-bottom: 3px solid #b9e8d0;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-brand {
+    color: #fff;
+    letter-spacing: .035em;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-drawer-tagline {
+    color: #dceee3;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .mobile-nav-group-label {
+    color: #527260;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a > svg {
+    color: #176b48;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:hover,
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a:focus-visible {
+    background: #e7f2eb;
+    color: #123d2d;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a.is-active {
+    background: #e1f1e7;
+    color: #123d2d;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #176b48;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .nav-links a small {
+    color: #5b7064;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
+    border-color: #c9d9ce;
+    background: #123d2d;
     color: #fff;
   }
   .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route) .hybrid-nav .menu-btn {
