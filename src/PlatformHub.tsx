@@ -430,6 +430,11 @@ export default function PlatformHub({
   useEffect(() => {
     if (!user?.id) {
       setBrowserPushPromptVisible(false);
+      if (oneSignalClientPromise) {
+        void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
+          console.warn('EDUKEN browser push identity could not be cleared.');
+        });
+      }
       return;
     }
     let dismissed = false;
