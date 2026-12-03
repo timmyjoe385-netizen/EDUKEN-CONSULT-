@@ -161,3 +161,17 @@ test("EDUKEN ALERTS specification reflects the approved OneSignal browser-push d
   assert.doesNotMatch(spec, /Browser push is postponed for this release/);
   assert.doesNotMatch(spec, /evaluate a managed provider such as OneSignal/);
 });
+
+
+test("linked Google identities are recognized even when Google is not the primary Supabase provider", () => {
+  const client = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
+  const clientGuard = client.slice(client.indexOf("isGoogleSignedIn:"), client.indexOf("signIn: async"));
+  assert.match(clientGuard, /app_metadata\?\.providers/);
+  assert.match(clientGuard, /providers\.includes\('google'\)/);
+  const serverGuardStart = api.indexOf("async function requireGoogleUser(");
+  const serverGuardEnd = api.indexOf("\nasync function requireAdmin(", serverGuardStart);
+  assert.ok(serverGuardStart >= 0 && serverGuardEnd > serverGuardStart);
+  const serverGuard = api.slice(serverGuardStart, serverGuardEnd);
+  assert.match(serverGuard, /app_metadata\?\.providers/);
+  assert.match(serverGuard, /linkedProviders\.includes\("google"\)/);
+});
