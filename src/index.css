@@ -5040,3 +5040,9 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   .site .hybrid-nav .brand { font-size: 13px; }
   .site .hybrid-nav .header-sign-in { padding-inline: 10px; }
 }
+
+@media (max-width: 1200px) {
+  .site .hybrid-nav .auth-nav-actions .header-sign-in { display: none; }
+  .site .hybrid-nav .brand { flex: 0 1 auto; }
+  .site .hybrid-nav .brand > span { white-space: nowrap; }
+}
