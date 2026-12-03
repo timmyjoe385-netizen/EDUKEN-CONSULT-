@@ -2771,7 +2771,7 @@ function App() {
   }
 
   if (isContentCategoryPage) {
-    return <ContentCategoryPage category={categoryPageSlug} opportunities={content.opportunities} admissions={content.admissions} updates={content.updates} loading={loading} />;
+    return <ContentCategoryPage category={categoryPageSlug} opportunities={content.opportunities} admissions={content.admissions} updates={content.updates} services={content.services} loading={loading} />;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
@@ -2813,7 +2813,13 @@ function App() {
           </div>
           <div className="mobile-nav-group-label">MAIN MENU</div>
           <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Your EDUKEN homepage and quick links.</small></span></a>
-          <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration support, result printing and other JAMB services.</small></span></a>
+          <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>All EDUKEN Services</strong><small>Browse the complete published service catalogue.</small></span></a>
+          <div className="mobile-nav-group-label">AVAILABLE SERVICES</div>
+          {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+            <a key={service.id || service.name} className="mobile-service-link" href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setMenu(false)}>
+              <BookOpen size={18} /><span><strong>{service.name}</strong><small>{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</small></span>
+            </a>
+          ))}
           <a href="/admissions" aria-label="Admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance, screening and school updates.</small></span></a>
           <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
           <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>Read education news and important announcements.</small></span></a>
@@ -2836,10 +2842,14 @@ function App() {
             </button>
             {servicesMenuOpen && (
               <div className="nav-dropdown-menu" id="eduken-services-menu">
-                <a href="/services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">JAMB Services</span><span className="nav-dropdown-description">Available JAMB-related support</span></a>
-                <a href="/admissions" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Admissions & Screening</span><span className="nav-dropdown-description">School guidance and admission updates</span></a>
-                <a href="/services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Academic & Document Services</span><span className="nav-dropdown-description">Printing, document and academic support</span></a>
-                <a href="/my-eduken" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Student Portal</span><span className="nav-dropdown-description">Wallet, requests and deliverables</span></a>
+                <a href="/services#available-services" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">All EDUKEN Services</span><span className="nav-dropdown-description">Browse every published service</span></a>
+                {content.services.filter(service => service.is_published !== false && service.status !== 'DRAFT').map(service => (
+                  <a key={service.id || service.name} href={`/services#service-${encodeURIComponent(String(service.id || service.name))}`} onClick={() => setServicesMenuOpen(false)}>
+                    <span className="nav-dropdown-title">{service.name}</span>
+                    <span className="nav-dropdown-description">{service.category || 'EDUKEN Support'}{service.is_available === false ? ' · Currently unavailable' : ''}</span>
+                  </a>
+                ))}
+                <a href="/my-eduken" onClick={() => setServicesMenuOpen(false)}><span className="nav-dropdown-title">Student Portal</span><span className="nav-dropdown-description">Track service requests and deliverables</span></a>
                 <a className="nav-dropdown-all" href="/services" onClick={() => setServicesMenuOpen(false)}>View all services <ArrowRight size={14} aria-hidden="true" /></a>
               </div>
             )}
