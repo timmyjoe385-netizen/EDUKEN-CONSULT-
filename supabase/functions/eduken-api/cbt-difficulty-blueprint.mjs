@@ -9,7 +9,7 @@ export function getDifficultyTargets(total) {
   const priority = [...DIFFICULTY_ORDER].sort((a, b) => {
     const remainderA = total * DIFFICULTY_WEIGHTS[a] % 100;
     const remainderB = total * DIFFICULTY_WEIGHTS[b] % 100;
-    return remainderB - remainderA || FALLBACK_PRIORITY.indexOf(a) - FALLBACK_PRIORITY.indexOf(b);
+    return remainderB - remainderA || DIFFICULTY_ORDER.indexOf(a) - DIFFICULTY_ORDER.indexOf(b);
   });
   for (let i = 0; i < remaining; i++) targets[priority[i]]++;
   return targets;
