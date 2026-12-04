@@ -14,6 +14,7 @@ import { parseQuestionImportRows, validateQuestionInput, validateStatusTransitio
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
+import { selectDifficultyBalancedQuestions } from "./cbt-difficulty-blueprint.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -3245,7 +3246,7 @@ Deno.serve(async (req) => {
           .select("id,exam_type,subject,topic,subtopic,question_text,options,correct_option,explanation,difficulty")
           .eq("status", "published").eq("subject", subject).limit(500);
         if (error) throw error;
-        rows = shuffleRows(data ?? []).slice(0, requestedQuestionCount);
+        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
       } else {
         const fullBlueprint = requestedQuestionCount === 180;
         const counts = new Map<string, number>();
@@ -3269,7 +3270,7 @@ Deno.serve(async (req) => {
             .eq("status", "published").eq("subject", name).limit(1000);
           if (error) throw error;
           const available = data ?? [];
-          return { name, required, available: available.length, selected: shuffleRows(available).slice(0, required) };
+          return { name, required, available: available.length, selected: selectDifficultyBalancedQuestions(available, required, shuffleRows).questions };
         }));
         const short = subjectResults.find(item => item.available < item.required);
         if (short) {
