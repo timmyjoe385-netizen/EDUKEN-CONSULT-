@@ -31,7 +31,8 @@ const getOneSignalClient = () => {
         try {
           const hostname = window.location.hostname.toLowerCase();
           const appId =
-            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev'
+            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev' ||
+            hostname === 'feat-eduken-alerts-unified-notifications-eduken-consult.timmyjoe385.workers.dev'
               ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
               : hostname === 'eduken-consult.timmyjoe385.workers.dev'
                 ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
