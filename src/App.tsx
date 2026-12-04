@@ -225,7 +225,17 @@ function App() {
   };
 
   const navigationJambServices = useMemo(() => {
-    const databaseServices = Array.isArray(content.services) ? content.services.filter(isJambCatalogueService) : [];
+    const databaseServices = Array.isArray(content.services)
+      ? content.services.filter(service => {
+          if (!isJambCatalogueService(service)) return false;
+          const name = String(service?.name || '').trim();
+          const isTestOnly = service?.is_test_only === true ||
+            String(service?.is_test_only).toLowerCase() === 'true' ||
+            service?.is_test_service === true ||
+            /\btest\s*only\b|synthetic service/i.test(name);
+          return !isTestOnly;
+        })
+      : [];
     const templateNames = JAMB_SERVICE_TEMPLATES.flatMap(template => [template.name, ...template.legacyNames].map(name => name.trim().toLowerCase()));
     const catalogueServices = JAMB_SERVICE_TEMPLATES.map(template => {
       const aliases = [template.name, ...template.legacyNames].map(name => name.trim().toLowerCase());
