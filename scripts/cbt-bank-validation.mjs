@@ -1,3 +1,5 @@
+import { getDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
+
 const REQUIRED = ["subject","topic","question_text","option_A","option_B","option_C","option_D","correct_option","explanation","difficulty","source_type","source_name","provenance_notes","licensing_notes"];
 const CANONICAL = new Set(["Christian Religious Studies","Commerce","Principles of Accounts"]);
 const LETTERS = ["A","B","C","D"];
@@ -62,7 +64,10 @@ export function validateNewSubjectBank(rows,{expectedPerSubject=200,existingRows
     const topicCount=topics.get(subject)?.size||0;
     if(topicCount<(subject==="Christian Religious Studies"?25:subject==="Commerce"?12:14))errors.push({code:"weak_topic_coverage",subject,topicCount});
     const d=difficulties.get(subject)||{};
-    if(!["easy","medium","hard","very_hard"].every(k=>(d[k]||0)>0))errors.push({code:"difficulty_not_balanced",subject});
+    const expectedDifficulty=getDifficultyTargets(expectedPerSubject);
+    for(const level of ["easy","medium","hard","very_hard"]){
+      if((d[level]||0)!==expectedDifficulty[level])errors.push({code:"wrong_difficulty_distribution",subject,level,actual:d[level]||0,expected:expectedDifficulty[level]});
+    }
     const total=counts.get(subject)||0;
     for(const letter of LETTERS)if((answers.get(subject)?.[letter]||0)>total*0.4)errors.push({code:"answer_key_imbalance",subject,letter});
   }
