@@ -34,3 +34,10 @@ test("Chemistry pilot has varied syllabus coverage and no duplicate stems", () =
   const answerCounts = Object.fromEntries(["A","B","C","D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.ok(Object.values(answerCounts).every(n => n <= 20), JSON.stringify(answerCounts));
 });
+
+test("Chemistry Arrhenius item uses the recalculated activation energy", () => {
+  const q = rows.find(item => item.question_text.startsWith("A rate constant doubles"));
+  assert.ok(q);
+  assert.equal(q.correct_option, "C");
+  assert.match(q.explanation, /53\.5 kJ mol/);
+});
