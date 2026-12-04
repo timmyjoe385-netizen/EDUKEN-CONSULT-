@@ -27,10 +27,11 @@ test("Biology pilot follows the approved 5/20/55/20 difficulty mix", () => {
   assert.deepEqual(actual, { easy: 3, medium: 10, hard: 27, very_hard: 10 });
 });
 
-test("Biology pilot avoids duplicate question stems and has balanced answer keys", () => {
+
+test("Biology pilot has varied syllabus coverage and balanced answer positions", () => {
   const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().trim());
   assert.equal(new Set(stems).size, rows.length);
-  const answerCounts = Object.fromEntries(["A", "B", "C", "D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
-  assert.ok(Object.values(answerCounts).every(n => n <= 20), JSON.stringify(answerCounts));
-  assert.ok(new Set(rows.map(q => q.topic)).size >= 10);
+  assert.ok(new Set(rows.map(q => q.topic)).size >= 12);
+  const answerCounts = Object.fromEntries(["A","B","C","D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
+  assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
 });
