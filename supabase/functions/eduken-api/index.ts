@@ -3134,9 +3134,9 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
-      const distribution = validateDifficultyDistributionBySubject(body.rows as Record<string, unknown>[]);
-      if (!distribution.valid) return json({ error: "Question import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors }, 400);
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
+      const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
+      if (!distribution.valid) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
       for (let i = 0; i < fingerprints.length; i += 100) {
