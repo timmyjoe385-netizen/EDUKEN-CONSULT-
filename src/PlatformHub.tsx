@@ -459,25 +459,19 @@ export default function PlatformHub({
       }
       return;
     }
-    let dismissed = false;
-    try { dismissed = window.localStorage.getItem('eduken-browser-push-prompt-dismissed') === '1'; } catch { /* storage may be unavailable */ }
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    setBrowserPushPromptVisible(permission === 'default' && window.isSecureContext && !dismissed);
-  }, [user?.id]);
-
-  const disableBrowserPush = async () => {
-    setBrowserPushBusy(true);
-    setBrowserPushMessage('Turning off browser notifications on this device…');
-    try {
-      const OneSignal = await getOneSignalClient();
-      await OneSignal.User.PushSubscription.optOut();
-      setBrowserPushMessage('Browser notifications are off on this device. Your in-app EDUKEN inbox remains active.');
-    } catch (error) {
-      setBrowserPushMessage(error instanceof Error ? error.message : 'Browser notifications could not be turned off.');
-    } finally {
-      setBrowserPushBusy(false);
+    setBrowserPushPromptVisible(permission === 'default' && window.isSecureContext);
+    if (permission === 'granted' && window.isSecureContext) {
+      // Students who previously allowed browser notifications are subscribed
+      // automatically when they sign in; no dashboard toggle is required.
+      void getOneSignalClient().then(async OneSignal => {
+        await OneSignal.login(String(user.id));
+        await OneSignal.User.PushSubscription.optIn();
+      }).catch(() => {
+        console.warn('EDUKEN browser push could not restore the approved subscription.');
+      });
     }
-  };
+  }, [user?.id]);
 
   const enableBrowserPush = async () => {
     // React's dashboard profile state can lag behind the persisted Supabase
@@ -662,18 +656,14 @@ export default function PlatformHub({
         ) : null}
       </div>
       {user && browserPushPromptVisible ? (
-        <div role="region" aria-label="Enable EDUKEN phone notifications" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 0 18px', padding: '14px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3' }}>
+        <div role="region" aria-label="Allow EDUKEN notifications" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 76px)', left: 12, right: 12, zIndex: 1300, width: 'auto', maxWidth: 760, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '13px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3', boxShadow: '0 12px 32px rgba(16, 48, 31, .18)' }}>
           <div style={{ flex: '1 1 220px' }}>
-            <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Get important EDUKEN alerts on your phone</strong>
-            <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Tap once and your browser will ask whether to allow notifications. Your in-app inbox already works automatically.</span>
+            <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Allow EDUKEN notifications</strong>
+            <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Get important admissions, scholarship and EDUKEN alerts even when the website is closed.</span>
           </div>
           <button className="primary" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
-            {browserPushBusy ? 'Opening permission…' : 'Turn on notifications'}
+            {browserPushBusy ? 'Please wait…' : 'Allow'}
           </button>
-          <button className="secondary" type="button" onClick={() => {
-            setBrowserPushPromptVisible(false);
-            try { window.localStorage.setItem('eduken-browser-push-prompt-dismissed', '1'); } catch { /* storage may be unavailable */ }
-          }}>Not now</button>
         </div>
       ) : null}
       <nav className="student-dashboard-categories" aria-label="Student dashboard categories">
@@ -1151,12 +1141,7 @@ export default function PlatformHub({
           <details className="eduken-alerts-settings">
             <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
             <div className="eduken-alerts-settings-content">
-              <div className="eduken-alerts-push-card">
-                <b>📲 Get EDUKEN alerts on your phone</b><p>Receive important updates even when EDUKEN is not open. Your in-app inbox works either way.</p>
-                <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>{browserPushBusy ? 'Enabling…' : '🔔 Enable phone notifications'}</button>
-                {browserPushMessage ? <p role="status" aria-live="polite">{browserPushMessage}</p> : null}
-                <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()}>Turn off browser notifications</button>
-              </div>
+              <p className="eduken-alerts-push-card">Browser notifications are requested from the single Allow prompt at the top of the page. Your EDUKEN inbox works automatically either way.</p>
               <h4>Topics you follow</h4>
               {TOPICS.map(topic => {
                 const enabled = topics.includes(topic);
