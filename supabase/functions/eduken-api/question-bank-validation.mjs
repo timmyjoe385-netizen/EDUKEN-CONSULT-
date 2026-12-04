@@ -1,5 +1,5 @@
 const ALLOWED_STATUSES = new Set(["draft", "reviewed", "approved", "published", "unpublished"]);
-const ALLOWED_DIFFICULTIES = new Set(["easy", "medium", "hard"]);
+const ALLOWED_DIFFICULTIES = new Set(["easy", "medium", "hard", "very_hard"]);
 const ALLOWED_SOURCE_TYPES = new Set(["original", "past_question", "licensed", "other"]);
 const OPTION_KEYS = ["A", "B", "C", "D"];
 
@@ -62,7 +62,7 @@ export function validateQuestionInput(raw, { allowStatus = false } = {}) {
     if (question.options[key].length > 3000) errors.push("Option " + key + " must not exceed 3,000 characters.");
   }
   if (!OPTION_KEYS.includes(question.correct_option)) errors.push("Correct answer must be A, B, C or D.");
-  if (!ALLOWED_DIFFICULTIES.has(question.difficulty)) errors.push("Difficulty must be easy, medium or hard.");
+  if (!ALLOWED_DIFFICULTIES.has(question.difficulty)) errors.push("Difficulty must be easy, medium, hard or very_hard.");
   if (!ALLOWED_SOURCE_TYPES.has(question.source_type)) errors.push("Source type is invalid.");
   if (question.source_year !== null && (!Number.isInteger(question.source_year) || question.source_year < 1960 || question.source_year > 2100)) errors.push("Source year must be a whole year from 1960 to 2100.");
   if (question.source_type === "past_question" && (!question.source_name || !question.source_year || !question.provenance_notes || !question.licensing_notes)) {
