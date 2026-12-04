@@ -25,6 +25,7 @@ The automatic in-website inbox is mandatory for every registered student. Option
 - Routine posts may appear in the inbox without a browser push.
 - Show one compact, top-of-screen browser-notification prompt to signed-in students whose browser permission is still undecided; its only action is `Allow`.
 - The `Allow` action must be a direct user gesture that opens the browser's native permission prompt. Browsers do not permit EDUKEN to force this prompt without a gesture.
+- Pre-initialize the OneSignal SDK before the student taps `Allow`; call `Notifications.requestPermission()` synchronously in that click handler before awaiting account login or other asynchronous work, so browser transient user activation is preserved.
 - Do not add separate enable/disable controls to the notification centre. Students manage a previously granted or denied permission through their browser's site settings.
 - Link the authenticated EDUKEN Supabase user UUID to OneSignal using the SDK login method; target pushes only by that external ID.
 - Drafts, unpublished content and failed publication attempts must never generate student alerts.
