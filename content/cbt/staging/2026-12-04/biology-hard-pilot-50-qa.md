@@ -4,7 +4,7 @@
 - Exam: JAMB Biology
 - Questions: 50
 - Difficulty split: {"easy":3,"medium":10,"hard":27,"very_hard":10}
-- Answer-key split: {"A":11,"B":16,"C":12,"D":11}
+- Answer-key split: {"A":13,"B":13,"C":12,"D":12}
 - Exact duplicate stems: 0
 - Four distinct options per item: passed
 - Answer-key format: passed
