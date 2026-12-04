@@ -1093,78 +1093,79 @@ export default function PlatformHub({
       )}
 
       {open === 'alerts' && (
-        <Drawer title="Notifications & Alerts" close={() => setOpen('')}>
-          <div style={{ border: '2px solid var(--accent, #1f6b48)', borderRadius: 14, padding: 14, margin: '0 0 16px', background: 'var(--surface-soft, #f3f8f4)' }}>
-            <b style={{ display: 'block', marginBottom: 6, fontSize: 15 }}>📲 Get EDUKEN alerts on your phone</b>
-            <p style={{ fontSize: 13, lineHeight: 1.5, margin: '0 0 12px' }}>Turn on browser notifications to receive important updates even when EDUKEN is not open. Tap once and your browser will ask whether to allow notifications. Your in-app alerts will continue working either way.</p>
-            <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>
-              {browserPushBusy ? 'Enabling…' : '🔔 Enable phone notifications'}
-            </button>
-            {browserPushMessage ? <p role="status" aria-live="polite" style={{ fontSize: 12, margin: '10px 0 0' }}>{browserPushMessage}</p> : null}
-            <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()} style={{ marginTop: 8 }}>
-              Turn off browser notifications on this device
-            </button>
+        <Drawer title="EDUKEN Alerts" variant="alerts" close={() => setOpen('')}>
+          <div className="eduken-alerts-hero">
+            <div className="eduken-alerts-hero-icon"><Bell size={22} /></div>
+            <div>
+              <span className="eduken-alerts-eyebrow">YOUR STUDENT UPDATE CENTRE</span>
+              <h2>Stay informed. Stay ahead.</h2>
+              <p>Important announcements, admission updates and your EDUKEN achievements — all in one place.</p>
+            </div>
+            <div className="eduken-alerts-count"><strong>{alerts.filter(item => !item.read).length}</strong><span>unread</span></div>
           </div>
-          <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Your in-app EDUKEN inbox works automatically for registered students. Choose the topics you want to follow below.
-          </p>
-          <h4>Topics</h4>
-          {TOPICS.map(topic => {
-            const enabled = topics.includes(topic);
-            return (
-              <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
-                <span className="topic-switch-label">{topic}</span>
-                <span className="topic-switch-state">
-                  <span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span>
-                  <b>{enabled ? 'ON' : 'OFF'}</b>
-                </span>
-              </button>
-            );
-          })}
-          <button className="secondary full" style={{ marginTop: 14 }} onClick={() => markRead()}>
-            <Check size={15} /> Mark all as read
-          </button>
-          <h4>Notification centre</h4>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          <div className="eduken-alerts-toolbar">
+            <div><h3>Your notifications</h3><p>Updates selected for your EDUKEN account</p></div>
+            <button type="button" className="eduken-alerts-mark" onClick={() => void markRead()} disabled={!alerts.some(item => !item.read)}><Check size={14} /> Mark all read</button>
+          </div>
+          <div className="eduken-alerts-filters" aria-label="Filter notifications">
             {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
-              <button key={filter} type="button" className={notificationFilter === filter ? 'primary' : 'secondary'} onClick={() => setNotificationFilter(filter)} style={{ padding: '7px 10px', borderRadius: 20, fontSize: 12 }}>
-                {filter === 'all' ? 'All' : filter[0].toUpperCase() + filter.slice(1)}
+              <button key={filter} type="button" className={notificationFilter === filter ? 'active' : ''} aria-pressed={notificationFilter === filter} onClick={() => setNotificationFilter(filter)}>
+                {filter === 'all' ? 'All updates' : filter === 'achievements' ? '🏆 Achievements' : filter[0].toUpperCase() + filter.slice(1)}
               </button>
             ))}
           </div>
-          <h4>Recent alerts</h4>
-          {alerts.filter(item => {
-            if (notificationFilter === 'all') return true;
-            const category = String(item.category || '').toLowerCase();
-            if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
-            if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
-            if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
-            if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
-            return category.includes(notificationFilter);
-          }).length ? alerts.filter(item => {
-            if (notificationFilter === 'all') return true;
-            const category = String(item.category || '').toLowerCase();
-            if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
-            if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
-            if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
-            if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
-            return category.includes(notificationFilter);
-          }).map(x => (
-            <button
-              className={'alert-row ' + (x.read ? 'read' : '')}
-              key={x.id}
-              onClick={() => {
-                void markRead(x.id).then(() => {
-                  const destination = typeof x.url === 'string' && x.url.startsWith('/') && !x.url.startsWith('//') ? x.url : '';
+          <div className="eduken-alerts-feed" aria-live="polite">
+            {alerts.filter(item => {
+              if (notificationFilter === 'all') return true;
+              const category = String(item.category || '').toLowerCase();
+              if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+              if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+              if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+              if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+              return category.includes(notificationFilter);
+            }).length ? alerts.filter(item => {
+              if (notificationFilter === 'all') return true;
+              const category = String(item.category || '').toLowerCase();
+              if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+              if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+              if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+              if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+              return category.includes(notificationFilter);
+            }).map(item => (
+              <button type="button" className={'eduken-alert-card ' + (item.read ? 'is-read' : 'is-unread')} key={item.id} onClick={() => {
+                void markRead(item.id).then(() => {
+                  const destination = typeof item.url === 'string' && item.url.startsWith('/') && !item.url.startsWith('//') ? item.url : '';
                   if (destination) window.location.assign(destination);
                 });
-              }}
-            >
-              <b>{x.title}</b>
-              <span>{x.body}</span>
-              {!x.read ? <small>New</small> : null}
-            </button>
-          )) : <div className="empty">No notifications in this category yet.</div>}
+              }}>
+                <span className="eduken-alert-card-icon">{/achievement|certificate|award|cbt/i.test(String(item.category || '') + ' ' + String(item.title || '')) ? '🏆' : /admission/i.test(String(item.category || '')) ? '🎓' : /scholarship|grant|fellowship/i.test(String(item.category || '')) ? '🎁' : /job|internship/i.test(String(item.category || '')) ? '💼' : '📢'}</span>
+                <span className="eduken-alert-card-copy">
+                  <span className="eduken-alert-card-meta">{String(item.category || 'EDUKEN UPDATE').replace(/[_-]+/g, ' ').toUpperCase()}</span>
+                  <strong>{item.title}</strong><span className="eduken-alert-card-body">{item.body}</span>
+                  {item.created_at ? <small>{formatNigeriaDate(item.created_at)}</small> : null}
+                </span>
+                {!item.read ? <span className="eduken-alert-new">NEW</span> : null}
+              </button>
+            )) : <div className="eduken-alerts-empty"><span>🔔</span><strong>You're all caught up</strong><p>No notifications in this category right now. New EDUKEN updates will appear here.</p></div>}
+          </div>
+          <details className="eduken-alerts-settings">
+            <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
+            <div className="eduken-alerts-settings-content">
+              <div className="eduken-alerts-push-card">
+                <b>📲 Get EDUKEN alerts on your phone</b><p>Receive important updates even when EDUKEN is not open. Your in-app inbox works either way.</p>
+                <button className="primary full" type="button" disabled={browserPushBusy} onClick={() => void enableBrowserPush()}>{browserPushBusy ? 'Enabling…' : '🔔 Enable phone notifications'}</button>
+                {browserPushMessage ? <p role="status" aria-live="polite">{browserPushMessage}</p> : null}
+                <button className="secondary full" type="button" disabled={browserPushBusy} onClick={() => void disableBrowserPush()}>Turn off browser notifications</button>
+              </div>
+              <h4>Topics you follow</h4>
+              {TOPICS.map(topic => {
+                const enabled = topics.includes(topic);
+                return <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
+                  <span className="topic-switch-label">{topic}</span><span className="topic-switch-state"><span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span><b>{enabled ? 'ON' : 'OFF'}</b></span>
+                </button>;
+              })}
+            </div>
+          </details>
         </Drawer>
       )}
     </section>
@@ -1175,14 +1176,16 @@ function Drawer({
   title,
   close,
   children,
+  variant,
 }: {
   title: string;
   close: () => void;
   children: React.ReactNode;
+  variant?: 'alerts';
 }) {
   return (
     <div className="drawer-backdrop" onClick={close}>
-      <aside className="drawer" onClick={e => e.stopPropagation()}>
+      <aside className={variant === 'alerts' ? 'drawer eduken-alerts-drawer' : 'drawer'} onClick={e => e.stopPropagation()}>
         <header>
           <div>
             <span className="kicker">EDUKEN CONSULT</span>
