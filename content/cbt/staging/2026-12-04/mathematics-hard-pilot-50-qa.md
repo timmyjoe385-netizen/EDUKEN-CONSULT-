@@ -1,0 +1,21 @@
+# EDUKEN Mathematics pilot — 50 original questions
+
+- Status: **Draft / review required — not published**
+- Exam: JAMB Mathematics
+- Questions: 50
+- Difficulty split: {"easy":3,"medium":10,"hard":27,"very_hard":10}
+- Answer-key split: {"A":13,"B":13,"C":12,"D":12}
+- Exact duplicate stems: 0
+- Four distinct options per item: passed
+- Answer-key format: passed
+- Explanations: present for all items
+- Provenance: original EDUKEN-authored content; no past-paper text copied
+
+## Coverage
+Number, fractions, algebra, ratio, percentages, sets, statistics, sequences, coordinate geometry, trigonometry, logarithms, probability, mensuration, indices, surds, permutations, binomial theorem, matrices, vectors, calculus, variation and number bases.
+
+## Editorial review required
+1. Independently recompute every numerical and algebraic answer before approval.
+2. Cross-check each item and learning objective against the official JAMB Mathematics syllabus.
+3. Check mathematical notation, symbols and formatting in the admin preview.
+4. Do not publish this batch automatically.

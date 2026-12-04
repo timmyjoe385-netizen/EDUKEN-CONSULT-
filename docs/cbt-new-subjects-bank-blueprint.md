@@ -29,7 +29,7 @@ Each row must contain:
 - a clear stem with exactly four distinct options (A–D);
 - one unambiguous correct option;
 - a concise explanation that justifies the key;
-- difficulty (easy, medium or hard);
+- difficulty (easy, medium, hard or very hard), following the approved 5% / 20% / 55% / 20% distribution;
 - original-content provenance and usage-rights notes.
 
 ## Automated release gates
@@ -41,7 +41,7 @@ The bank is not eligible for import unless all checks pass:
 3. Exactly four non-empty, distinct options per question.
 4. Correct key is A, B, C or D; answer distribution is not excessively concentrated.
 5. All rows are original content; no past-question or unlicensed source rows.
-6. Required topic coverage and all three difficulty levels are represented.
+6. Required topic coverage and the exact 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution are satisfied for each subject.
 7. Exact duplicate fingerprint check against the existing bank and within the new batch.
 8. High-threshold near-duplicate screen within each new subject.
 9. Separate answer-key consistency pass; ambiguous or uncertain items are excluded rather than guessed.
