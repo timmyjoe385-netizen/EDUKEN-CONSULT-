@@ -409,7 +409,16 @@ export default function PlatformHub({
     // valid Google session look signed out and trigger another sign-in loop.
     try {
       const me = await api.get('/api/me');
-      setUser(me.data.user || auth.getUser());
+      const verifiedApiUser = me.data.user || null;
+      const cachedAuthUser = auth.getUser();
+      // /api/me intentionally returns a compact user shape with userId,
+      // whereas the dashboard and OneSignal use Supabase's id property.
+      // Preserve the verified Supabase identity and normalize both shapes.
+      setUser(cachedAuthUser
+        ? { ...cachedAuthUser, id: cachedAuthUser.id || verifiedApiUser?.userId, email: cachedAuthUser.email || verifiedApiUser?.email }
+        : verifiedApiUser
+          ? { ...verifiedApiUser, id: verifiedApiUser.userId }
+          : null);
     } catch {
       setUser(null);
       setStudentUsername('');
