@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getDifficultyTargets, selectDifficultyBalancedQuestions } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
+import { getDifficultyTargets, selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
 
 const shuffle = items => [...items];
 
@@ -38,4 +38,38 @@ test("selection never duplicates questions and returns fewer only when the bank 
   const result = selectDifficultyBalancedQuestions(rows, 20, shuffle);
   assert.equal(result.questions.length, 18);
   assert.equal(new Set(result.questions.map(row => row.id)).size, 18);
+});
+
+
+test("bulk import difficulty distribution is enforced independently for each subject", () => {
+  const rows = [];
+  for (const subject of ["Biology", "Chemistry"]) {
+    for (const [level, count] of Object.entries({ easy: 3, medium: 10, hard: 27, very_hard: 10 })) {
+      for (let i = 0; i < count; i++) rows.push({ subject, difficulty: level });
+    }
+  }
+  assert.equal(validateDifficultyDistributionBySubject(rows).valid, true);
+});
+
+test("bulk import rejects a batch that is still dominated by easy and medium questions", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ easy: 15, medium: 20, hard: 10, very_hard: 5 })) {
+    for (let i = 0; i < count; i++) rows.push({ subject: "Biology", difficulty: level });
+  }
+  const result = validateDifficultyDistributionBySubject(rows);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.code === "wrong_difficulty_distribution" && error.level === "hard"));
+});
+
+test("bulk import does not allow one subject's surplus to hide another subject's imbalance", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ easy: 3, medium: 10, hard: 27, very_hard: 10 })) {
+    for (let i = 0; i < count; i++) rows.push({ subject: "Biology", difficulty: level });
+  }
+  for (const [level, count] of Object.entries({ easy: 15, medium: 20, hard: 10, very_hard: 5 })) {
+    for (let i = 0; i < count; i++) rows.push({ subject: "Chemistry", difficulty: level });
+  }
+  const result = validateDifficultyDistributionBySubject(rows);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some(error => error.subject === "Chemistry"));
 });
