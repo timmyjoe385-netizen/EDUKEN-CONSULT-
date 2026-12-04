@@ -110,6 +110,14 @@ test("OneSignal is prepared before Allow and native permission is requested befo
   assert.match(hub, /disabled=\{browserPushBusy \|\| !browserPushReady\}/);
 });
 
+test("verified /api/me identity is normalized to the id expected by OneSignal", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const verifiedApiUser = me\.data\.user \|\| null/);
+  assert.match(hub, /id: cachedAuthUser\.id \|\| verifiedApiUser\?\.userId/);
+  assert.match(hub, /id: verifiedApiUser\.userId/);
+  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
+});
+
 test("previously approved browser notifications reconnect automatically at sign-in", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /permission === 'granted'/);
