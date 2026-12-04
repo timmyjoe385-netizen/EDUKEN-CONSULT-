@@ -29,7 +29,17 @@ const getOneSignalClient = () => {
       w.OneSignalDeferred = w.OneSignalDeferred || [];
       w.OneSignalDeferred.push(async (OneSignal: OneSignalClient) => {
         try {
-          await OneSignal.init({ appId: '1103f6e1-a4c2-4c83-847f-81b58e84b745' });
+          const hostname = window.location.hostname.toLowerCase();
+          const appId =
+            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev'
+              ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
+              : hostname === 'eduken-consult.timmyjoe385.workers.dev'
+                ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
+                : '';
+          if (!appId) {
+            throw new Error('Browser notifications are not configured for this EDUKEN domain.');
+          }
+          await OneSignal.init({ appId });
           resolve(OneSignal);
         } catch (error) {
           reject(error);
