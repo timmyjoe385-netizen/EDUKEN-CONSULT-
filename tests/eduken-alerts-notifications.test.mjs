@@ -152,7 +152,7 @@ test("students do not see separate browser-push enable or disable controls in no
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(hub, /disableBrowserPush|PushSubscription\.optOut\(\)|Turn off browser notifications/);
   assert.doesNotMatch(hub, /Enable phone notifications/);
-  assert.match(hub, /Your in-app inbox already works automatically/);
+  assert.match(hub, /Your EDUKEN inbox works automatically either way/);
 });
 
 
