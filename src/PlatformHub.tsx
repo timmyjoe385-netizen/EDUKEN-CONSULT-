@@ -666,6 +666,7 @@ export default function PlatformHub({
           </button>
         </div>
       ) : null}
+      {user && browserPushMessage ? <p role="status" aria-live="polite" style={{ margin: '8px 12px 14px', color: '#52675a', fontSize: 13 }}>{browserPushMessage}</p> : null}
       <nav className="student-dashboard-categories" aria-label="Student dashboard categories">
         <a className="student-category-card" href="/cbt">
           <span className="student-category-icon">🎯</span><span><strong>My Learning</strong><small>CBT practice, scores and progress</small></span><span aria-hidden="true">›</span>
