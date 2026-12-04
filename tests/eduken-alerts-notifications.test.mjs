@@ -150,10 +150,10 @@ test("students can opt out of OneSignal browser push without disabling the in-ap
 test("browser push origins are explicitly allowlisted per environment", () => {
   assert.match(api, /function previewOriginFromRequest\(req: Request\)/);
   assert.match(api, /"eduken-consult-preview\.timmyjoe385\.workers\.dev"/);
-  assert.match(api, /"feat-eduken-alerts-unified-notifications-eduken-consult\.timmyjoe385\.workers\.dev"/);
   assert.match(api, /"eduken-consult\.timmyjoe385\.workers\.dev"/);
   assert.match(api, /allowedHosts\.includes\(origin\.hostname\.toLowerCase\(\)\)/);
   assert.match(api, /const destination = siteOrigin \+ urlPath/);
+  assert.doesNotMatch(api, /feat-eduken-alerts-unified-notifications-eduken-consult/);
 });
 
 
