@@ -200,7 +200,14 @@ export const auth = {
   isSignedIn: () => Boolean(readSession()?.access_token),
   isGoogleSignedIn: () => {
     const user = readSession()?.user;
-    return Boolean(user && (user.app_metadata?.provider === 'google' || (Array.isArray(user.identities) && user.identities.some((identity: any) => identity?.provider === 'google'))));
+    const providers = user?.app_metadata?.providers;
+    // Supabase may keep the original provider as app_metadata.provider after
+    // identity linking. The complete linked-provider list is app_metadata.providers.
+    return Boolean(user && (
+      user.app_metadata?.provider === 'google' ||
+      (Array.isArray(providers) && providers.includes('google')) ||
+      (Array.isArray(user.identities) && user.identities.some((identity: any) => identity?.provider === 'google'))
+    ));
   },
   signIn: async (_options?: any) => {
     const redirectTo = window.location.origin + window.location.pathname;

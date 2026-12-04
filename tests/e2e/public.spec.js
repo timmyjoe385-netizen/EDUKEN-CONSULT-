@@ -241,7 +241,7 @@ test('customer workspace exposes the optional EDUKEN wallet without replacing pu
   await expect(workspace.getByRole('heading', { name: 'Saved Opportunities' })).toBeVisible();
   await expect(workspace.getByRole('heading', { name: 'Application Tracker' })).toBeVisible();
   await expect(workspace.getByRole('heading', { name: 'Smart Alerts' })).toBeVisible();
-  await expect(workspace.getByText(/Background push notifications are not available yet/i)).toBeVisible();
+  await expect(workspace.getByText(/Your automatic student notification inbox/i)).toBeVisible();
   await expect(workspace.getByRole('button', { name: /Sign in to get a wallet/i })).toBeVisible();
   await page.goto('/admissions', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
@@ -1221,8 +1221,7 @@ test('public opportunity content omits internal notification preferences', () =>
     handler.indexOf('async function scoped('),
   );
   expect(handler).toContain('const publicOpportunity =');
-  expect(handler).toContain('key !== "notifyOnPublish"');
-  expect(handler).toContain('key !== "notify_on_publish"');
+  expect(handler).toContain('["notifyOnPublish", "notify_on_publish", "notifyBrowserPush", "notify_browser_push"].includes(key)');
   expect(publicContent).toContain('map(publicOpportunity)');
   expect(publicContent).not.toContain('map(toOpportunity)');
 });

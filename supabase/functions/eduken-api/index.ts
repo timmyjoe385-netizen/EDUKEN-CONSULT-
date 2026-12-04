@@ -14,6 +14,7 @@ import { parseQuestionImportRows, validateQuestionInput, validateStatusTransitio
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
+import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -148,7 +149,12 @@ async function requireUser(req: Request) {
 
 async function requireGoogleUser(req: Request) {
   const user = await requireUser(req);
+  const linkedProviders = user.app_metadata?.providers;
+  // Supabase identity linking can retain the first provider in app_metadata.provider.
+  // Check the full linked-provider list as well as the identity objects so an
+  // already Google-linked student is not incorrectly sent back through sign-in.
   const hasGoogleIdentity = user.app_metadata?.provider === "google" ||
+    (Array.isArray(linkedProviders) && linkedProviders.includes("google")) ||
     (Array.isArray(user.identities) && user.identities.some((identity: any) => identity?.provider === "google"));
   if (!hasGoogleIdentity) {
     throw new Response(JSON.stringify({ error: "Sign in with Google to use your EDUKEN student account." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
@@ -180,13 +186,14 @@ const toOpportunity = (x: any) => ({
   featured: Boolean(x.featured),
   urgent: Boolean(x.urgent),
   notifyOnPublish: Boolean(x.notify_on_publish),
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const publicOpportunity = (x: any) => {
   const item = toOpportunity(x);
   return Object.fromEntries(
     Object.entries(item).filter(
-      ([key]) => key !== "notifyOnPublish" && key !== "notify_on_publish",
+      ([key]) => !["notifyOnPublish", "notify_on_publish", "notifyBrowserPush", "notify_browser_push"].includes(key),
     ),
   );
 };
@@ -200,6 +207,8 @@ const toAdmission = (x: any) => ({
   link: x.application_url ?? "",
   sourceUrl: x.official_source ?? "",
   details: x.description ?? "",
+  notifyOnPublish: Boolean(x.notify_on_publish),
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const toUpdate = (x: any) => ({
@@ -207,6 +216,7 @@ const toUpdate = (x: any) => ({
   body: x.content ?? "",
   date: x.created_at ?? "",
   sourceUrl: x.source_url ?? "",
+  notifyBrowserPush: Boolean(x.notify_browser_push),
 });
 
 const toService = (x: any) => ({ ...x });
@@ -243,16 +253,12 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
   delete x.created_at;
   delete x.updated_at;
 
-  // All content tables store publication as a database boolean. The admin UI
-  // uses a readable Draft/Published status string instead.
   const toPublishedBoolean = (value: unknown) => {
     if (typeof value === "boolean") return value;
     const normalized = String(value ?? "").trim().toUpperCase();
     return normalized === "PUBLISHED" || normalized === "TRUE" || normalized === "1";
   };
   if (table !== "opportunities" && x.status !== undefined) {
-    // The UI status is authoritative when editing an existing row; the raw
-    // is_published value may otherwise still reflect the previous state.
     x.is_published = toPublishedBoolean(x.status);
   }
 
@@ -260,9 +266,10 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.link !== undefined && x.application_url === undefined) x.application_url = x.link;
     if (x.sourceUrl !== undefined && x.official_source === undefined) x.official_source = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.howToApply !== undefined && x.how_to_apply === undefined) x.how_to_apply = x.howToApply;
     if (x.status !== undefined && x.is_published === undefined) x.is_published = toPublishedBoolean(x.status);
-    delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.status; delete x.howToApply;
+    delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.status; delete x.howToApply;
     if (!x.slug && x.title) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
   }
@@ -273,24 +280,23 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
     if (x.link !== undefined && x.application_url === undefined) x.application_url = x.link;
     if (x.sourceUrl !== undefined && x.official_source === undefined) x.official_source = x.sourceUrl;
     if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.title === undefined && x.school !== undefined) x.title = x.school;
     if (x.slug) x.slug = slugify(x.slug);
     else if (!x.slug && x.title) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
-    delete x.course; delete x.type; delete x.details; delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.status;
+    delete x.course; delete x.type; delete x.details; delete x.link; delete x.sourceUrl; delete x.notifyOnPublish; delete x.notifyBrowserPush; delete x.status;
   }
   if (table === "updates") {
     if (x.body !== undefined && x.content === undefined) x.content = x.body;
     if (x.sourceUrl !== undefined && x.source_url === undefined) x.source_url = x.sourceUrl;
-    if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined) x.notify_on_publish = x.notifyOnPublish;
+    if (x.notifyBrowserPush !== undefined && x.notify_browser_push === undefined) x.notify_browser_push = x.notifyBrowserPush;
     if (x.title && !x.slug) x.slug = slugify(x.title) + "-" + Date.now().toString(36);
     if (x.slug) x.slug = slugify(x.slug);
-    delete x.body; delete x.sourceUrl; delete x.notifyOnPublish; delete x.date;
+    delete x.body; delete x.sourceUrl; delete x.notifyBrowserPush; delete x.date;
   }
-  // status is a UI-only field for every non-opportunity content table.
   delete x.status;
   return x;
 }
-
 
 /**
  * Convert editorial deadline text into the date-only format required by Postgres.
@@ -298,49 +304,180 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
  * and notes such as "(tomorrow)"). Empty optional deadlines are stored as NULL.
  */
 
-async function notifyOpportunitySubscribers(opportunity: Record<string, any>) {
-  if (!opportunity.notify_on_publish || !opportunity.is_published) return;
-  const systemSettings = await readSystemSettings();
-  if (!systemSettings.subscriberNotificationsEnabled) return;
-  const category = String(opportunity.category || "").trim().toLowerCase();
-  const { data: subscriptions, error } = await db.from("topic_subscriptions").select("user_id,topic");
-  if (error) throw error;
-  const recipients = new Set<string>();
-  for (const subscription of subscriptions ?? []) {
-    const topic = String(subscription.topic || "").trim().toLowerCase();
-    if (topic === "opportunities" || topic === "all opportunities" || (category && topic === category)) recipients.add(subscription.user_id);
+const oneSignalAppId = () => {
+  // Each Supabase project is paired with exactly one EDUKEN OneSignal app.
+  // Preview and production must never share subscribers or delivery credentials.
+  const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
+  const expectedAppId = isPreviewProject
+    ? "f4d75482-cc32-4f88-8f7d-f917ce59715e"
+    : "1103f6e1-a4c2-4c83-847f-81b58e84b745";
+  const configuredAppId = Deno.env.get("ONESIGNAL_APP_ID") || "";
+  if (configuredAppId && configuredAppId !== expectedAppId) {
+    throw new Error("The configured OneSignal app does not match this EDUKEN environment.");
   }
-  if (!recipients.size) return;
-  const title = String(opportunity.title || "New EDUKEN opportunity").slice(0, 180);
-  const body = [category ? "Category: " + category : "", opportunity.deadline ? "Deadline: " + opportunity.deadline : "", opportunity.slug ? "Open EDUKEN CONSULT to view details." : ""].filter(Boolean).join(" · ").slice(0, 500);
-  const rows = [...recipients].map(user_id => ({ user_id, title, body, read: false }));
-  const { error: insertError } = await db.from("notifications").insert(rows);
-  if (insertError) throw insertError;
+  return expectedAppId;
+};
+const oneSignalRestApiKey = () => Deno.env.get("ONESIGNAL_REST_API_KEY") || "";
+
+function previewOriginFromRequest(req: Request) {
+  const rawOrigin = req.headers.get("origin") || "";
+  let origin: URL;
+  try { origin = new URL(rawOrigin); } catch {
+    throw new Error("Browser push requires a valid EDUKEN website origin.");
+  }
+  const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
+  const allowedHosts = isPreviewProject
+    ? ["eduken-consult-preview.timmyjoe385.workers.dev"]
+    : ["eduken-consult.timmyjoe385.workers.dev"];
+  if (origin.protocol !== "https:" || !allowedHosts.includes(origin.hostname.toLowerCase()) || origin.port || origin.username || origin.password) {
+    throw new Error("Browser push is restricted to an explicitly approved EDUKEN website for this environment.");
+  }
+  return origin.origin;
 }
 
-async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>) {
-  if (!item.notify_on_publish || !item.is_published) return;
-  const category = String(item.category || "").trim().toLowerCase();
-  const topicAliases = table === "admissions"
-    ? new Set(["admissions", "all admissions", "admission updates"])
-    : new Set(["updates", "all updates", "educational updates", "educational-updates"]);
-  const { data: subscriptions, error } = await db.from("topic_subscriptions").select("user_id,topic");
-  if (error) throw error;
-  const recipients = new Set<string>();
-  for (const subscription of subscriptions ?? []) {
-    const topic = String(subscription.topic || "").trim().toLowerCase();
-    if (topicAliases.has(topic) || (category && topic === category)) recipients.add(subscription.user_id);
+async function sendBrowserPushToUsers(
+  userIds: string[],
+  title: string,
+  body: string,
+  urlPath: string,
+  siteOrigin: string,
+) {
+  const restApiKey = oneSignalRestApiKey();
+  if (!restApiKey) {
+    throw new Error("Browser push is selected, but the OneSignal REST API key is not configured on the EDUKEN API.");
   }
-  if (!recipients.size) return;
-  const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update")).slice(0, 180);
+  if (!userIds.length) return;
+  const appId = oneSignalAppId();
+  const destination = siteOrigin + urlPath;
+  // OneSignal accepts up to 2,000 external IDs per targeted notification.
+  for (let offset = 0; offset < userIds.length; offset += 2000) {
+    const userBatch = userIds.slice(offset, offset + 2000);
+    const payload = {
+      app_id: appId,
+      include_aliases: { external_id: userBatch },
+      target_channel: "push",
+      headings: { en: title.slice(0, 120) },
+      contents: { en: body.slice(0, 180) },
+      url: destination,
+      ttl: 3600,
+    };
+    let delivered = false;
+    let lastError = "OneSignal did not confirm the push notification.";
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const response = await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: {
+            "Authorization": "Key " + restApiKey,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const responseText = await response.text();
+        let result: any = {};
+        try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+        if (response.ok && result.id) {
+          delivered = true;
+          break;
+        }
+        lastError = String(result.errors?.[0] || result.message || ("OneSignal request failed with HTTP " + response.status));
+        if (response.status !== 429 && response.status < 500) break;
+        const retryAfter = Number(response.headers.get("retry-after") || 0) * 1000;
+        await new Promise(resolve => setTimeout(resolve, Math.min(5000, Math.max(retryAfter, 300 * (2 ** attempt)))));
+      } catch (error: any) {
+        lastError = String(error?.message || "OneSignal network request failed.");
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 300 * (2 ** attempt)));
+      }
+    }
+    if (!delivered) throw new Error("OneSignal browser push failed: " + lastError);
+  }
+}
+
+async function notifyAllRegisteredStudents(
+  sourceType: "opportunities" | "admissions" | "updates",
+  item: Record<string, any>,
+  title: string,
+  body: string,
+  category: string,
+  req: Request,
+) {
+  if (!item.id) throw new Error("Published content needs an ID before notifications can be created.");
+  const sourceKey = sourceType + ":" + String(item.id);
+  const slug = String(item.slug || "").trim();
+  const urlPath = sourceType === "opportunities"
+    ? (slug ? "/opportunities/" + encodeURIComponent(slug) : "/opportunities")
+    : sourceType === "admissions"
+      ? (slug ? "/admissions/" + encodeURIComponent(slug) : "/admissions")
+      : (slug ? "/newsroom/" + encodeURIComponent(slug) : "/newsroom");
+
+  // In-app alerts are automatic for every registered account. Topic subscriptions
+  // remain exclusively for the separate account-free email alert service.
+  const newlyNotifiedUserIds = new Set<string>();
+  for (let page = 1; ; page += 1) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const users = data?.users ?? [];
+    if (!users.length) break;
+    for (let offset = 0; offset < users.length; offset += 500) {
+      const rows = users.slice(offset, offset + 500).map((user: any) => ({
+        user_id: user.id,
+        title: title.slice(0, 180),
+        body: body.slice(0, 500),
+        read: false,
+        category: category || "updates",
+        url: urlPath,
+        source_key: sourceKey,
+      }));
+      const { data: insertedRows, error: insertError } = await db.from("notifications").upsert(rows, {
+        onConflict: "user_id,source_key",
+        ignoreDuplicates: true,
+      }).select("user_id");
+      if (insertError) throw insertError;
+      for (const inserted of insertedRows || []) newlyNotifiedUserIds.add(inserted.user_id);
+    }
+    if (users.length < 1000) break;
+  }
+  // Only send push to recipients who received this content alert for the first time.
+  // Replaying the publish side effect cannot send duplicate browser notifications.
+  if (item.notify_browser_push === true && newlyNotifiedUserIds.size) {
+    await sendBrowserPushToUsers([...newlyNotifiedUserIds], title, body, urlPath, previewOriginFromRequest(req));
+  }
+}
+
+function normalizeStudentNotificationCategory(
+  sourceType: "opportunities" | "admissions" | "updates",
+  rawCategory: unknown,
+) {
+  const value = String(rawCategory || "").trim().toLowerCase();
+  if (/jamb|utme|admission|caps|matriculation/.test(value) || sourceType === "admissions") return "admissions";
+  if (/scholarship|grant|bursary|fellowship/.test(value)) return "scholarships";
+  if (/job|internship|career|vacancy|employment/.test(value)) return "jobs";
+  return "updates";
+}
+
+async function notifyOpportunitySubscribers(opportunity: Record<string, any>, req: Request) {
+  if (!opportunity.is_published) return;
+  const category = normalizeStudentNotificationCategory("opportunities", opportunity.category);
+  const title = String(opportunity.title || "New EDUKEN opportunity");
+  const body = [
+    category ? "Category: " + category : "",
+    opportunity.deadline ? "Deadline: " + opportunity.deadline : "",
+    "Open EDUKEN CONSULT to view details.",
+  ].filter(Boolean).join(" · ");
+  await notifyAllRegisteredStudents("opportunities", opportunity, title, body, category, req);
+}
+
+async function notifyEditorialSubscribers(table: "admissions" | "updates", item: Record<string, any>, req: Request) {
+  if (!item.is_published) return;
+  const category = normalizeStudentNotificationCategory(table, item.category);
+  const title = String(item.title || item.school || (table === "admissions" ? "New admission update" : "New EDUKEN update"));
   const body = [
     category ? "Category: " + category : "",
     item.deadline ? "Deadline: " + item.deadline : "",
-    item.slug ? "Open EDUKEN CONSULT to view details." : "",
-  ].filter(Boolean).join(" · ").slice(0, 500);
-  const rows = [...recipients].map(user_id => ({ user_id, title, body, read: false }));
-  const { error: insertError } = await db.from("notifications").insert(rows);
-  if (insertError) throw insertError;
+    "Open EDUKEN CONSULT to view details.",
+  ].filter(Boolean).join(" · ");
+  await notifyAllRegisteredStudents(table, item, title, body, category, req);
 }
 
 async function adminList(table: string) {
@@ -1097,15 +1234,46 @@ Deno.serve(async (req) => {
 
     if (path === "/api/user/notifications" && req.method === "GET") {
       const user = await requireGoogleUser(req);
-      return json({ items: await scoped("notifications", user.id) });
+      const existing = await scoped("notifications", user.id);
+      // PR #256 keeps award notices in its dedicated private table. Present
+      // those records in this same centre without exposing certificate names.
+      const { data: awardRows, error: awardError } = await db.from("cbt_student_notifications")
+        .select("id,notification_type,title,message,target_path,is_read,created_at")
+        .eq("user_id", user.id);
+      if (awardError && !["42P01", "PGRST205"].includes(awardError.code || "")) throw awardError;
+      const awards = (awardRows || []).map((item: any) => ({
+        id: "cbt:" + item.id,
+        title: item.title,
+        body: item.message,
+        category: "achievements",
+        url: item.target_path || "/student-arena",
+        read: Boolean(item.is_read),
+        created_at: item.created_at,
+      }));
+      return json({
+        items: [...existing, ...awards].sort((a: any, b: any) =>
+          new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        ),
+      });
     }
 
     if (path === "/api/user/notifications/read" && req.method === "POST") {
       const user = await requireGoogleUser(req); const b = await req.json();
+      if (!b.all && typeof b.id === "string" && b.id.startsWith("cbt:")) {
+        const { error } = await db.from("cbt_student_notifications")
+          .update({ is_read: true }).eq("id", b.id.slice(4)).eq("user_id", user.id);
+        if (error && !["42P01", "PGRST205"].includes(error.code || "")) throw error;
+        return json({ ok: true });
+      }
       let q = db.from("notifications").update({ read: true }).eq("user_id", user.id);
       if (!b.all && b.id) q = q.eq("id", b.id);
       const { error } = await q;
       if (error) throw error;
+      if (b.all) {
+        const { error: awardReadError } = await db.from("cbt_student_notifications")
+          .update({ is_read: true }).eq("user_id", user.id);
+        if (awardReadError && !["42P01", "PGRST205"].includes(awardReadError.code || "")) throw awardReadError;
+      }
       return json({ ok: true });
     }
 
@@ -3412,9 +3580,149 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/student-profile" && req.method === "GET") {
       const user = await requireUser(req);
       const { data, error } = await db.from("cbt_student_profiles")
-        .select("username,created_at").eq("user_id", user.id).maybeSingle();
+        .select("username,created_at,certificate_name,certificate_name_confirmed_at")
+        .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       return json({ profile: data || null });
+    }
+
+    const certificateVerifyPath = path.match(/^\/api\/cbt\/certificate\/verify\/([A-Za-z0-9-]+)$/);
+    if (certificateVerifyPath && req.method === "GET") {
+      const certificateId = certificateVerifyPath[1];
+      const { data, error } = await db.from("cbt_weekly_awards")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
+        .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
+      return json({ valid: true, certificate: data });
+    }
+
+    if (path === "/api/cbt/notifications" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("cbt_student_notifications")
+        .select("id,notification_type,title,message,target_path,is_read,created_at")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      return json({ notifications: data ?? [] });
+    }
+
+    if (path === "/api/cbt/notifications/read" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid || typeof parsed.value.id !== "string") return json({ error: "A notification ID is required." }, 400);
+      const { data, error } = await db.from("cbt_student_notifications")
+        .update({ is_read: true }).eq("id", parsed.value.id).eq("user_id", user.id)
+        .select("id,is_read").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Notification not found." }, 404);
+      return json({ notification: data });
+    }
+
+    if (path === "/api/cbt/weekly-champions" && req.method === "GET") {
+      const { data, error } = await db.from("cbt_public_recognition_announcements")
+        .select("username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at")
+        .eq("is_published", true).order("week_start", { ascending: false })
+        .order("award_rank", { ascending: true }).limit(30);
+      if (error) throw error;
+      return json({ champions: data ?? [] });
+    }
+
+    if (path === "/api/cbt/certificates" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("cbt_weekly_awards")
+        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
+        .eq("user_id", user.id).in("status", ["approved", "issued"])
+        .order("week_start", { ascending: false });
+      if (error) throw error;
+      return json({ certificates: data ?? [] });
+    }
+
+    if (path === "/api/cbt/certificate-name" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const checked = validateCertificateName(parsed.value.fullName);
+      if (!checked.valid) return json({ error: checked.error }, 400);
+      const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
+        .select("user_id,certificate_name,certificate_name_confirmed_at")
+        .eq("user_id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return json({ error: "Create your EDUKEN student username before confirming your certificate name." }, 409);
+      if (profile.certificate_name_confirmed_at) {
+        return json({ error: "Your certificate name has already been confirmed. Contact EDUKEN support if it needs correction." }, 409);
+      }
+      const { data, error } = await db.from("cbt_student_profiles")
+        .update({ certificate_name: checked.name, certificate_name_confirmed_at: new Date().toISOString() })
+        .eq("user_id", user.id).is("certificate_name_confirmed_at", null)
+        .select("certificate_name,certificate_name_confirmed_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Your certificate name was already confirmed. Refresh your account." }, 409);
+      return json({ profile: data });
+    }
+
+    if (path === "/api/admin/cbt/weekly-recognition/candidates" && req.method === "GET") {
+      await requireAdmin(req);
+      const weekStart = new URL(req.url).searchParams.get("weekStart");
+      const { data, error } = await db.rpc("cbt_weekly_top_three_candidates", {
+        p_week_start: weekStart || null,
+      });
+      if (error) throw error;
+      const userIds = (data ?? []).map((row: any) => row.user_id);
+      const { data: profiles, error: profilesError } = userIds.length
+        ? await db.from("cbt_student_profiles").select("user_id,certificate_name,certificate_name_confirmed_at").in("user_id", userIds)
+        : { data: [], error: null };
+      if (profilesError) throw profilesError;
+      const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
+      return json({ candidates: (data ?? []).map((row: any) => {
+        const profile = profileMap.get(row.user_id);
+        return { ...row, certificate_name: profile?.certificate_name ?? null,
+          certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at) };
+      }) });
+    }
+
+    if (path === "/api/admin/cbt/weekly-recognition/approve" && req.method === "POST") {
+      const admin = await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const userId = typeof parsed.value.userId === "string" ? parsed.value.userId : "";
+      const requestedRank = Number(parsed.value.rank);
+      const weekStart = typeof parsed.value.weekStart === "string" ? parsed.value.weekStart : "";
+      if (!userId || ![1, 2, 3].includes(requestedRank) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)) {
+        return json({ error: "A valid candidate, weekly period and rank are required." }, 400);
+      }
+      const { data: candidates, error: candidateError } = await db.rpc("cbt_weekly_top_three_candidates", { p_week_start: weekStart });
+      if (candidateError) throw candidateError;
+      const candidate = (candidates ?? []).find((row: any) => row.user_id === userId && Number(row.award_rank) === requestedRank);
+      if (!candidate) return json({ error: "This student is not eligible for the selected weekly position." }, 409);
+      const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
+        .select("certificate_name,certificate_name_confirmed_at")
+        .eq("user_id", userId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile?.certificate_name || !profile.certificate_name_confirmed_at) {
+        return json({ error: "The student must confirm their full certificate name before approval." }, 409);
+      }
+      const certificateId = weeklyCertificateId(new Date(weekStart + "T00:00:00Z").getUTCFullYear(), weekStart, requestedRank);
+      // One database transaction creates/reuses the award and both notification records.
+      // Retrying an approval cannot leave a certificate without its congratulations or public entry.
+      const { data: award, error: awardError } = await db.rpc("approve_cbt_weekly_award", {
+        p_user_id: userId,
+        p_username_snapshot: candidate.username,
+        p_certificate_name_snapshot: profile.certificate_name,
+        p_week_start: candidate.week_start,
+        p_week_end: candidate.week_end,
+        p_award_rank: requestedRank,
+        p_score: candidate.score,
+        p_total: candidate.total,
+        p_duration_seconds: candidate.duration_seconds,
+        p_submitted_at: candidate.submitted_at,
+        p_certificate_id: certificateId,
+        p_approved_by: admin.id,
+      });
+      if (awardError) {
+        if (awardError.code === "23505") return json({ error: "This weekly position has already been approved for another student." }, 409);
+        throw awardError;
+      }
+      return json({ award }, 201);
     }
 
     if (path === "/api/cbt/student-profile" && req.method === "POST") {
@@ -3534,7 +3842,7 @@ Deno.serve(async (req) => {
         if (table === "opportunities") {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [
             {
-              run: () => notifyOpportunitySubscribers(data),
+              run: () => notifyOpportunitySubscribers(data, req),
               errorLabel: "Opportunity was saved, but subscriber notifications failed.",
               warning: "Subscriber notifications could not be completed.",
             },
@@ -3549,7 +3857,7 @@ Deno.serve(async (req) => {
           warnings = await runContentSaveSideEffects(tasks);
         } else if (table === "admissions" || table === "updates") {
           warnings = await runContentSaveSideEffects([{
-            run: () => notifyEditorialSubscribers(table, data),
+            run: () => notifyEditorialSubscribers(table, data, req),
             errorLabel: "Editorial content was saved, but subscriber notifications failed.",
             warning: "Subscriber notifications could not be completed.",
           }]);
@@ -3604,7 +3912,7 @@ Deno.serve(async (req) => {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [];
           if (!previousOpportunity.is_published && data.is_published) {
             tasks.push({
-              run: () => notifyOpportunitySubscribers(data),
+              run: () => notifyOpportunitySubscribers(data, req),
               errorLabel: "Opportunity was saved, but subscriber notifications failed.",
               warning: "Subscriber notifications could not be completed.",
             });
@@ -3628,7 +3936,7 @@ Deno.serve(async (req) => {
           data.is_published
         ) {
           warnings = await runContentSaveSideEffects([{
-            run: () => notifyEditorialSubscribers(table, data),
+            run: () => notifyEditorialSubscribers(table, data, req),
             errorLabel: "Editorial content was saved, but subscriber notifications failed.",
             warning: "Subscriber notifications could not be completed.",
           }]);

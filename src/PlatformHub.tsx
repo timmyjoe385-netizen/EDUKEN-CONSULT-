@@ -14,6 +14,43 @@ import {
   X,
 } from 'lucide-react';
 
+type OneSignalClient = {
+  init: (options: Record<string, unknown>) => Promise<void>;
+  login: (externalId: string) => Promise<void>;
+  logout: () => Promise<void>;
+  Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
+  User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
+};
+let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
+let oneSignalClientInstance: OneSignalClient | null = null;
+const getOneSignalClient = () => {
+  if (!oneSignalClientPromise) {
+    oneSignalClientPromise = new Promise<OneSignalClient>((resolve, reject) => {
+      const w = window as any;
+      w.OneSignalDeferred = w.OneSignalDeferred || [];
+      w.OneSignalDeferred.push(async (OneSignal: OneSignalClient) => {
+        try {
+          const hostname = window.location.hostname.toLowerCase();
+          const appId =
+            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev'
+              ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
+              : hostname === 'eduken-consult.timmyjoe385.workers.dev'
+                ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
+                : '';
+          if (!appId) {
+            throw new Error('Browser notifications are not configured for this EDUKEN domain.');
+          }
+          await OneSignal.init({ appId });
+          oneSignalClientInstance = OneSignal;
+          resolve(OneSignal);
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+  }
+  return oneSignalClientPromise;
+};
 type Item = Record<string, any> & { id: string };
 const TOPICS = [
   'Scholarships',
@@ -123,6 +160,7 @@ export default function PlatformHub({
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState('all');
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
   const [course, setCourse] = useState('');
@@ -167,6 +205,10 @@ export default function PlatformHub({
   const [customerSignInOpen, setCustomerSignInOpen] = useState(false);
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
+  const [browserPushBusy, setBrowserPushBusy] = useState(false);
+  const [browserPushReady, setBrowserPushReady] = useState(false);
+  const [browserPushMessage, setBrowserPushMessage] = useState('');
+  const [browserPushPromptVisible, setBrowserPushPromptVisible] = useState(false);
 
   const refreshWallet = async () => {
     if (!auth.isGoogleSignedIn()) {
@@ -281,7 +323,6 @@ export default function PlatformHub({
       setWalletAction(false);
     }
   };
-
   const refreshDeliverables = async () => {
     if (!auth.isGoogleSignedIn()) {
       setDeliverables([]);
@@ -321,6 +362,35 @@ export default function PlatformHub({
     }
   };
 
+  const refreshNotifications = async () => {
+    if (!auth.isGoogleSignedIn()) {
+      setAlerts([]);
+      return;
+    }
+    try {
+      const notices = await api.get('/api/user/notifications');
+      setAlerts(notices.data.items || []);
+    } catch {
+      // Keep the existing inbox visible if a transient refresh fails.
+    }
+  };
+
+  const toggleTopic = async (topic: string) => {
+    // The cached profile can briefly be empty while secondary dashboard reads
+    // are loading. The persisted Google session is the source of truth here.
+    if (!auth.isGoogleSignedIn()) {
+      await signIn();
+      return;
+    }
+    try {
+      const active = topics.includes(topic);
+      await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
+      await refresh();
+    } catch (error) {
+      setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
+    }
+  };
+
   const refresh = async () => {
     if (!auth.isGoogleSignedIn()) {
       setUser(null);
@@ -333,27 +403,33 @@ export default function PlatformHub({
       setWalletTransactions([]);
       return;
     }
+
+    // Establish the signed-in account independently. A failed optional panel
+    // (notifications, tracker, saved items or CBT profile) must never make a
+    // valid Google session look signed out and trigger another sign-in loop.
     try {
-      const [me, saves, apps, notices, topicData, studentProfile] = await Promise.all([
-        api.get('/api/me'),
-        api.get('/api/user/saved'),
-        api.get('/api/user/tracker'),
-        api.get('/api/user/notifications'),
-        api.get('/api/user/topics'),
-        api.get('/api/cbt/student-profile'),
-      ]);
-      setUser(me.data.user);
-      setSaved(saves.data.items || []);
-      setTracker(apps.data.items || []);
-      setAlerts(notices.data.items || []);
-      setTopics(topicData.data.topics || []);
-      setStudentUsername(studentProfile.data?.profile?.username || '');
-      void refreshWallet();
-      api.post('/api/user/reminders/check', {}).catch(() => undefined);
+      const me = await api.get('/api/me');
+      setUser(me.data.user || auth.getUser());
     } catch {
       setUser(null);
       setStudentUsername('');
+      return;
     }
+
+    const [saves, apps, notices, topicData, studentProfile] = await Promise.allSettled([
+      api.get('/api/user/saved'),
+      api.get('/api/user/tracker'),
+      api.get('/api/user/notifications'),
+      api.get('/api/user/topics'),
+      api.get('/api/cbt/student-profile'),
+    ]);
+    if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
+    if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
+    if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
+    if (topicData.status === 'fulfilled') setTopics(topicData.value.data.topics || []);
+    if (studentProfile.status === 'fulfilled') setStudentUsername(studentProfile.value.data?.profile?.username || '');
+    void refreshWallet();
+    api.post('/api/user/reminders/check', {}).catch(() => undefined);
   };
 
   useEffect(() => {
@@ -361,17 +437,84 @@ export default function PlatformHub({
     void refreshDeliverables();
     const onAuthChanged = () => { void refresh(); void refreshDeliverables(); };
     const onWalletUpdated = () => { setWalletDepositKey(''); void refreshWallet(); };
-    window.addEventListener('eduken-auth-changed', onAuthChanged);
-    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
-    // Background push notifications are not enabled in this app yet. Avoid
-    // referencing an uninitialised SDK and keep the in-app refresh listeners above.
-    const unsubscribe = () => undefined;
+    const onFocus = () => { void refreshNotifications(); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshNotifications();
+    };
+    window.addEventListener('eduken-auth-changed', onAuthChanged);    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('eduken-auth-changed', onAuthChanged);
       window.removeEventListener('eduken-wallet-updated', onWalletUpdated);
-      unsubscribe();
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setBrowserPushPromptVisible(false);
+      setBrowserPushReady(false);
+      if (oneSignalClientPromise) {
+        void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
+          console.warn('EDUKEN browser push identity could not be cleared.');
+        });
+      }
+      return;
+    }
+    const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+    setBrowserPushPromptVisible(permission === 'default' && window.isSecureContext);
+    if (window.isSecureContext && permission !== 'denied') {
+      // Pre-initialize OneSignal before the student taps Allow. The native
+      // permission request can then run directly inside the click gesture.
+      void getOneSignalClient().then(async OneSignal => {
+        setBrowserPushReady(true);
+        if (permission === 'granted') {
+          await OneSignal.login(String(user.id));
+          await OneSignal.User.PushSubscription.optIn();
+        }
+      }).catch(() => {
+        console.warn('EDUKEN browser push could not initialize.');
+      });
+    }
+  }, [user?.id]);
+
+  const enableBrowserPush = async () => {
+    // React's dashboard profile state can lag behind the persisted Supabase
+    // session. Use the same durable Google-session check as topic management.
+    const signedInUser = auth.getUser() || user;
+    if (!auth.isGoogleSignedIn() || !signedInUser?.id) {
+      await signIn();
+      return;
+    }
+    const OneSignal = oneSignalClientInstance;
+    if (!OneSignal) {
+      setBrowserPushMessage('Notifications are still preparing. Please try Allow again in a moment.');
+      return;
+    }
+    // Do not await initialization or login before this call: browsers require
+    // the native permission prompt to be opened directly by the Allow click.
+    setBrowserPushBusy(true);
+    setBrowserPushMessage('Opening your browser notification permission…');
+    try {
+      const permissionRequest = OneSignal.Notifications.requestPermission();
+      const granted = await permissionRequest;
+      if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
+        setBrowserPushPromptVisible(false);
+        setBrowserPushMessage('Permission was not granted. You can change this later in your browser site settings.');
+        return;
+      }
+      await OneSignal.login(String(signedInUser.id));
+      await OneSignal.User.PushSubscription.optIn();
+      setBrowserPushPromptVisible(false);
+      setBrowserPushMessage('Browser push is enabled on this device. EDUKEN can now send important alerts here.');
+    } catch (error) {
+      setBrowserPushMessage(error instanceof Error ? error.message : 'Browser push could not be enabled on this device.');
+    } finally {
+      setBrowserPushBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (customerSignInRequest > 0) {
@@ -422,19 +565,6 @@ export default function PlatformHub({
       await refresh();
     }
     setOpen('tracker');
-  };
-
-  const toggleTopic = async (topic: string) => {
-    if (!user) {
-      await signIn();
-      return;
-    }
-    const active = topics.includes(topic);
-    await api.post(
-      '/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'),
-      { topic }
-    );
-    await refresh();
   };
 
   const markRead = async (id?: string) => {
@@ -512,6 +642,25 @@ export default function PlatformHub({
           Save opportunities, track applications, manage alerts and research
           admissions from one mobile-first platform.
         </p>
+        <button
+          type="button"
+          className="primary"
+          aria-label={alerts.some(item => !item.read) ? `Open EDUKEN Alerts, ${alerts.filter(item => !item.read).length} unread` : 'Open EDUKEN Alerts'}
+          title="Open EDUKEN Alerts"
+          onClick={() => {
+            if (!auth.isGoogleSignedIn()) { void signIn(); return; }
+            setOpen('alerts');
+            void refreshNotifications();
+          }}
+          style={{ position: 'absolute', top: 12, right: 12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 14px', borderRadius: 999, zIndex: 2 }}
+        >
+          <Bell size={18} />
+          <span>EDUKEN Alerts</span>
+          {alerts.some(item => !item.read) ? (
+            <span aria-label={`${alerts.filter(item => !item.read).length} unread alerts`} style={{ position: 'absolute', top: -5, right: -5, minWidth: 19, height: 19, padding: '0 5px', borderRadius: 999, background: '#b42318', color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: '19px', textAlign: 'center' }}>
+              {alerts.filter(item => !item.read).length > 99 ? '99+' : alerts.filter(item => !item.read).length}
+            </span>
+          ) : null}        </button>
         {user ? (
           <p className="student-account-identity" id="student-account-identity">
             Signed in to EDUKEN as <strong>{studentUsername ? '@' + studentUsername : 'Google account'}</strong>
@@ -519,6 +668,18 @@ export default function PlatformHub({
           </p>
         ) : null}
       </div>
+      {user && browserPushPromptVisible ? (
+        <div role="region" aria-label="Allow EDUKEN notifications" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 76px)', left: 12, right: 12, zIndex: 1300, width: 'auto', maxWidth: 760, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '13px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3', boxShadow: '0 12px 32px rgba(16, 48, 31, .18)' }}>
+          <div style={{ flex: '1 1 220px' }}>
+            <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Allow EDUKEN notifications</strong>
+            <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Get important admissions, scholarship and EDUKEN alerts even when the website is closed.</span>
+          </div>
+          <button className="primary" type="button" disabled={browserPushBusy || !browserPushReady} onClick={() => void enableBrowserPush()}>
+            {browserPushBusy ? 'Please wait…' : browserPushReady ? 'Allow' : 'Preparing…'}
+          </button>
+        </div>
+      ) : null}
+      {user && browserPushMessage ? <p role="status" aria-live="polite" style={{ margin: '8px 12px 14px', color: '#52675a', fontSize: 13 }}>{browserPushMessage}</p> : null}
       <nav className="student-dashboard-categories" aria-label="Student dashboard categories">
         <a className="student-category-card" href="/cbt">
           <span className="student-category-icon">🎯</span><span><strong>My Learning</strong><small>CBT practice, scores and progress</small></span><span aria-hidden="true">›</span>
@@ -536,7 +697,7 @@ export default function PlatformHub({
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
-          <span className="student-category-icon">🔔</span><span><strong>Notifications</strong><small>Choose topics and manage account alerts</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>Manage notifications</button></span></span>
+          <span className="student-category-icon">🔔</span><span><strong>EDUKEN Alerts {alerts.some(item => !item.read) ? <small>({alerts.filter(item => !item.read).length} unread)</small> : null}</strong><small>Your automatic student notification inbox</small><span className="student-category-links"><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); void refreshNotifications(); }}>Open notification centre</button></span></span>
         </div>
       </nav>
       <div className="platform-grid">
@@ -626,9 +787,9 @@ export default function PlatformHub({
           </div>
           <h3>Smart Alerts</h3>
           <p>
-            Follow the topics you care about and manage alerts in your EDUKEN account. Background push notifications are not available yet.
+            Your EDUKEN inbox is automatic for every registered student. Open the notification centre to review updates and achievements.
           </p>
-          <button className="secondary" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); }}>
+          <button className="secondary" onClick={() => { if (!auth.isGoogleSignedIn()) { void signIn(); return; } setOpen('alerts'); void refreshNotifications(); }}>
             <Bell size={15} /> Manage alerts
           </button>
         </div>
@@ -727,8 +888,7 @@ export default function PlatformHub({
             {aiLoading ? '…' : 'Ask EDUKEN'}
           </button>
         </div>
-        {aiAnswer && (
-          <div className="ai-answer">
+        {aiAnswer && (          <div className="ai-answer">
             {aiResearchStatus && aiResearchStatus !== 'completed' && aiResearchStatus !== 'not_needed' && (
               <div role="status" style={{ padding: '10px 12px', marginBottom: 12, borderRadius: 8, background: '#fff4df', color: '#744b00', fontSize: 13, lineHeight: 1.5 }}>
                 ⚠️ Live web research could not be completed for this answer. Current deadlines, availability and requirements may not be verified; check the official source before acting.
@@ -811,8 +971,7 @@ export default function PlatformHub({
                       <small style={{ display: 'block', marginTop: 4 }}>Expires: {formatNigeriaDate(walletTransferInfo.expiresAt)}</small>
                     </div>
                   ) : <p><b>Expiry time was not supplied by the bank. Confirm validity before transferring.</b></p>}
-                  <p>Reference: <b>{walletTransferInfo.reference}</b></p>
-                  <small>Do not transfer after expiry. Your wallet balance updates only after verified confirmation; bank transfers may take a few minutes.</small>
+                  <p>Reference: <b>{walletTransferInfo.reference}</b></p>                  <small>Do not transfer after expiry. Your wallet balance updates only after verified confirmation; bank transfers may take a few minutes.</small>
                 </div>
               ) : null}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -938,47 +1097,74 @@ export default function PlatformHub({
       )}
 
       {open === 'alerts' && (
-        <Drawer title="Notifications & Alerts" close={() => setOpen('')}>
-          <p role="status" aria-live="polite" style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Background push notifications are not available yet. You can still choose your alert topics and read or mark in-app alerts as read here.
-          </p>
-          <button className="secondary full" onClick={() => markRead()}>
-            <Check size={15} /> Mark all as read
-          </button>
-          <h4>Topics</h4>
-          {TOPICS.map(topic => {
-            const enabled = topics.includes(topic);
-            return (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                aria-label={topic + ' notifications'}
-                className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')}
-                key={topic}
-                onClick={() => toggleTopic(topic)}
-              >
-                <span className="topic-switch-label">{topic}</span>
-                <span className="topic-switch-state">
-                  <span className="topic-switch-track" aria-hidden="true">
-                    <span className="topic-switch-thumb" />
-                  </span>
-                  <b>{enabled ? 'ON' : 'OFF'}</b>
-                </span>
+        <Drawer title="EDUKEN Alerts" variant="alerts" close={() => setOpen('')}>
+          <div className="eduken-alerts-hero">
+            <div className="eduken-alerts-hero-icon"><Bell size={22} /></div>
+            <div>
+              <span className="eduken-alerts-eyebrow">YOUR STUDENT UPDATE CENTRE</span>
+              <h2>Stay informed. Stay ahead.</h2>
+              <p>Important announcements, admission updates and your EDUKEN achievements — all in one place.</p>
+            </div>
+            <div className="eduken-alerts-count"><strong>{alerts.filter(item => !item.read).length}</strong><span>unread</span></div>
+          </div>
+          <div className="eduken-alerts-toolbar">
+            <div><h3>Your notifications</h3><p>Updates selected for your EDUKEN account</p></div>
+            <button type="button" className="eduken-alerts-mark" onClick={() => void markRead()} disabled={!alerts.some(item => !item.read)}><Check size={14} /> Mark all read</button>
+          </div>
+          <div className="eduken-alerts-filters" aria-label="Filter notifications">
+            {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
+              <button key={filter} type="button" className={notificationFilter === filter ? 'active' : ''} aria-pressed={notificationFilter === filter} onClick={() => setNotificationFilter(filter)}>
+                {filter === 'all' ? 'All updates' : filter === 'achievements' ? '🏆 Achievements' : filter[0].toUpperCase() + filter.slice(1)}
               </button>
-            );
-          })}
-          <h4>Recent alerts</h4>
-          {alerts.map(x => (
-            <button
-              className={'alert-row ' + (x.read ? 'read' : '')}
-              key={x.id}
-              onClick={() => markRead(x.id)}
-            >
-              <b>{x.title}</b>
-              <span>{x.body}</span>
-            </button>
-          ))}
+            ))}
+          </div>
+          <div className="eduken-alerts-feed" aria-live="polite">
+            {alerts.filter(item => {
+              if (notificationFilter === 'all') return true;
+              const category = String(item.category || '').toLowerCase();
+              if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+              if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+              if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+              if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+              return category.includes(notificationFilter);
+            }).length ? alerts.filter(item => {
+              if (notificationFilter === 'all') return true;
+              const category = String(item.category || '').toLowerCase();
+              if (notificationFilter === 'achievements') return /achievement|certificate|cbt|award/.test(category + ' ' + String(item.title || ''));
+              if (notificationFilter === 'scholarships') return /scholarship|grant|fellowship/.test(category);
+              if (notificationFilter === 'jobs') return /job|internship|career/.test(category);
+              if (notificationFilter === 'updates') return /update|news|announcement/.test(category);
+              return category.includes(notificationFilter);
+            }).map(item => (
+              <button type="button" className={'eduken-alert-card ' + (item.read ? 'is-read' : 'is-unread')} key={item.id} onClick={() => {
+                void markRead(item.id).then(() => {
+                  const destination = typeof item.url === 'string' && item.url.startsWith('/') && !item.url.startsWith('//') ? item.url : '';
+                  if (destination) window.location.assign(destination);
+                });
+              }}>
+                <span className="eduken-alert-card-icon">{/achievement|certificate|award|cbt/i.test(String(item.category || '') + ' ' + String(item.title || '')) ? '🏆' : /admission/i.test(String(item.category || '')) ? '🎓' : /scholarship|grant|fellowship/i.test(String(item.category || '')) ? '🎁' : /job|internship/i.test(String(item.category || '')) ? '💼' : '📢'}</span>
+                <span className="eduken-alert-card-copy">
+                  <span className="eduken-alert-card-meta">{String(item.category || 'EDUKEN UPDATE').replace(/[_-]+/g, ' ').toUpperCase()}</span>
+                  <strong>{item.title}</strong><span className="eduken-alert-card-body">{item.body}</span>
+                  {item.created_at ? <small>{formatNigeriaDate(item.created_at)}</small> : null}
+                </span>
+                {!item.read ? <span className="eduken-alert-new">NEW</span> : null}
+              </button>
+            )) : <div className="eduken-alerts-empty"><span>🔔</span><strong>You're all caught up</strong><p>No notifications in this category right now. New EDUKEN updates will appear here.</p></div>}
+          </div>
+          <details className="eduken-alerts-settings">
+            <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
+            <div className="eduken-alerts-settings-content">
+              <p className="eduken-alerts-push-card">Browser notifications are requested from the single Allow prompt at the top of the page. Your EDUKEN inbox works automatically either way.</p>
+              <h4>Topics you follow</h4>
+              {TOPICS.map(topic => {
+                const enabled = topics.includes(topic);
+                return <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
+                  <span className="topic-switch-label">{topic}</span><span className="topic-switch-state"><span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span><b>{enabled ? 'ON' : 'OFF'}</b></span>
+                </button>;
+              })}
+            </div>
+          </details>
         </Drawer>
       )}
     </section>
@@ -989,14 +1175,16 @@ function Drawer({
   title,
   close,
   children,
+  variant,
 }: {
   title: string;
   close: () => void;
   children: React.ReactNode;
+  variant?: 'alerts';
 }) {
   return (
     <div className="drawer-backdrop" onClick={close}>
-      <aside className="drawer" onClick={e => e.stopPropagation()}>
+      <aside className={variant === 'alerts' ? 'drawer eduken-alerts-drawer' : 'drawer'} onClick={e => e.stopPropagation()}>
         <header>
           <div>
             <span className="kicker">EDUKEN CONSULT</span>

@@ -38,6 +38,7 @@ const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
 const CbtPage = lazy(() => import('./CbtPage'));
+const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 const CbtQuestionBankAdmin = lazy(() => import('./CbtQuestionBankAdmin'));
 const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
@@ -1052,6 +1053,8 @@ function App() {
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             sourceUrl: item.sourceUrl ?? item.source_url ?? item.official_source ?? '',
             link: item.link ?? item.application_url ?? '',
+            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'admissions') {
@@ -1069,6 +1072,7 @@ function App() {
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'updates') {
@@ -1081,7 +1085,7 @@ function App() {
             slug: item.slug ?? '',
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
-            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
@@ -1706,6 +1710,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     admissions: [
       'school',
@@ -1721,6 +1726,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     updates: [
       'category',
@@ -1731,7 +1737,7 @@ function App() {
       'slug',
       'featured',
       'urgent',
-      'notifyOnPublish',
+      'notifyBrowserPush',
       'status',
     ],
     faqs: ['question', 'answer', 'category', 'status'],
@@ -1883,7 +1889,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {})}>
+                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish, notifyBrowserPush: false } : {})}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2166,6 +2172,7 @@ function App() {
                       'featured',
                       'urgent',
                       'notifyOnPublish',
+                      'notifyBrowserPush',
                     ];
                     const isBoolean = booleanFields.includes(field);
                     const isLongText = [
@@ -2183,10 +2190,12 @@ function App() {
                       form[field] === true ||
                       String(form[field]).toLowerCase() === 'true' ||
                       String(form[field]) === '1';
-                    const fieldLabel = field
-                      .replace(/_/g, ' ')
-                      .replace(/([A-Z])/g, ' $1')
-                      .replace(/^./, letter => letter.toUpperCase());
+                    const fieldLabel = field === 'notifyBrowserPush'
+                      ? 'Send optional browser push to subscribed students'
+                      : field
+                        .replace(/_/g, ' ')
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/^./, letter => letter.toUpperCase());
                     return (
                       <label
                         key={field}
@@ -2771,6 +2780,10 @@ function App() {
         <ContentCategoryPage category={categoryPageSlug} opportunities={content.opportunities} admissions={content.admissions} updates={content.updates} loading={loading} />
       </div>
     );
+  }
+
+  if (/^\/verify\/certificate\/[A-Za-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return <Suspense fallback={<SectionLoading />}><CertificateVerificationPage /></Suspense>;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
