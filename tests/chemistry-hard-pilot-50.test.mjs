@@ -35,3 +35,10 @@ test("Chemistry pilot has varied syllabus coverage and balanced answer positions
   const answerCounts = Object.fromEntries(["A","B","C","D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
 });
+
+test("Chemistry Arrhenius item uses the recalculated activation energy", () => {
+  const q = rows.find(item => item.question_text.startsWith("A rate constant doubles"));
+  assert.ok(q);
+  assert.equal(q["option_" + q.correct_option], "53.7 kJ mol⁻¹");
+  assert.match(q.explanation, /53.5 kJ mol/);
+});
