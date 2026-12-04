@@ -13,7 +13,7 @@ test("Biology pilot contains 50 original JAMB questions with complete options an
     assert.equal(q.exam_type, "JAMB", `row ${index + 2} exam type`);
     assert.equal(q.subject, "Biology", `row ${index + 2} subject`);
     assert.ok(q.topic && q.subtopic && q.question_text && q.explanation.length >= 20);
-    assert.deepEqual(["A", "B", "C", "D"].map(k => q["option_" + k]).filter(Boolean).length, 4);
+    assert.equal(["A", "B", "C", "D"].map(k => q["option_" + k]).filter(Boolean).length, 4);
     assert.equal(new Set(["A", "B", "C", "D"].map(k => q["option_" + k].trim().toLowerCase())).size, 4);
     assert.ok(["A", "B", "C", "D"].includes(q.correct_option));
     assert.equal(q.source_type, "original");
