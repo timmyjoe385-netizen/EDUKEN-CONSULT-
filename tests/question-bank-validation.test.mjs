@@ -61,3 +61,10 @@ test("requires licensor and usage-rights notes for licensed content", () => {
   const valid = validateQuestionInput({ ...sample, source_type: "licensed", source_name: "Example publisher", licensing_notes: "Written permission recorded." });
   assert.equal(valid.valid, true);
 });
+
+test("accepts the new Very Hard difficulty label for admin imports", () => {
+  const result = validateQuestionInput({ ...sample, difficulty: "very_hard" });
+  assert.equal(result.valid, true);
+  assert.equal(result.question.difficulty, "very_hard");
+  assert.equal(result.question.status, "draft");
+});
