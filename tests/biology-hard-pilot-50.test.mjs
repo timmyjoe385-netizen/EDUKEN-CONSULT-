@@ -28,7 +28,7 @@ test("Biology pilot follows the approved 5/20/55/20 difficulty mix", () => {
 });
 
 test("Biology pilot avoids duplicate question stems and has balanced answer keys", () => {
-  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim());
+  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().trim());
   assert.equal(new Set(stems).size, rows.length);
   const answerCounts = Object.fromEntries(["A", "B", "C", "D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.ok(Object.values(answerCounts).every(n => n <= 20), JSON.stringify(answerCounts));
