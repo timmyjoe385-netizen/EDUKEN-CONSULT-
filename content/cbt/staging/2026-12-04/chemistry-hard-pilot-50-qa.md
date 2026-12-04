@@ -4,7 +4,7 @@
 - Exam: JAMB Chemistry
 - Questions: 50
 - Difficulty split: {"easy":3,"medium":10,"hard":27,"very_hard":10}
-- Answer-key split: {"A":12,"B":17,"C":16,"D":5}
+- Answer-key split: {"A":13,"B":13,"C":12,"D":12}
 - Exact duplicate stems: 0
 - Four distinct options per item: passed
 - Answer-key format: passed
