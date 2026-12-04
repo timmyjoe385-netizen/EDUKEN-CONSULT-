@@ -7,6 +7,7 @@ const shuffle = items => [...items];
 test("approved difficulty targets are correct for common CBT sizes", () => {
   assert.deepEqual(getDifficultyTargets(20), { easy: 1, medium: 4, hard: 11, very_hard: 4 });
   assert.deepEqual(getDifficultyTargets(40), { easy: 2, medium: 8, hard: 22, very_hard: 8 });
+  assert.deepEqual(getDifficultyTargets(50), { easy: 3, medium: 10, hard: 27, very_hard: 10 });
   assert.deepEqual(getDifficultyTargets(100), { easy: 5, medium: 20, hard: 55, very_hard: 20 });
   assert.deepEqual(getDifficultyTargets(180), { easy: 9, medium: 36, hard: 99, very_hard: 36 });
 });
