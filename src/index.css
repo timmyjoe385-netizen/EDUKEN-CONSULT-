@@ -4854,3 +4854,13 @@ html[data-theme="dark"] .newsroom-page .update-card__source { color: #c2d2c7; }
 html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-note {
   color: #c3d2c8;
 }
+
+
+/* Keep newsroom trust labels on separate lines at desktop widths. */
+@media (min-width: 761px) {
+  .newsroom-route .update-card__signals,
+  .newsroom-page .update-card__signals {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
