@@ -50,7 +50,7 @@ import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, j
 const isPublicJambCatalogueService = (service: any) => {
   if (!isJambCatalogueService(service)) return false;
   const name = String(service?.name || '').trim();
-  return !(service?.is_test_only === true || String(service?.is_test_only).toLowerCase() === 'true' || service?.is_test_service === true || /\\btest\\s*only\\b|synthetic service/i.test(name));
+  return !(service?.is_test_only === true || String(service?.is_test_only).toLowerCase() === 'true' || service?.is_test_service === true || /\btest\s*only\b|synthetic service/i.test(name));
 };
 
 const WA = 'https://wa.me/2348129811733';
