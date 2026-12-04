@@ -259,7 +259,7 @@ function App() {
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
       </a>
-      <nav id="mobile-primary-navigation" className={menu ? 'nav-links mobile-drawer-links open' : 'nav-links mobile-drawer-links'} aria-label="Mobile main navigation">
+      <nav id="primary-navigation" className={menu ? 'nav-links mobile-drawer-links open' : 'nav-links mobile-drawer-links'} aria-label="Mobile main navigation">
         <div className="mobile-drawer-heading">
           <span className="mobile-drawer-brand">EDUKEN <b>CONSULT</b></span>
           <span className="mobile-drawer-tagline">Your Education. Your Future.</span>
@@ -286,7 +286,7 @@ function App() {
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
       </nav>
-      <nav id="primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
+      <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
         <a href="/">Home</a>
         <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
@@ -309,7 +309,7 @@ function App() {
         </div>
       </nav>
       <div className="auth-nav-actions">{themeToggle}<a className="header-sign-in" href="/my-eduken">My EDUKEN</a></div>
-      <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="mobile-primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
+      <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
         {menu ? <X /> : <Menu />}
       </button>
     </header>
@@ -2737,22 +2737,7 @@ function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/admissions') {
     return (
       <div className="site admissions-route">
-        <header className="nav">
-          <a className="brand" href="/">
-            <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
-            <span>EDUKEN <b>CONSULT</b></span>
-          </a>
-          <nav className="nav-links">
-            <a href="/">Home</a>
-            <a href="/opportunities">Opportunities</a>
-            <a href="/newsroom">Newsroom</a>
-            <a href="/services">Services</a>
-          </nav>
-          <div className="auth-nav-actions">
-            {themeToggle}
-            <a className="header-sign-in" href="/my-eduken">My EDUKEN</a>
-          </div>
-        </header>
+        {sharedPublicNavigation}
         <Suspense fallback={<SectionLoading />}>
           <AdmissionsPage admissions={content.admissions} loading={loading} />
         </Suspense>
