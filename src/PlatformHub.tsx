@@ -462,7 +462,7 @@ export default function PlatformHub({
     let dismissed = false;
     try { dismissed = window.localStorage.getItem('eduken-browser-push-prompt-dismissed') === '1'; } catch { /* storage may be unavailable */ }
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    setBrowserPushPromptVisible((permission === 'default' || permission === 'unsupported') && !dismissed);
+    setBrowserPushPromptVisible(permission === 'default' && window.isSecureContext && !dismissed);
   }, [user?.id]);
 
   const disableBrowserPush = async () => {
