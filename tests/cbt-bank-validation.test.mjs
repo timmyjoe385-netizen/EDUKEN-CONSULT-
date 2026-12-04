@@ -10,7 +10,7 @@ test("CSV parser preserves quoted commas and escaped quotes",()=>{
 test("a complete balanced 600-question bank passes structural and duplication gates",()=>{
   const rows=[];
   for(const subject of ["Christian Religious Studies","Commerce","Principles of Accounts"]){
-    for(let i=0;i<200;i++)rows.push({subject,topic:"Topic "+(i%30),question_text:"Identify the accounting treatment for transaction code"+i+" when business case"+(i*7)+" occurs.",option_A:"Option A "+i,option_B:"Option B "+i,option_C:"Option C "+i,option_D:"Option D "+i,correct_option:["A","B","C","D"][i%4],explanation:"This explanation gives the reason for the correct response "+i+".",difficulty:["easy","medium","hard"][i%3],source_type:"original",source_name:"EDUKEN original practice bank",source_year:"",provenance_notes:"Original question written for EDUKEN.",licensing_notes:"Original EDUKEN-authored practice content; no copied past-question text."});
+    for(let i=0;i<200;i++)rows.push({subject,topic:"Topic "+(i%30),question_text:"Identify the accounting treatment for transaction code"+i+" when business case"+(i*7)+" occurs.",option_A:"Option A "+i,option_B:"Option B "+i,option_C:"Option C "+i,option_D:"Option D "+i,correct_option:["A","B","C","D"][i%4],explanation:"This explanation gives the reason for the correct response "+i+".",difficulty:i<10?"easy":i<50?"medium":i<160?"hard":"very_hard",source_type:"original",source_name:"EDUKEN original practice bank",source_year:"",provenance_notes:"Original question written for EDUKEN.",licensing_notes:"Original EDUKEN-authored practice content; no copied past-question text."});
   }
   const report=validateNewSubjectBank(rows);
   assert.equal(report.valid,true,JSON.stringify(report.errors.slice(0,10)));
@@ -19,7 +19,7 @@ test("a complete balanced 600-question bank passes structural and duplication ga
 test("new-subject QA rejects missing explanations, repeated options and non-original sources",()=>{
   const rows=[];
   for(const subject of ["Christian Religious Studies","Commerce","Principles of Accounts"]){
-    for(let i=0;i<200;i++)rows.push({subject,topic:"Topic "+(i%30),question_text:"Identify the accounting treatment for transaction code"+i+" when business case"+(i*7)+" occurs.",option_A:"Option A "+i,option_B:"Option B "+i,option_C:"Option C "+i,option_D:"Option D "+i,correct_option:["A","B","C","D"][i%4],explanation:"This explanation gives the reason for the correct response "+i+".",difficulty:["easy","medium","hard"][i%3],source_type:"original",source_name:"EDUKEN original practice bank",source_year:"",provenance_notes:"Original question written for EDUKEN.",licensing_notes:"Original EDUKEN-authored practice content; no copied past-question text."});
+    for(let i=0;i<200;i++)rows.push({subject,topic:"Topic "+(i%30),question_text:"Identify the accounting treatment for transaction code"+i+" when business case"+(i*7)+" occurs.",option_A:"Option A "+i,option_B:"Option B "+i,option_C:"Option C "+i,option_D:"Option D "+i,correct_option:["A","B","C","D"][i%4],explanation:"This explanation gives the reason for the correct response "+i+".",difficulty:i<10?"easy":i<50?"medium":i<160?"hard":"very_hard",source_type:"original",source_name:"EDUKEN original practice bank",source_year:"",provenance_notes:"Original question written for EDUKEN.",licensing_notes:"Original EDUKEN-authored practice content; no copied past-question text."});
   }
   rows[0].explanation="";
   rows[1].option_D=rows[1].option_C;
