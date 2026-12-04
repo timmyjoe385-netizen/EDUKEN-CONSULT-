@@ -497,8 +497,8 @@ export default function PlatformHub({
     // the native permission prompt to be opened directly by the Allow click.
     setBrowserPushBusy(true);
     setBrowserPushMessage('Opening your browser notification permission…');
-    const permissionRequest = OneSignal.Notifications.requestPermission();
     try {
+      const permissionRequest = OneSignal.Notifications.requestPermission();
       const granted = await permissionRequest;
       if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
         setBrowserPushPromptVisible(false);
