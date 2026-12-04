@@ -226,18 +226,20 @@ function App() {
 
   const navigationJambServices = useMemo(() => {
     const databaseServices = Array.isArray(content.services) ? content.services.filter(isJambCatalogueService) : [];
-    const byName = new Map(databaseServices.map(service => [String(service.name || '').trim().toLowerCase(), service]));
+    const templateNames = JAMB_SERVICE_TEMPLATES.flatMap(template => [template.name, ...template.legacyNames].map(name => name.trim().toLowerCase()));
     const catalogueServices = JAMB_SERVICE_TEMPLATES.map(template => {
-      const existing = byName.get(template.name.trim().toLowerCase());
-      return existing ? { ...template, ...existing, name: existing.name || template.name } : { ...template, id: template.name, is_navigation_only: true };
+      const aliases = [template.name, ...template.legacyNames].map(name => name.trim().toLowerCase());
+      const existing = databaseServices.find(service => aliases.includes(String(service.name || '').trim().toLowerCase()));
+      return existing
+        ? { ...template, ...existing, name: template.name, is_navigation_only: false }
+        : { ...template, id: template.name, is_navigation_only: true };
     });
-    const catalogueNames = new Set(JAMB_SERVICE_TEMPLATES.map(template => template.name.trim().toLowerCase()));
-    const additionalServices = databaseServices.filter(service => !catalogueNames.has(String(service.name || '').trim().toLowerCase()));
+    const additionalServices = databaseServices.filter(service => !templateNames.includes(String(service.name || '').trim().toLowerCase()));
     return [...catalogueServices, ...additionalServices].sort((left, right) => String(left.name || '').localeCompare(String(right.name || '')));
   }, [content.services]);
 
   const jambServiceMenuHref = (service: Item) => service.is_navigation_only
-    ? `/services#service-${encodeURIComponent(String(service.name || ''))}`
+    ? '/services#available-services'
     : `/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(String(service.name || ''))}`;
 
   const themeToggle = (
@@ -275,7 +277,7 @@ function App() {
           <div className="mobile-service-submenu" aria-label="Available JAMB services">
             {navigationJambServices.map((service) => (
               <a key={service.id || service.name} href={jambServiceMenuHref(service)} onClick={() => setMenu(false)}>
-                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : service.is_navigation_only ? 'View service details' : 'Open request form'}</small>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Currently unavailable' : service.is_navigation_only ? 'View available services' : 'Open request form'}</small>
               </a>
             ))}
           </div>
@@ -302,7 +304,7 @@ function App() {
             <a href="/services" onClick={() => setServicesMenuOpen(false)}>View all services</a>
             {navigationJambServices.map(service => (
               <a key={service.id || service.name} href={jambServiceMenuHref(service)} onClick={() => setServicesMenuOpen(false)}>
-                <span>{service.name}</span><small>{service.is_available === false ? 'Unavailable' : service.is_navigation_only ? 'View details' : 'Available'}</small>
+                <span>{service.name}</span><small>{service.is_available === false ? 'Unavailable' : service.is_navigation_only ? 'View available' : 'Available'}</small>
               </a>
             ))}
           </div>}
