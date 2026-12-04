@@ -327,10 +327,7 @@ function previewOriginFromRequest(req: Request) {
   }
   const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
   const allowedHosts = isPreviewProject
-    ? [
-        "eduken-consult-preview.timmyjoe385.workers.dev",
-        "feat-eduken-alerts-unified-notifications-eduken-consult.timmyjoe385.workers.dev",
-      ]
+    ? ["eduken-consult-preview.timmyjoe385.workers.dev"]
     : ["eduken-consult.timmyjoe385.workers.dev"];
   if (origin.protocol !== "https:" || !allowedHosts.includes(origin.hostname.toLowerCase()) || origin.port || origin.username || origin.password) {
     throw new Error("Browser push is restricted to an explicitly approved EDUKEN website for this environment.");
