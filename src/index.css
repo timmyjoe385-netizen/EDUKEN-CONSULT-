@@ -5205,3 +5205,17 @@ html[data-theme="dark"] .site .mobile-bottom-nav button { color: #d4e6dc; }
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
+
+
+/* Accessible shared desktop navigation controls */
+.site .hybrid-nav .desktop-primary-links { flex-wrap: nowrap; }
+.site .hybrid-nav .desktop-services-trigger {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 42px;
+  padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; font-weight: inherit; white-space: nowrap; cursor: pointer;
+}
+.site .hybrid-nav .desktop-services-trigger:hover,
+.site .hybrid-nav .desktop-services-trigger:focus-visible { color: #17613f; }
+.site .hybrid-nav .desktop-services-trigger:focus-visible {
+  outline: 3px solid #a9e0bd; outline-offset: 3px; border-radius: 4px;
+}
