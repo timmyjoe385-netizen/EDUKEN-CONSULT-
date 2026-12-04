@@ -34,3 +34,10 @@ test("Mathematics pilot has varied syllabus coverage and balanced answer positio
   const answerCounts = Object.fromEntries(["A","B","C","D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
 });
+
+test("Mathematics binomial coefficient item has the correct signed coefficient", () => {
+  const q = rows.find(item => item.question_text.startsWith("What is the coefficient of x³"));
+  assert.ok(q);
+  assert.equal(q["option_" + q.correct_option], "−40");
+  assert.match(q.explanation, /−40x³/);
+});
