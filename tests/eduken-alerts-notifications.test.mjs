@@ -1,0 +1,209 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261202090000_eduken_alerts_notification_metadata.sql", import.meta.url), "utf8");
+const pushMigration = readFileSync(new URL("../supabase/migrations/20261202093000_eduken_alerts_browser_push.sql", import.meta.url), "utf8");
+
+test("EDUKEN content notifications target registered users, not topic subscribers", () => {
+  const helperStart = api.indexOf("async function notifyAllRegisteredStudents(");
+  const helperEnd = api.indexOf("\nasync function notifyOpportunitySubscribers(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "shared notification fan-out helper exists");
+  const helper = api.slice(helperStart, helperEnd);
+  assert.match(helper, /db\.auth\.admin\.listUsers/);
+  assert.match(helper, /source_key: sourceKey/);
+  assert.match(helper, /category: category/);
+  assert.match(helper, /url: urlPath/);
+  assert.match(helper, /onConflict: "user_id,source_key"/);
+  assert.doesNotMatch(helper, /topic_subscriptions/);
+});
+
+test("draft and unpublished content never generates in-app alerts", () => {
+  assert.match(api, /if \(!opportunity\.is_published\) return;/);
+  assert.match(api, /if \(!item\.is_published\) return;/);
+});
+
+test("notification metadata migration is additive and keeps legacy notices valid", () => {
+  assert.match(migration, /add column if not exists category text not null default 'updates'/i);
+  assert.match(migration, /add column if not exists url text/i);
+  assert.match(migration, /add column if not exists source_key text/i);
+  assert.match(migration, /unique index if not exists notifications_user_source_key_unique/i);
+  assert.match(migration, /on public\.notifications \(user_id, source_key\)/i);
+});
+
+test("CBT award notices are merged into the same inbox and remain private", () => {
+  assert.match(api, /from\("cbt_student_notifications"\)/);
+  assert.match(api, /id: "cbt:" \+ item\.id/);
+  assert.match(api, /category: "achievements"/);
+  assert.match(api, /target_path \|\| "\/student-arena"/);
+  assert.match(api, /startsWith\("cbt:"\)/);
+  assert.match(api, /update\(\{ is_read: true \}\)/);
+  const inboxStart = api.indexOf('if (path === "/api/user/notifications" && req.method === "GET")');
+  const inboxEnd = api.indexOf('\n    if (path === "/api/user/notifications/read"', inboxStart);
+  assert.ok(inboxStart >= 0 && inboxEnd > inboxStart, "unified inbox GET route exists");
+  assert.doesNotMatch(api.slice(inboxStart, inboxEnd), /certificate_name/);
+  const publicChampionsStart = api.indexOf('if (path === "/api/cbt/weekly-champions" && req.method === "GET")');
+  const publicChampionsEnd = api.indexOf('\n    if (path === "/api/cbt/certificates"', publicChampionsStart);
+  assert.ok(publicChampionsStart >= 0 && publicChampionsEnd > publicChampionsStart, "public champions route exists");
+  assert.doesNotMatch(api.slice(publicChampionsStart, publicChampionsEnd), /certificate_name/);
+});
+
+test("OneSignal browser push uses a server-only REST key and does not store VAPID secrets in EDUKEN", () => {
+  assert.match(api, /ONESIGNAL_REST_API_KEY/);
+  assert.match(api, /api\.onesignal\.com\/notifications/);
+  assert.match(api, /Authorization": "Key " \+ restApiKey/);
+  assert.doesNotMatch(api, /VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY|webpush\.sendNotification/);
+  assert.doesNotMatch(api, /api\/user\/push-subscriptions/);
+});
+
+test("browser push delivery is opt-in per published post", () => {
+  assert.match(api, /if \(item\.notify_browser_push === true && newlyNotifiedUserIds\.size\)/);
+  assert.match(pushMigration, /notify_browser_push boolean not null default false/);
+});
+
+test("OneSignal v16 service worker is installed at the site root", () => {
+  const sw = readFileSync(new URL("../public/OneSignalSDKWorker.js", import.meta.url), "utf8");
+  assert.match(sw, /cdn\.onesignal\.com\/sdks\/web\/v16\/OneSignalSDK\.sw\.js/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /OneSignalSDK\.page\.js/);
+});
+
+test("service worker displays and safely opens same-origin push notifications", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /addEventListener\('push'/);
+  assert.match(sw, /showNotification/);
+  assert.match(sw, /icons\/icon\.svg/);
+  assert.match(sw, /target\.origin !== self\.location\.origin/);
+  assert.match(sw, /addEventListener\('notificationclick'/);
+});
+
+test("OneSignal identities are bound to the signed-in EDUKEN account and cleared on logout", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /auth\.isGoogleSignedIn\(\)/);
+  assert.match(hub, /OneSignal\.login\(String\(signedInUser\.id\)\)/);
+  assert.match(hub, /OneSignal\.logout\(\)/);
+  assert.match(api, /include_aliases: \{ external_id: userBatch \}/);
+  assert.match(api, /target_channel: "push"/);
+});
+
+test("browser permission uses one top-of-screen Allow prompt and remains user-initiated", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
+  assert.match(hub, /aria-label="Allow EDUKEN notifications"/);
+  assert.match(hub, /browserPushPromptVisible/);
+  assert.match(hub, /'Allow'/);
+  assert.match(hub, /permissionNative !== 'granted'/);
+  assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
+  assert.doesNotMatch(hub, /Turn on notifications|Not now/);
+});
+
+
+test("OneSignal is prepared before Allow and native permission is requested before any async login", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /setBrowserPushReady\(true\)/);
+  const start = hub.indexOf("  const enableBrowserPush = async () => {");
+  const end = hub.indexOf("\n  };", start);
+  const handler = hub.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Allow handler exists");
+  assert.ok(handler.indexOf("OneSignal.Notifications.requestPermission()") < handler.indexOf("await OneSignal.login"), "native permission prompt is invoked before async login");
+  assert.match(hub, /disabled=\{browserPushBusy \|\| !browserPushReady\}/);
+});
+
+test("verified /api/me identity is normalized to the id expected by OneSignal", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const verifiedApiUser = me\.data\.user \|\| null/);
+  assert.match(hub, /id: cachedAuthUser\.id \|\| verifiedApiUser\?\.userId/);
+  assert.match(hub, /id: verifiedApiUser\.userId/);
+  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
+});
+
+test("previously approved browser notifications reconnect automatically at sign-in", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /permission === 'granted'/);
+  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(hub, /await OneSignal\.User\.PushSubscription\.optIn\(\)/);
+});
+
+test("browser push subscriptions are disabled by default on every supported content type", () => {
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(pushMigration, new RegExp(`alter table public\\.${table}[\\s\\S]{0,160}notify_browser_push boolean not null default false`, "i"));
+  }
+});
+
+test("student notification categories normalize admissions, scholarships, jobs and general updates", () => {
+  assert.match(api, /normalizeStudentNotificationCategory/);
+  assert.match(api, /jamb\|utme\|admission\|caps\|matriculation/);
+  assert.match(api, /scholarship\|grant\|bursary\|fellowship/);
+  assert.match(api, /job\|internship\|career\|vacancy\|employment/);
+  assert.match(api, /return "updates"/);
+});
+
+test("OneSignal retries transient failures and only sends to first-time recipients", () => {
+  assert.match(api, /for \(let attempt = 0; attempt < 3; attempt \+= 1\)/);
+  assert.match(api, /response\.status !== 429 && response\.status < 500/);
+  assert.match(api, /newlyNotifiedUserIds = new Set/);
+  assert.match(api, /\.select\("user_id"\)/);
+  assert.match(api, /sendBrowserPushToUsers\(\[\.\.\.newlyNotifiedUserIds\]/);
+});
+
+test("student inbox refreshes on focus, visibility and when the centre is opened", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const refreshNotifications = async/);
+  assert.match(hub, /addEventListener\('focus', onFocus\)/);
+  assert.match(hub, /addEventListener\('visibilitychange', onVisibilityChange\)/);
+  assert.match(hub, /setOpen\('alerts'\); void refreshNotifications\(\)/);
+});
+
+test("updates admin payload only writes columns supported by the updates table", () => {
+  const hub = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const adminFieldsStart = hub.indexOf("  const adminFields: Record<string, string[]> = {");
+  const fieldsStart = hub.indexOf("    updates: [", adminFieldsStart);
+  const fieldsEnd = hub.indexOf("    faqs:", fieldsStart);
+  const updateFields = hub.slice(fieldsStart, fieldsEnd);
+  assert.doesNotMatch(updateFields, /notifyOnPublish/);
+  const mapperStart = api.indexOf('  if (table === "updates") {');
+  const mapperEnd = api.indexOf("\n  }", mapperStart);
+  const updateMapper = api.slice(mapperStart, mapperEnd);
+  assert.doesNotMatch(updateMapper, /notify_on_publish|notifyOnPublish/);
+});
+
+test("students do not see separate browser-push enable or disable controls in notification settings", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(hub, /disableBrowserPush|PushSubscription\.optOut\(\)|Turn off browser notifications/);
+  assert.doesNotMatch(hub, /Enable phone notifications/);
+  assert.match(hub, /Your EDUKEN inbox works automatically either way/);
+});
+
+
+test("browser push origins are explicitly allowlisted per environment", () => {
+  assert.match(api, /function previewOriginFromRequest\(req: Request\)/);
+  assert.match(api, /"eduken-consult-preview\.timmyjoe385\.workers\.dev"/);
+  assert.match(api, /"eduken-consult\.timmyjoe385\.workers\.dev"/);
+  assert.match(api, /allowedHosts\.includes\(origin\.hostname\.toLowerCase\(\)\)/);
+  assert.match(api, /const destination = siteOrigin \+ urlPath/);
+  assert.doesNotMatch(api, /feat-eduken-alerts-unified-notifications-eduken-consult/);
+});
+
+
+test("EDUKEN ALERTS specification reflects the approved OneSignal browser-push decision", () => {
+  const spec = readFileSync(new URL("../docs/EDUKEN_ALERTS_SPEC.md", import.meta.url), "utf8");
+  assert.match(spec, /OneSignal Web SDK v16 is the approved browser-push provider/);
+  assert.match(spec, /ONESIGNAL_REST_API_KEY/);
+  assert.doesNotMatch(spec, /Browser push is postponed for this release/);
+  assert.doesNotMatch(spec, /evaluate a managed provider such as OneSignal/);
+});
+
+
+test("linked Google identities are recognized even when Google is not the primary Supabase provider", () => {
+  const client = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
+  const clientGuard = client.slice(client.indexOf("isGoogleSignedIn:"), client.indexOf("signIn: async"));
+  assert.match(clientGuard, /app_metadata\?\.providers/);
+  assert.match(clientGuard, /providers\.includes\('google'\)/);
+  const serverGuardStart = api.indexOf("async function requireGoogleUser(");
+  const serverGuardEnd = api.indexOf("\nasync function requireAdmin(", serverGuardStart);
+  assert.ok(serverGuardStart >= 0 && serverGuardEnd > serverGuardStart);
+  const serverGuard = api.slice(serverGuardStart, serverGuardEnd);
+  assert.match(serverGuard, /app_metadata\?\.providers/);
+  assert.match(serverGuard, /linkedProviders\.includes\("google"\)/);
+});
