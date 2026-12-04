@@ -14,7 +14,7 @@ import { parseQuestionImportRows, validateQuestionInput, validateStatusTransitio
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
-import { selectDifficultyBalancedQuestions } from "./cbt-difficulty-blueprint.mjs";
+import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -3134,6 +3134,8 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
+      const distribution = validateDifficultyDistributionBySubject(body.rows as Record<string, unknown>[]);
+      if (!distribution.valid) return json({ error: "Question import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors }, 400);
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
