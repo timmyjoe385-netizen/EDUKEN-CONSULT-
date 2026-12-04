@@ -145,11 +145,15 @@ test('student navigation menu opens and a chosen destination loads on the first 
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     const menuButton = page.getByRole('button', { name: 'Open navigation' });
+    let link;
     if (await menuButton.isVisible()) {
       await menuButton.click();
       await expect(page.locator('#primary-navigation')).toBeVisible();
+      link = page.locator('#primary-navigation').getByRole('link', { name: 'Admissions', exact: true });
+    } else {
+      link = page.locator('#desktop-primary-navigation').getByRole('link', { name: 'Admissions', exact: true });
     }
-    const link = page.locator('#primary-navigation').getByRole('link', { name: 'Admissions', exact: true });
+    await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/admissions$/);
     await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
