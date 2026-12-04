@@ -87,13 +87,22 @@ test("OneSignal identities are bound to the signed-in EDUKEN account and cleared
   assert.match(api, /target_channel: "push"/);
 });
 
-test("browser permission is requested only after the student activates the control", () => {
+test("browser permission uses one top-of-screen Allow prompt and remains user-initiated", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
-  assert.match(hub, /onClick=\{\(\) => void enableBrowserPush\(\)\}/);
+  assert.match(hub, /aria-label="Allow EDUKEN notifications"/);
+  assert.match(hub, /browserPushPromptVisible/);
+  assert.match(hub, /'Allow'/);
   assert.match(hub, /permissionNative !== 'granted'/);
-  assert.match(hub, /Your in-app EDUKEN inbox remains active/);
   assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
+  assert.doesNotMatch(hub, /Turn on notifications|Not now/);
+});
+
+test("previously approved browser notifications reconnect automatically at sign-in", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /permission === 'granted'/);
+  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(hub, /await OneSignal\.User\.PushSubscription\.optIn\(\)/);
 });
 
 test("browser push subscriptions are disabled by default on every supported content type", () => {
@@ -139,11 +148,11 @@ test("updates admin payload only writes columns supported by the updates table",
   assert.doesNotMatch(updateMapper, /notify_on_publish|notifyOnPublish/);
 });
 
-test("students can opt out of OneSignal browser push without disabling the in-app inbox", () => {
+test("students do not see separate browser-push enable or disable controls in notification settings", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /OneSignal\.User\.PushSubscription\.optOut\(\)/);
-  assert.match(hub, /Turn off browser notifications on this device/);
-  assert.match(hub, /Your in-app EDUKEN inbox remains active/);
+  assert.doesNotMatch(hub, /disableBrowserPush|PushSubscription\.optOut\(\)|Turn off browser notifications/);
+  assert.doesNotMatch(hub, /Enable phone notifications/);
+  assert.match(hub, /Your in-app inbox already works automatically/);
 });
 
 
