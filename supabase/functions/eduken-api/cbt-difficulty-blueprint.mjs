@@ -64,3 +64,40 @@ export function selectDifficultyBalancedQuestions(available, total, shuffle = it
 
   return { questions: shuffle(selected), targets, actual, fallbackUsed: DIFFICULTY_ORDER.some(level => actual[level] < targets[level]), available: available.length };
 }
+
+
+export function validateDifficultyDistributionBySubject(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return { valid: false, errors: [{ code: "empty_batch", message: "Provide at least one question." }] };
+  }
+  const groups = new Map();
+  rows.forEach((row, index) => {
+    const subject = String(row?.subject || "").trim();
+    const difficulty = String(row?.difficulty || "").trim().toLowerCase();
+    if (!subject) return;
+    if (!groups.has(subject)) groups.set(subject, []);
+    groups.get(subject).push({ difficulty, row: index + 2 });
+  });
+  const errors = [];
+  for (const [subject, items] of groups) {
+    const actual = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, 0]));
+    for (const item of items) {
+      if (Object.hasOwn(actual, item.difficulty)) actual[item.difficulty]++;
+      else errors.push({ code: "invalid_difficulty_in_batch", subject, row: item.row, difficulty: item.difficulty });
+    }
+    const expected = getDifficultyTargets(items.length);
+    for (const level of DIFFICULTY_ORDER) {
+      if (actual[level] !== expected[level]) {
+        errors.push({
+          code: "wrong_difficulty_distribution",
+          subject,
+          level,
+          actual: actual[level],
+          expected: expected[level],
+          subjectTotal: items.length,
+        });
+      }
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
