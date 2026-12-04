@@ -98,6 +98,18 @@ test("browser permission uses one top-of-screen Allow prompt and remains user-in
   assert.doesNotMatch(hub, /Turn on notifications|Not now/);
 });
 
+
+test("OneSignal is prepared before Allow and native permission is requested before any async login", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /setBrowserPushReady\(true\)/);
+  const start = hub.indexOf("  const enableBrowserPush = async () => {");
+  const end = hub.indexOf("\n  };", start);
+  const handler = hub.slice(start, end);
+  assert.ok(start >= 0 && end > start, "Allow handler exists");
+  assert.ok(handler.indexOf("OneSignal.Notifications.requestPermission()") < handler.indexOf("await OneSignal.login"), "native permission prompt is invoked before async login");
+  assert.match(hub, /disabled=\{browserPushBusy \|\| !browserPushReady\}/);
+});
+
 test("previously approved browser notifications reconnect automatically at sign-in", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /permission === 'granted'/);
