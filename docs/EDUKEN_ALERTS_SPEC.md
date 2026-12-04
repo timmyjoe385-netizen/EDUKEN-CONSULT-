@@ -89,8 +89,9 @@ The OneSignal App ID is configured in the browser integration. The REST API Key 
 
 - Confirmed the preview Supabase project contains the EDUKEN Alerts metadata, browser-push and topic-subscription migrations, plus the PR #256 weekly-recognition migrations.
 - Confirmed the preview `eduken-api` Edge Function is active at version 75 and its deployed `index.ts` exactly matches this PR branch.
-- Confirmed the preview homepage and CBT page render without visible errors; the OneSignal v16 page SDK is present and fetched, and the root `OneSignalSDKWorker.js` returns JavaScript rather than the SPA fallback.
-- Confirmed the CBT questions API returns HTTP 200 with 100 questions and does not expose answer keys or explanations.
+- Earlier preview QA confirmed the homepage and CBT page render, the OneSignal v16 SDK loads, the root `OneSignalSDKWorker.js` returns JavaScript, and the CBT questions API returns 100 questions without answer keys or explanations.
+- A fresh unauthenticated scrape of `/my-eduken` still shows the older `Smart Alerts` copy and does not prove the latest single-Allow prompt is deployed. The signed-in prompt is conditional on an authenticated student session, so this unauthenticated check cannot verify its visibility.
+- A browser automation attempt to inspect the signed-in preview was not started because the connected browser-testing wallet is below zero; no browser test was executed.
 - The preview `ONESIGNAL_REST_API_KEY` cannot be inspected through the available Supabase connection; verify secret presence through the Supabase Dashboard without revealing its value.
-- Remaining: verify real signed-in Android push delivery, click-through, logout/account switching and certificate download/QR behavior.
+- Remaining: deploy the latest PR head to the isolated preview, verify the signed-in single-Allow prompt, then test real Android push delivery, click-through, logout/account switching and certificate download/QR behavior.
 - No production project, production Worker, production secret or production deployment was changed.
