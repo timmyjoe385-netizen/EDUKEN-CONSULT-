@@ -265,7 +265,7 @@ test('homepage exposes the aggregate calculator from the primary navigation and 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-  const navigationLink = page.locator('#primary-navigation a[href="/aggregate-calculator"]');
+  const navigationLink = page.locator('#desktop-primary-navigation a[href="/aggregate-calculator"]');
   const heroLink = page.locator('.hero-actions a[href="/aggregate-calculator"]');
   await expect(navigationLink).toContainText('Aggregate Calculator');
   await expect(navigationLink).toBeVisible();
@@ -711,8 +711,9 @@ test('mobile navigation opens and closes accessibly', async ({ page }) => {
   await expect(navigation).toBeVisible();
   await navigation.getByRole('link', { name: 'Admissions' }).click();
   await expect(page).toHaveURL(/\/admissions$/);
-  // The dedicated route renders its own header, so the homepage mobile menu is unmounted.
-  await expect(page.locator('#primary-navigation')).toHaveCount(0);
+  // Shared navigation remains mounted on every public route; the drawer closes after navigation.
+  await expect(page.locator('#primary-navigation')).toHaveCount(1);
+  await expect(page.locator('#primary-navigation')).toBeHidden();
 });
 
 test('global search results can be cleared accessibly', async ({ page }) => {
@@ -1007,7 +1008,9 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
 
   // The student workspace is the public account destination; admin access stays private.
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const studentWorkspaceLink = page.getByRole('link', { name: /My EDUKEN/ });
+  const menuButton = page.getByRole('button', { name: 'Open navigation' });
+  if (await menuButton.isVisible()) await menuButton.click();
+  const studentWorkspaceLink = page.locator('a[href="/my-eduken"]:visible').first();
   await expect(studentWorkspaceLink).toBeVisible();
   await expect(studentWorkspaceLink).toHaveAttribute('href', '/my-eduken');
   await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
@@ -1088,7 +1091,9 @@ test('public header links to the student workspace without exposing generic sign
   );
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('link', { name: /My EDUKEN/ })).toBeVisible();
+  const menuButton = page.getByRole('button', { name: 'Open navigation' });
+  if (await menuButton.isVisible()) await menuButton.click();
+  await expect(page.locator('a[href="/my-eduken"]:visible').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);
   await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /Sign in to get a wallet/i })).toBeVisible();
@@ -2326,7 +2331,9 @@ test('educational updates can be filtered by their published subject category', 
 test('student workspace is available on its own route and is not appended to the public homepage', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.platform-hub')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /My EDUKEN/i }).first()).toHaveAttribute('href', '/my-eduken');
+  const menuButton = page.getByRole('button', { name: 'Open navigation' });
+  if (await menuButton.isVisible()) await menuButton.click();
+  await expect(page.locator('a[href="/my-eduken"]:visible').first()).toHaveAttribute('href', '/my-eduken');
 
   await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveTitle(/EDUKEN CONSULT/i);
