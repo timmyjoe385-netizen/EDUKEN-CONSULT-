@@ -30,3 +30,14 @@ test("new-subject QA rejects missing explanations, repeated options and non-orig
   assert.ok(report.errors.some(x=>x.code==="options_not_four_distinct"));
   assert.ok(report.errors.some(x=>x.code==="non_original_source"));
 });
+
+test("the bank QA rejects a subject batch that misses the approved 5/20/55/20 split",()=>{
+  const rows=[];
+  for(const subject of ["Christian Religious Studies","Commerce","Principles of Accounts"]){
+    for(let i=0;i<200;i++)rows.push({subject,topic:"Topic "+(i%30),question_text:"Evaluate the accounting treatment for transaction reference "+subject+i+" in business case "+(i*11)+".",option_A:"Option A "+i,option_B:"Option B "+i,option_C:"Option C "+i,option_D:"Option D "+i,correct_option:["A","B","C","D"][i%4],explanation:"This explanation gives the reason for the correct response "+i+".",difficulty:i<10?"easy":i<50?"medium":i<160?"hard":"very_hard",source_type:"original",source_name:"EDUKEN original practice bank",source_year:"",provenance_notes:"Original question written for EDUKEN.",licensing_notes:"Original EDUKEN-authored practice content; no copied past-question text."});
+  }
+  rows[0].difficulty="medium";
+  const report=validateNewSubjectBank(rows);
+  assert.equal(report.valid,false);
+  assert.ok(report.errors.some(x=>x.code==="wrong_difficulty_distribution"));
+});
