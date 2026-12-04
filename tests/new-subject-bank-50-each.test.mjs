@@ -52,7 +52,7 @@ test("all question rows have required fields, four distinct options and valid an
     assert.equal(new Set(options).size,4,`row ${index+2}: options must be distinct`);
     assert.ok(LETTERS.includes(q.correct_option),`row ${index+2}: invalid answer key`);
     assert.ok(q.explanation.length>=12,`row ${index+2}: explanation too short`);
-    assert.ok(["easy","medium","hard"].includes(q.difficulty));
+    assert.ok(["easy","medium","hard","very_hard"].includes(q.difficulty));
     assert.equal(q.source_type,"original");
     assert.match(q.provenance_notes,/original/i);
     assert.match(q.licensing_notes,/original/i);
