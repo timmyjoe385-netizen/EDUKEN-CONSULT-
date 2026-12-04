@@ -47,6 +47,12 @@ const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
 
+const isPublicJambCatalogueService = (service: any) => {
+  if (!isJambCatalogueService(service)) return false;
+  const name = String(service?.name || '').trim();
+  return !(service?.is_test_only === true || String(service?.is_test_only).toLowerCase() === 'true' || service?.is_test_service === true || /\\btest\\s*only\\b|synthetic service/i.test(name));
+};
+
 const WA = 'https://wa.me/2348129811733';
 const channel = 'https://whatsapp.com/channel/0029VbCwMut3WHTfyxih1U0g';
 
@@ -2857,7 +2863,7 @@ function App() {
                 <p>Only services configured in the EDUKEN service catalogue appear here. Availability and prices are shown as currently recorded.</p>
               </div>
               <div className="services-page-grid">
-                {content.services.filter(isJambCatalogueService).map((service) => {
+                {content.services.filter(isPublicJambCatalogueService).map((service) => {
                   const price = Number(service.price);
                   const hasPrice = service.price !== null && service.price !== undefined && String(service.price).trim() !== '' && Number.isFinite(price) && price > 0;
                   const available = service.is_available !== false;
@@ -2880,7 +2886,7 @@ function App() {
                   );
                 })}
               </div>
-              {!loading && !contentLoadFailed && !content.services.some(isJambCatalogueService) ? <p className="services-page-empty">No JAMB catalogue services are currently published. Please check back later or contact EDUKEN for guidance.</p> : null}
+              {!loading && !contentLoadFailed && !content.services.some(isPublicJambCatalogueService) ? <p className="services-page-empty">No JAMB catalogue services are currently published. Please check back later or contact EDUKEN for guidance.</p> : null}
             </section>
             <section className="services-page-section">
               <div className="section-head">
@@ -3468,7 +3474,7 @@ function App() {
             <p>Choose a service, review its requirements and check availability before requesting assistance.</p>
           </div>
           <div className="jamb-service-grid">
-            {content.services.filter(isJambCatalogueService).map((service, index) => {
+            {content.services.filter(isPublicJambCatalogueService).map((service, index) => {
               const price = Number(service.price);
               const hasPrice = service.price !== null && service.price !== undefined && String(service.price).trim() !== '' && Number.isFinite(price) && price > 0;
               const available = service.is_available !== false;
@@ -3515,7 +3521,7 @@ function App() {
               );
             })}
           </div>
-          {!loading && !contentLoadFailed && !content.services.some(isJambCatalogueService) ? <div className="admin-empty jamb-catalogue-empty">The JAMB catalogue has not been set up yet. Open Admin → Services and choose “Add JAMB service templates”.</div> : null}
+          {!loading && !contentLoadFailed && !content.services.some(isPublicJambCatalogueService) ? <div className="admin-empty jamb-catalogue-empty">The JAMB catalogue has not been set up yet. Open Admin → Services and choose “Add JAMB service templates”.</div> : null}
           <p className="jamb-catalogue-safety">This form collects a service request only; it does not take payment. Never send your NIN, OTP, JAMB password, email password or bank-card details through this form.</p>
         </section>
 
