@@ -304,17 +304,33 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
  * and notes such as "(tomorrow)"). Empty optional deadlines are stored as NULL.
  */
 
-const oneSignalAppId = () => Deno.env.get("ONESIGNAL_APP_ID") || "1103f6e1-a4c2-4c83-847f-81b58e84b745";
+const oneSignalAppId = () => {
+  // Each Supabase project is paired with exactly one EDUKEN OneSignal app.
+  // Preview and production must never share subscribers or delivery credentials.
+  const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
+  const expectedAppId = isPreviewProject
+    ? "f4d75482-cc32-4f88-8f7d-f917ce59715e"
+    : "1103f6e1-a4c2-4c83-847f-81b58e84b745";
+  const configuredAppId = Deno.env.get("ONESIGNAL_APP_ID") || "";
+  if (configuredAppId && configuredAppId !== expectedAppId) {
+    throw new Error("The configured OneSignal app does not match this EDUKEN environment.");
+  }
+  return expectedAppId;
+};
 const oneSignalRestApiKey = () => Deno.env.get("ONESIGNAL_REST_API_KEY") || "";
 
 function previewOriginFromRequest(req: Request) {
   const rawOrigin = req.headers.get("origin") || "";
   let origin: URL;
   try { origin = new URL(rawOrigin); } catch {
-    throw new Error("Browser push requires a valid EDUKEN preview origin.");
+    throw new Error("Browser push requires a valid EDUKEN website origin.");
   }
-  if (origin.protocol !== "https:" || !origin.hostname.endsWith("-eduken-consult.timmyjoe385.workers.dev")) {
-    throw new Error("Browser push is restricted to the EDUKEN preview website during testing.");
+  const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
+  const expectedHost = isPreviewProject
+    ? "eduken-consult-preview.timmyjoe385.workers.dev"
+    : "eduken-consult.timmyjoe385.workers.dev";
+  if (origin.protocol !== "https:" || origin.hostname.toLowerCase() !== expectedHost || origin.port || origin.username || origin.password) {
+    throw new Error("Browser push is restricted to the matching EDUKEN preview or production website.");
   }
   return origin.origin;
 }
