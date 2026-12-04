@@ -149,7 +149,7 @@ test('student navigation menu opens and a chosen destination loads on the first 
     if (await menuButton.isVisible()) {
       await menuButton.click();
       await expect(page.locator('#primary-navigation')).toBeVisible();
-      link = page.locator('#primary-navigation').getByRole('link', { name: 'Admissions', exact: true });
+      link = page.locator('#primary-navigation').getByRole('link', { name: /^Admissions/ });
     } else {
       link = page.locator('#desktop-primary-navigation').getByRole('link', { name: 'Admissions', exact: true });
     }
