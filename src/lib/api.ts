@@ -237,11 +237,24 @@ export const auth = {
       return new Promise(() => undefined);
     }
 
+    // Request the OAuth URL through fetch so the Supabase publishable key is
+    // sent in the required apikey header. A direct browser navigation cannot
+    // attach that header and can fail on isolated preview projects.
     const url = new URL(SUPABASE_URL + '/auth/v1/authorize');
     url.searchParams.set('provider', 'google');
     url.searchParams.set('redirect_to', redirectTo);
     url.searchParams.set('scopes', 'openid email profile');
-    window.location.assign(url.toString());
+    url.searchParams.set('skip_http_redirect', 'true');
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: { apikey: SUPABASE_KEY },
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || typeof result.url !== 'string') {
+      const reason = String(result.msg || result.message || result.error_description || result.error || '');
+      throw new Error(reason || 'Google sign-in could not be started. Please check the preview Auth provider configuration.');
+    }
+    window.location.assign(result.url);
     return new Promise(() => undefined);
   },
   completeOAuthCallback: async () => {
