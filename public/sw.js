@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eduken-consult-v3-safe-fallback';
+const CACHE_NAME = 'eduken-consult-v4-notification-refresh';
 const APP_SHELL = [
   './',
   './index.html',
