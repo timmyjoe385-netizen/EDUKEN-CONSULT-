@@ -13,6 +13,16 @@ type WeeklyChampion = {
   detail: string;
   attempts_count: number;
 };
+type WeeklyAward = {
+  username_snapshot: string;
+  week_start: string;
+  week_end: string;
+  award_rank: number;
+  score: number;
+  total: number;
+  percentage: number;
+  published_at: string;
+};
 type LeaderboardRow = {
   rank: number;
   username: string;
@@ -32,6 +42,8 @@ export default function StudentArena() {
   const [signedIn] = useState(() => auth.isGoogleSignedIn());
   const [champions, setChampions] = useState<WeeklyChampion[]>([]);
   const [loadingChampions, setLoadingChampions] = useState(true);
+  const [weeklyAwards, setWeeklyAwards] = useState<WeeklyAward[]>([]);
+  const [loadingWeeklyAwards, setLoadingWeeklyAwards] = useState(true);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [username, setUsername] = useState('');
@@ -58,6 +70,21 @@ export default function StudentArena() {
       })
       .finally(() => {
         if (active) setLoadingChampions(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/api/cbt/weekly-champions')
+      .then(result => {
+        if (active) setWeeklyAwards(Array.isArray(result.data?.champions) ? result.data.champions : []);
+      })
+      .catch(() => {
+        if (active) setWeeklyAwards([]);
+      })
+      .finally(() => {
+        if (active) setLoadingWeeklyAwards(false);
       });
     return () => { active = false; };
   }, []);
@@ -131,6 +158,10 @@ export default function StudentArena() {
     }
   };
 
+  const latestAwardWeek = weeklyAwards[0]?.week_start;
+  const latestWeeklyAwards = latestAwardWeek ? weeklyAwards.filter(award => award.week_start === latestAwardWeek) : [];
+  const formatAwardDate = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+
   return (
     <section className="student-arena" aria-labelledby="student-arena-title">
       <div className="student-arena-heading">
@@ -141,6 +172,30 @@ export default function StudentArena() {
         </div>
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
+
+      <section className="student-arena-champions" aria-label="EDUKEN weekly Top 3 champions">
+        <div className="student-arena-champions-heading">
+          <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Weekly Top 3 🏆</h3></div>
+          <small>Officially approved winners</small>
+        </div>
+        {loadingWeeklyAwards ? (
+          <p className="student-arena-loading" role="status">Loading EDUKEN champions…</p>
+        ) : latestWeeklyAwards.length ? (
+          <div className="student-arena-champion-grid">
+            {latestWeeklyAwards.map(award => (
+              <article className="student-arena-champion" key={award.week_start + '-' + award.award_rank}>
+                <span aria-hidden="true">{['🥇', '🥈', '🥉'][award.award_rank - 1]}</span>
+                <small>#{award.award_rank} · {formatAwardDate(award.week_start)} – {formatAwardDate(award.week_end)}</small>
+                <strong>@{award.username_snapshot}</strong>
+                <b>{award.score}/{award.total} · {Number(award.percentage).toFixed(1)}%</b>
+                <p>Recognised by EDUKEN CONSULT</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="student-arena-empty">The weekly Top 3 will appear here after EDUKEN approves the winners.</div>
+        )}
+      </section>
 
       <section className="student-arena-champions" aria-label="This week's champions">
         <div className="student-arena-champions-heading">
