@@ -46,10 +46,11 @@ test("certificate QR opens the canonical public verification page", () => {
   assert.match(studentUi, /window\.location\.origin/);
   assert.match(studentUi, /\/verify\/certificate/);
   assert.match(verificationPage, /\/api\/cbt\/certificate\/verify\//);
-  assert.match(verificationPage, /certificate_name_snapshot/);
+  assert.doesNotMatch(verificationPage, /certificate_name_snapshot/);
   assert.doesNotMatch(verificationPage, /username_snapshot/);
   const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
+  assert.doesNotMatch(publicVerifyHandler, /certificate_name_snapshot/);
   assert.match(app, /CertificateVerificationPage/);
   assert.match(app, /A-Za-z0-9/);
 });
