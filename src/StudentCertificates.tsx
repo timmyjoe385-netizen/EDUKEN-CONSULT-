@@ -116,114 +116,51 @@ export default function StudentCertificates() {
     if (!selected) throw new Error("Select an approved certificate first.");
     const verifyUrl = window.location.origin + "/verify/certificate/" + encodeURIComponent(selected.certificate_id);
     const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=2&data=" + encodeURIComponent(verifyUrl);
-    const qr = await loadCertificateImage(qrUrl);
+    const [template, qr] = await Promise.all([
+      loadCertificateImage("/eduken-certificate-template.png"),
+      loadCertificateImage(qrUrl),
+    ]);
     const canvas = document.createElement("canvas");
-    canvas.width = 1536; canvas.height = 1024;
+    canvas.width = 1536;
+    canvas.height = 1024;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Your browser could not prepare the certificate.");
-    const w=canvas.width,h=canvas.height;
-    const gold="#d5a72e", deep="#064c2b", dark="#073d25", ivory="#fffdf7";
-    const line=(x1:number,y1:number,x2:number,y2:number,color:string,width:number)=>{
-      ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
+
+    // The source artwork is the approved EDUKEN certificate. Only the masked
+    // student-specific fields are written here; the original artwork is kept intact.
+    const gold = "#d5a72e";
+    const green = "#07502d";
+    const dark = "#071b12";
+    const text = (value: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = "center") => {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(value, x, y);
     };
-    const path=(points:number[][],fill:string,stroke?:string)=>{
-      ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
-      for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
-      ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}
+    const fitText = (value: string, maxWidth: number, startSize: number, minSize: number, family: string, weight = "") => {
+      let size = startSize;
+      ctx.font = weight + size + "px " + family;
+      while (ctx.measureText(value).width > maxWidth && size > minSize) {
+        size -= 2;
+        ctx.font = weight + size + "px " + family;
+      }
+      return ctx.font;
     };
-    const text=(value:string,x:number,y:number,font:string,color:string,align:CanvasTextAlign="center")=>{
-      ctx.font=font;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(value,x,y);
-    };
-    // Warm ivory paper with subtle central light.
-    ctx.fillStyle=ivory;ctx.fillRect(0,0,w,h);
-    const glow=ctx.createRadialGradient(770,490,100,770,490,850);
-    glow.addColorStop(0,"#ffffff");glow.addColorStop(.72,"#fffefa");glow.addColorStop(1,"#f4f0df");
-    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-    // Deep green and gold sweeping corner frame.
-    ctx.fillStyle=deep;ctx.fillRect(0,0,w,36);ctx.fillRect(0,h-36,w,36);
-    path([[0,0],[320,0],[0,260]],deep);path([[0,0],[205,0],[0,180]],"#08713b");
-    path([[0,0],[118,0],[0,116]],gold);path([[1536,0],[1210,0],[1536,290]],deep);
-    path([[1536,0],[1390,0],[1536,155]],gold);path([[1536,1024],[1210,1024],[1536,750]],deep);
-    path([[0,1024],[360,1024],[0,735]],deep);path([[0,1024],[185,1024],[0,865]],gold);
-    // Layered sweeping gold pinstripes at each corner.
-    ctx.lineCap="round";
-    ctx.beginPath();ctx.moveTo(40,0);ctx.bezierCurveTo(115,155,150,220,0,355);ctx.strokeStyle=gold;ctx.lineWidth=10;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(1490,0);ctx.bezierCurveTo(1370,180,1450,220,1536,330);ctx.strokeStyle=gold;ctx.lineWidth=10;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,910);ctx.bezierCurveTo(130,990,180,1000,390,1024);ctx.strokeStyle=gold;ctx.lineWidth=9;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(1536,870);ctx.bezierCurveTo(1410,950,1380,1000,1190,1024);ctx.strokeStyle=gold;ctx.lineWidth=9;ctx.stroke();
-    // Fine inner gold keyline and pale botanical flourishes.
-    ctx.strokeStyle="#d7b85f";ctx.lineWidth=3;ctx.strokeRect(34,34,1468,956);
-    ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle="#b9a45e";ctx.lineWidth=5;
-    for(const side of [0,1]){ctx.save();if(side){ctx.translate(w,0);ctx.scale(-1,1);}
-      for(let i=0;i<7;i++){const y=250+i*43;ctx.beginPath();ctx.ellipse(65+i*7,y,22,62,-.45,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(35,y+40);ctx.quadraticCurveTo(110,y+100,125,y+175);ctx.stroke();}
-      ctx.restore();}
-    ctx.restore();
-    // EDUKEN crest: cap, open book and laurel wreath.
-    ctx.save();ctx.translate(145,120);
-    ctx.strokeStyle=gold;ctx.lineWidth=6;
-    ctx.beginPath();ctx.arc(0,0,76,.72,2.42);ctx.stroke();ctx.beginPath();ctx.arc(0,0,76,.72,2.42);ctx.scale(-1,1);ctx.stroke();ctx.scale(-1,1);
-    path([[-54,-30],[0,-56],[54,-30],[0,-5]],"#071f17");
-    ctx.fillStyle="#08743d";ctx.beginPath();ctx.moveTo(-43,-17);ctx.lineTo(-5,-4);ctx.lineTo(-5,43);ctx.quadraticCurveTo(-34,27,-43,20);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(43,-17);ctx.lineTo(5,-4);ctx.lineTo(5,43);ctx.quadraticCurveTo(34,27,43,20);ctx.closePath();ctx.fill();
-    line(-2,-4,-2,44,"#f6e9b6",3);ctx.restore();
-    text("EDUKEN",238,91,"bold 47px Georgia",dark,"left");
-    text("CONSULT",238,135,"bold 47px Georgia",dark,"left");
-    text("LEARN • COMPETE • IMPROVE",240,166,"bold 15px Arial","#173e2b","left");
-    // Gold CBT medal and green tails.
-    ctx.save();ctx.translate(1370,120);
-    path([[-52,74],[-22,74],[-8,155],[-47,126]],deep,gold);
-    path([[18,74],[48,74],[58,126],[20,155]],deep,gold);
-    const med=ctx.createRadialGradient(-25,-35,5,0,0,95);med.addColorStop(0,"#fff1a2");med.addColorStop(.5,"#e4b936");med.addColorStop(1,"#a8730c");
-    ctx.beginPath();ctx.arc(0,0,88,0,Math.PI*2);ctx.fillStyle=med;ctx.fill();ctx.strokeStyle="#f8dc72";ctx.lineWidth=9;ctx.stroke();
-    ctx.beginPath();ctx.arc(0,0,72,0,Math.PI*2);ctx.strokeStyle="#9c741c";ctx.lineWidth=3;ctx.stroke();
-    text("★  ★  ★",0,-39,"bold 18px Georgia",dark);
-    text("EDUKEN",0,-4,"bold 26px Georgia",dark);text("CBT",0,28,"bold 34px Georgia",dark);
-    text("★  ★  ★",0,54,"bold 18px Georgia",dark);ctx.restore();
-    // Main title and divider.
-    text("CERTIFICATE",768,260,"bold 112px Georgia",dark);
-    line(290,325,1246,325,gold,3);
-    text("O F   A C H I E V E M E N T",768,345,"bold 39px Georgia","#b48620");
-    text("This certificate is proudly presented to",768,398,"bold 30px Georgia","#171717");
-    const recipient=profile?.certificate_name||"Student Name";
-    let nameSize=104;ctx.font="italic "+nameSize+"px cursive";
-    while(ctx.measureText(recipient).width>980&&nameSize>58){nameSize-=3;ctx.font="italic "+nameSize+"px cursive";}
-    text(recipient,768,474,"italic "+nameSize+"px cursive","#071b12");
-    line(300,522,1230,522,gold,4);
-    text("In recognition of outstanding performance as",768,554,"bold 29px Georgia","#171717");
-    // Rank ribbon with folded gold edges and cup emblem.
-    path([[190,582],[1235,582],[1282,668],[1235,680],[190,680],[235,630]],deep,gold);
-    text("🏆",298,631,"bold 47px Georgia","#f5cf58");
-    let rankFont=34;ctx.font="bold "+rankFont+"px Georgia";
-    while(ctx.measureText(rankLabel(selected.award_rank)).width>830&&rankFont>23)rankFont-=2;
-    text(rankLabel(selected.award_rank),775,635,"bold "+rankFont+"px Georgia","#fff7df");
-    // Trophy, laurels and star crown at the right of the award line.
-    ctx.save();ctx.translate(1390,575);ctx.fillStyle="#d49a10";ctx.strokeStyle="#b47c09";ctx.lineWidth=7;
-    for(let i=0;i<5;i++){const a=-Math.PI*.85+i*Math.PI*.425;ctx.beginPath();ctx.arc(Math.cos(a)*48,Math.sin(a)*48,7,0,Math.PI*2);ctx.fill();}
-    ctx.beginPath();ctx.moveTo(-40,-20);ctx.lineTo(40,-20);ctx.lineTo(28,36);ctx.quadraticCurveTo(0,60,-28,36);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.arc(-42,4,22,-Math.PI/2,Math.PI/2);ctx.stroke();ctx.beginPath();ctx.arc(42,4,22,Math.PI/2,-Math.PI/2);ctx.stroke();
-    ctx.fillRect(-8,37,16,42);ctx.fillRect(-30,78,60,12);ctx.restore();
-    // Competition information, dates and score.
-    text("EDUKEN Weekly CBT Competition",768,720,"bold 37px Georgia","#111");
-    const startDate=new Date(selected.week_start+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-    const endDate=new Date(selected.week_end+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
-    text("Week: "+startDate+"  –  "+endDate+"   |   Score: "+selected.percentage+"%",768,762,"27px Georgia","#171717");
-    text("Your dedication and hard work inspire excellence!",768,811,"italic bold 30px Georgia","#14291d");
-    // Motto ribbon.
-    path([[450,840],[1065,840],[1087,878],[1065,916],[450,916],[470,878]],deep,gold);
-    text("Keep Learning. Keep Improving. Keep Winning!",768,879,"bold 25px Georgia","#fff8e2");
-    // QR verification block in lower-left green corner.
-    ctx.fillStyle="#fff";ctx.fillRect(28,870,130,130);ctx.strokeStyle="#d6b45a";ctx.lineWidth=4;ctx.strokeRect(28,870,130,130);
-    ctx.drawImage(qr,34,876,118,118);
-    text("Verify this certificate",170,914,"bold 17px Georgia","#fff","left");
-    text("at: "+window.location.host,170,940,"bold 16px Georgia","#fff","left");
-    text("/verify/certificate",170,965,"bold 15px Georgia","#fff","left");
-    // Signature and unique certificate identifier.
-    text("EDUKEN Team",770,949,"italic 38px cursive","#111");
-    line(650,970,890,970,gold,2);
-    text("Authorized Signature",770,989,"bold 17px Georgia","#171717");
-    text("EDUKEN CONSULT",770,1008,"bold 17px Georgia","#171717");
-    text("Certificate ID:",1360,965,"bold 19px Georgia","#171717");
-    text(selected.certificate_id,1360,990,"bold 18px Georgia","#171717");
+
+    const recipient = profile?.certificate_name?.trim() || "Student";
+    text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
+    text(rankLabel(selected.award_rank), 785, 620, fitText(rankLabel(selected.award_rank), 780, 36, 22, "Georgia", "bold "), "#fff8e3");
+
+    const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const weekAndScore = "Week: " + startDate + "  |  " + endDate + "   |   Score: " + selected.percentage + "%";
+    text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
+
+    ctx.drawImage(qr, 29, 850, 126, 126);
+    // Keep the verification instruction and branded frame from the master artwork.
+    text(selected.certificate_id, 1230, 955, fitText(selected.certificate_id, 390, 20, 12, "Georgia", "bold "), "#171717");
     return canvas;
   }
 
