@@ -78,3 +78,12 @@ test("weekly recognition uses Nigeria-local calendar boundaries", () => {
   assert.match(migration, /\(b\.starts_on \+ 7\)::timestamp at time zone 'Africa\/Lagos'/);
   assert.match(admin, /timeZone: "Africa\/Lagos"/);
 });
+
+
+test("public weekly Top 3 announcements are displayed on the Student Arena", () => {
+  const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
+  assert.match(arena, /\/api\/cbt\/weekly-champions/);
+  assert.match(arena, /EDUKEN RECOGNITION/);
+  assert.match(arena, /Weekly Top 3/);
+  assert.match(arena, /username_snapshot/);
+});
