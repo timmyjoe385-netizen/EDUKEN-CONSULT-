@@ -1020,7 +1020,7 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<!doctype html><title>OAuth hand-off intercepted by Playwright</title>',
+      body: JSON.stringify({ url: 'https://oauth.example.test/authorize?provider=google' }),
     }),
   );
 
@@ -1032,11 +1032,11 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
   await expect(page.locator('.admin-shell')).toHaveCount(0);
 
   const siteOrigin = new URL(page.url()).origin;
-  const authNavigation = page.waitForRequest(
-    request => request.isNavigationRequest() && request.url().startsWith(authorizeEndpoint),
+  const authRequest = page.waitForRequest(
+    request => request.url().startsWith(authorizeEndpoint),
   );
   await page.getByRole('button', { name: /Continue with Google/i }).click();
-  const authUrl = new URL((await authNavigation).url());
+  const authUrl = new URL((await authRequest).url());
   expect(authUrl.searchParams.get('provider')).toBe('google');
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
@@ -1848,7 +1848,7 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<!doctype html><title>OAuth hand-off intercepted by Playwright</title>',
+      body: JSON.stringify({ url: 'https://oauth.example.test/authorize?provider=google' }),
     }),
   );
 
@@ -1858,11 +1858,11 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
   await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toBeVisible();
 
   const siteOrigin = new URL(page.url()).origin;
-  const authNavigation = page.waitForRequest(
-    request => request.isNavigationRequest() && request.url().startsWith(authorizeEndpoint),
+  const authRequest = page.waitForRequest(
+    request => request.url().startsWith(authorizeEndpoint),
   );
   await page.getByRole('button', { name: /Continue with Google/i }).click();
-  const authUrl = new URL((await authNavigation).url());
+  const authUrl = new URL((await authRequest).url());
   expect(authUrl.searchParams.get('provider')).toBe('google');
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
