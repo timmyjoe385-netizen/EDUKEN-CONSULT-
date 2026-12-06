@@ -127,8 +127,36 @@ export default function StudentCertificates() {
     if (!ctx) throw new Error("Your browser could not prepare the certificate.");
     ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
 
-    // The source artwork is the approved EDUKEN certificate. Only the masked
-    // student-specific fields are written here; the original artwork is kept intact.
+    // The approved master artwork contains example data. Clear only those
+    // variable fields before writing the student's award details, preserving
+    // the original border, banner, trophy, signature and EDUKEN branding.
+    const paperName = ctx.createLinearGradient(350, 410, 1185, 515);
+    paperName.addColorStop(0, "#fffdf7");
+    paperName.addColorStop(0.5, "#fffefb");
+    paperName.addColorStop(1, "#fffdf7");
+    ctx.fillStyle = paperName;
+    ctx.fillRect(350, 410, 835, 105);
+
+    const banner = ctx.createLinearGradient(370, 0, 1210, 0);
+    banner.addColorStop(0, "#07502d");
+    banner.addColorStop(0.5, "#0b6134");
+    banner.addColorStop(1, "#064526");
+    ctx.fillStyle = banner;
+    ctx.fillRect(370, 590, 840, 58);
+
+    const paperDetails = ctx.createLinearGradient(430, 0, 1120, 0);
+    paperDetails.addColorStop(0, "#fffdf7");
+    paperDetails.addColorStop(0.5, "#fffefb");
+    paperDetails.addColorStop(1, "#fffdf7");
+    ctx.fillStyle = paperDetails;
+    ctx.fillRect(430, 718, 690, 40);
+
+    const paperId = ctx.createLinearGradient(1000, 0, 1320, 0);
+    paperId.addColorStop(0, "#fffdf7");
+    paperId.addColorStop(1, "#f8f1df");
+    ctx.fillStyle = paperId;
+    ctx.fillRect(1000, 934, 320, 32);
+
     const dark = "#071b12";
     const text = (value: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = "center") => {
       ctx.font = font;
@@ -158,7 +186,7 @@ export default function StudentCertificates() {
 
     ctx.drawImage(qr, 29, 850, 126, 126);
     // Keep the verification instruction and branded frame from the master artwork.
-    text(selected.certificate_id, 1230, 955, fitText(selected.certificate_id, 390, 20, 12, "Georgia", "bold "), "#171717");
+    text(selected.certificate_id, 1160, 951, fitText(selected.certificate_id, 300, 18, 10, "Georgia", "bold "), "#171717");
     return canvas;
   }
 
