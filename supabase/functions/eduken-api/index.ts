@@ -14,6 +14,7 @@ import { parseQuestionImportRows, validateQuestionInput, validateStatusTransitio
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
+import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
 
 const cors = {
@@ -3302,6 +3303,8 @@ Deno.serve(async (req) => {
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
+      const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
+      if (!distribution.valid) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
       for (let i = 0; i < fingerprints.length; i += 100) {
@@ -3413,7 +3416,7 @@ Deno.serve(async (req) => {
           .select("id,exam_type,subject,topic,subtopic,question_text,options,correct_option,explanation,difficulty")
           .eq("status", "published").eq("subject", subject).limit(500);
         if (error) throw error;
-        rows = shuffleRows(data ?? []).slice(0, requestedQuestionCount);
+        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
       } else {
         const fullBlueprint = requestedQuestionCount === 180;
         const counts = new Map<string, number>();
@@ -3437,7 +3440,7 @@ Deno.serve(async (req) => {
             .eq("status", "published").eq("subject", name).limit(1000);
           if (error) throw error;
           const available = data ?? [];
-          return { name, required, available: available.length, selected: shuffleRows(available).slice(0, required) };
+          return { name, required, available: available.length, selected: selectDifficultyBalancedQuestions(available, required, shuffleRows).questions };
         }));
         const short = subjectResults.find(item => item.available < item.required);
         if (short) {

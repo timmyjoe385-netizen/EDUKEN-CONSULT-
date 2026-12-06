@@ -1,3 +1,5 @@
+import { getDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
+
 const REQUIRED = ["subject","topic","question_text","option_A","option_B","option_C","option_D","correct_option","explanation","difficulty","source_type","source_name","provenance_notes","licensing_notes"];
 const CANONICAL = new Set(["Christian Religious Studies","Commerce","Principles of Accounts"]);
 const LETTERS = ["A","B","C","D"];
@@ -49,7 +51,7 @@ export function validateNewSubjectBank(rows,{expectedPerSubject=200,existingRows
     const optionValues=LETTERS.map(letter=>normalizeText(q["option_"+letter]));
     if(optionValues.some(v=>!v)||new Set(optionValues).size!==4)errors.push({row:n,code:"options_not_four_distinct"});
     if(q.explanation.trim().length<12)errors.push({row:n,code:"explanation_too_short"});
-    if(!["easy","medium","hard"].includes(q.difficulty))errors.push({row:n,code:"invalid_difficulty"});
+    if(!["easy","medium","hard","very_hard"].includes(q.difficulty))errors.push({row:n,code:"invalid_difficulty"});
     if(q.source_type!=="original")errors.push({row:n,code:"non_original_source"});
     if(q.source_year)errors.push({row:n,code:"unexpected_source_year"});
     if(!/original|written for EDUKEN/i.test(q.provenance_notes))errors.push({row:n,code:"provenance_missing"});
@@ -62,7 +64,10 @@ export function validateNewSubjectBank(rows,{expectedPerSubject=200,existingRows
     const topicCount=topics.get(subject)?.size||0;
     if(topicCount<(subject==="Christian Religious Studies"?25:subject==="Commerce"?12:14))errors.push({code:"weak_topic_coverage",subject,topicCount});
     const d=difficulties.get(subject)||{};
-    if(!["easy","medium","hard"].every(k=>(d[k]||0)>0))errors.push({code:"difficulty_not_balanced",subject});
+    const expectedDifficulty=getDifficultyTargets(expectedPerSubject);
+    for(const level of ["easy","medium","hard","very_hard"]){
+      if((d[level]||0)!==expectedDifficulty[level])errors.push({code:"wrong_difficulty_distribution",subject,level,actual:d[level]||0,expected:expectedDifficulty[level]});
+    }
     const total=counts.get(subject)||0;
     for(const letter of LETTERS)if((answers.get(subject)?.[letter]||0)>total*0.4)errors.push({code:"answer_key_imbalance",subject,letter});
   }
