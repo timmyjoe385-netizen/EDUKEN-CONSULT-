@@ -71,6 +71,16 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /Download Image/);
 });
 
+test("certificate renderer clears embedded sample award fields before writing student data", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /paperName\.addColorStop/);
+  assert.match(studentUi, /fillRect\(350, 410, 835, 105\)/);
+  assert.match(studentUi, /fillRect\(370, 590, 840, 58\)/);
+  assert.match(studentUi, /fillRect\(430, 718, 690, 40\)/);
+  assert.match(studentUi, /fillRect\(1000, 934, 320, 32\)/);
+  assert.match(studentUi, /text\(selected\.certificate_id, 1160, 951/);
+});
+
 test("weekly recognition uses Nigeria-local calendar boundaries", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261202084500_cbt_weekly_recognition_nigeria_timezone.sql", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
