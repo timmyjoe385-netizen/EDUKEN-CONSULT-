@@ -129,8 +129,6 @@ export default function StudentCertificates() {
 
     // The source artwork is the approved EDUKEN certificate. Only the masked
     // student-specific fields are written here; the original artwork is kept intact.
-    const gold = "#d5a72e";
-    const green = "#07502d";
     const dark = "#071b12";
     const text = (value: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = "center") => {
       ctx.font = font;
