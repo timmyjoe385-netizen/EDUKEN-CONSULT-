@@ -4,7 +4,6 @@ import "./CertificateVerificationPage.css";
 
 type VerifiedCertificate = {
   certificate_id: string;
-  certificate_name_snapshot: string;
   week_start: string;
   week_end: string;
   award_rank: number;
@@ -68,7 +67,7 @@ export default function CertificateVerificationPage() {
           <h1>Certificate verified</h1>
           <p className="certificate-verification-status">This certificate is valid and matches an approved EDUKEN record.</p>
           <dl>
-            <div><dt>Certificate holder</dt><dd>{certificate.certificate_name_snapshot}</dd></div>
+            <div><dt>Certificate holder</dt><dd>Verified — name not publicly displayed</dd></div>
             <div><dt>Recognition</dt><dd>{rankLabel(certificate.award_rank)}</dd></div>
             <div><dt>Competition</dt><dd>EDUKEN Weekly CBT Competition</dd></div>
             <div><dt>Award period</dt><dd>{formatDate(certificate.week_start)} – {formatDate(certificate.week_end)}</dd></div>
