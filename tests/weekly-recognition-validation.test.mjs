@@ -71,7 +71,7 @@ test("approved certificates have a direct landscape PDF download with embedded v
 });
 
 test("weekly recognition uses Nigeria-local calendar boundaries", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261202110000_cbt_weekly_recognition_nigeria_timezone.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261202084500_cbt_weekly_recognition_nigeria_timezone.sql", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
   assert.match(migration, /now\(\) at time zone 'Africa\/Lagos'/);
   assert.match(migration, /b\.starts_on::timestamp at time zone 'Africa\/Lagos'/);
