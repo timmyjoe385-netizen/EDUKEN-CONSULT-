@@ -87,15 +87,18 @@ test("OneSignal identities are bound to the signed-in EDUKEN account and cleared
   assert.match(api, /target_channel: "push"/);
 });
 
-test("browser permission uses one top-of-screen Allow prompt and remains user-initiated", () => {
+test("browser permission invitation appears on entry, can be dismissed for the visit, and remains user-initiated", () => {
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
   assert.match(hub, /aria-label="Allow EDUKEN notifications"/);
   assert.match(hub, /browserPushPromptVisible/);
+  assert.match(hub, /eduken_push_prompt_dismissed/);
+  assert.match(hub, /sessionStorage\.setItem\('eduken_push_prompt_dismissed', '1'\)/);
+  assert.match(hub, /Not now/);
+  assert.match(hub, /Allow EDUKEN to send you notifications\?/);
   assert.match(hub, /'Allow'/);
   assert.match(hub, /permissionNative !== 'granted'/);
   assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
-  assert.doesNotMatch(hub, /Turn on notifications|Not now/);
 });
 
 
