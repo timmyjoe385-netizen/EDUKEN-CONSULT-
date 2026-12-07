@@ -31,11 +31,14 @@ try {
           " allow-methods=" + (headers["access-control-allow-methods"] || "") : ""));
     }
   });
+  // Attach a rejection handler immediately. If an earlier page assertion fails
+  // or Chromium closes, this pending listener must not mask the original failure
+  // with an unhandled "Target page ... has been closed" rejection.
   const questionsResponsePromise = page.waitForResponse(
     response => response.request().method() === "GET" &&
       response.url().includes("/functions/v1/eduken-api/api/cbt/questions"),
     { timeout: 25_000 },
-  );
+  ).then(response => ({ response }), error => ({ error }));
 
   const smokeUrl = new URL(url);
   smokeUrl.searchParams.set("__arena_smoke", String(Date.now()));
@@ -65,12 +68,11 @@ try {
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
-  let questionsResponse;
-  try {
-    questionsResponse = await questionsResponsePromise;
-  } catch (error) {
-    throw new Error(String(error) + "\nCBT API network events:\n" + apiNetworkEvents.join("\n"));
+  const questionsResult = await questionsResponsePromise;
+  if (questionsResult.error) {
+    throw new Error(String(questionsResult.error) + "\nCBT API network events:\n" + apiNetworkEvents.join("\n"));
   }
+  const questionsResponse = questionsResult.response;
   assert.equal(questionsResponse.status(), 200, "The deployed preview must load published CBT questions from the isolated API.");
   const payload = await questionsResponse.json();
   assert.ok(Array.isArray(payload.items) && payload.items.length > 0, "Published questions must be available in the preview.");
