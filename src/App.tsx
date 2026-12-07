@@ -183,6 +183,8 @@ function App() {
   const [systemHealth, setSystemHealth] = useState<{ checkedAt: string; checks: Array<{ name: string; status: string; checkedAt: string; detail: string }> } | null>(null);
   const [systemHealthLoading, setSystemHealthLoading] = useState(false);
   const [systemHealthError, setSystemHealthError] = useState('');
+  const [browserPushTestLoading, setBrowserPushTestLoading] = useState(false);
+  const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
   const [articleSlug, setArticleSlug] = useState('');
   const [admissionId, setAdmissionId] = useState('');
@@ -994,6 +996,19 @@ function App() {
       setSystemHealthError(error instanceof Error ? error.message : 'System health could not be checked.');
     } finally {
       setSystemHealthLoading(false);
+    }
+  };
+
+  const sendAdminBrowserPushTest = async () => {
+    setBrowserPushTestLoading(true);
+    setBrowserPushTestMessage('');
+    try {
+      const result = await api.post('/api/admin/browser-push-test', {});
+      setBrowserPushTestMessage(result.data?.message || 'The test notification was accepted for this admin account.');
+    } catch (error) {
+      setBrowserPushTestMessage(error instanceof Error ? error.message : 'The test notification could not be sent.');
+    } finally {
+      setBrowserPushTestLoading(false);
     }
   };
 
@@ -1915,8 +1930,10 @@ function App() {
                     {systemHealth?.checkedAt ? <small>Last checked: {formatNigeriaDate(systemHealth.checkedAt)}</small> : null}
                   </div>
                   <button className="primary" type="button" onClick={() => void loadSystemHealth()} disabled={systemHealthLoading}>{systemHealthLoading ? 'Checking…' : '↻ Check again'}</button>
+                  <button className="secondary" type="button" onClick={() => void sendAdminBrowserPushTest()} disabled={browserPushTestLoading}>{browserPushTestLoading ? 'Sending test…' : 'Send test to my device'}</button>
                 </div>
                 {systemHealthError ? <div className="analytics-error" role="alert"><b>Health checks could not load</b><p>{systemHealthError}</p></div> : null}
+                {browserPushTestMessage ? <p role="status" className="system-settings-footnote">{browserPushTestMessage}</p> : null}
                 {systemHealthLoading && !systemHealth ? <div className="admin-empty">Checking monitored services…</div> : null}
                 {systemHealth ? (
                   <div className="system-settings-list">
