@@ -5,6 +5,7 @@ import './eduken-readability.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
+import BrowserPushInvitation from './components/BrowserPushInvitation';
 import {
   ArrowRight,
   BookOpen,
@@ -273,7 +274,9 @@ function App() {
   );
 
   const sharedPublicNavigation = (
-    <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
+    <>
+      <BrowserPushInvitation />
+      <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
@@ -331,7 +334,8 @@ function App() {
       <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
         {menu ? <X /> : <Menu />}
       </button>
-    </header>
+      </header>
+    </>
   );
 
   const makeSlug = (value: string) =>
