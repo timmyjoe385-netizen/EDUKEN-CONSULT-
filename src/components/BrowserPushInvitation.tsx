@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { auth } from '../lib/api';
-import { getOneSignalClient } from '../lib/onesignal';
+import { getOneSignalClient, oneSignalClientPromise } from '../lib/onesignal';
 
 export default function BrowserPushInvitation() {
   const [user, setUser] = useState<any>(() => auth.isGoogleSignedIn() ? auth.getUser() : null);
@@ -15,10 +15,12 @@ export default function BrowserPushInvitation() {
     };
     syncUser();
     window.addEventListener('storage', syncUser);
+    window.addEventListener('eduken-auth-changed', syncUser);
     window.addEventListener('pageshow', syncUser);
     window.addEventListener('focus', syncUser);
     return () => {
       window.removeEventListener('storage', syncUser);
+      window.removeEventListener('eduken-auth-changed', syncUser);
       window.removeEventListener('pageshow', syncUser);
       window.removeEventListener('focus', syncUser);
     };
@@ -29,6 +31,11 @@ export default function BrowserPushInvitation() {
     if (!user?.id || !auth.isGoogleSignedIn()) {
       setVisible(false);
       setReady(false);
+      if (oneSignalClientPromise) {
+        void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
+          console.warn('EDUKEN browser push identity could not be cleared.');
+        });
+      }
       return;
     }
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
