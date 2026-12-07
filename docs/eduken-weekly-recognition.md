@@ -51,4 +51,4 @@ The broader EDUKEN ALERTS module remains a separate connected workstream:
 - optional student email delivery only after a clear opt-in and with preference/unsubscribe controls;
 - deduplicated event queue, delivery history, retry handling and admin monitoring.
 
-The recognition workflow can later publish its private/public events into that shared notification delivery layer. The current PR provides the private in-app and public announcement records for weekly awards only. It does not yet deliver browser push or automatic email to winners.
+The private award notification is already included in the same EDUKEN Alerts inbox through `/api/user/notifications`, labelled under **Achievements** and sharing the inbox unread/read controls. This does not add a second copy of the award notice. The approval transaction does not independently send browser push or automatic email to winners; the award notice is guaranteed in the in-site inbox. Do not route winner announcements to the account-free opportunity email list.
