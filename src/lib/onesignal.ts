@@ -16,7 +16,7 @@ export const getOneSignalClient = () => {
           const hostname = window.location.hostname.toLowerCase();
           const isPreviewHost =
             hostname === 'eduken-consult-preview.timmyjoe385.workers.dev' ||
-            /^[a-f0-9]{8}-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(hostname);
+            /^[a-f0-9]{8}-eduken-consult\.timmyjoe385\.workers\.dev$/.test(hostname);
           const appId = isPreviewHost
             ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
             : hostname === 'eduken-consult.timmyjoe385.workers.dev'
