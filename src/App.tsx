@@ -5,6 +5,7 @@ import './eduken-readability.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
+import BrowserPushInvitation from './components/BrowserPushInvitation';
 import {
   ArrowRight,
   BookOpen,
@@ -38,6 +39,7 @@ const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
 const CbtPage = lazy(() => import('./CbtPage'));
+const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 const CbtQuestionBankAdmin = lazy(() => import('./CbtQuestionBankAdmin'));
 const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
@@ -181,6 +183,8 @@ function App() {
   const [systemHealth, setSystemHealth] = useState<{ checkedAt: string; checks: Array<{ name: string; status: string; checkedAt: string; detail: string }> } | null>(null);
   const [systemHealthLoading, setSystemHealthLoading] = useState(false);
   const [systemHealthError, setSystemHealthError] = useState('');
+  const [browserPushTestLoading, setBrowserPushTestLoading] = useState(false);
+  const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
   const [articleSlug, setArticleSlug] = useState('');
   const [admissionId, setAdmissionId] = useState('');
@@ -272,7 +276,9 @@ function App() {
   );
 
   const sharedPublicNavigation = (
-    <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
+    <>
+      <BrowserPushInvitation />
+      <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
@@ -330,7 +336,8 @@ function App() {
       <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
         {menu ? <X /> : <Menu />}
       </button>
-    </header>
+      </header>
+    </>
   );
 
   const makeSlug = (value: string) =>
@@ -600,6 +607,7 @@ function App() {
         if (!active) return;
         setUser(result.user);
         setAdminView(true);
+        setLoginOpen(false);
         void loadAdmin('opportunities');
         void loadSystemSettings();
       } catch (error) {
@@ -992,6 +1000,19 @@ function App() {
     }
   };
 
+  const sendAdminBrowserPushTest = async () => {
+    setBrowserPushTestLoading(true);
+    setBrowserPushTestMessage('');
+    try {
+      const result = await api.post('/api/admin/browser-push-test', {});
+      setBrowserPushTestMessage(result.data?.message || 'The test notification was accepted for this admin account.');
+    } catch (error) {
+      setBrowserPushTestMessage(error instanceof Error ? error.message : 'The test notification could not be sent.');
+    } finally {
+      setBrowserPushTestLoading(false);
+    }
+  };
+
   const loadSystemSettings = async () => {
     setSettingsLoading(true);
     setSettingsError('');
@@ -1052,6 +1073,8 @@ function App() {
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             sourceUrl: item.sourceUrl ?? item.source_url ?? item.official_source ?? '',
             link: item.link ?? item.application_url ?? '',
+            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'admissions') {
@@ -1069,6 +1092,7 @@ function App() {
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
             notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         if (table === 'updates') {
@@ -1081,7 +1105,7 @@ function App() {
             slug: item.slug ?? '',
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
             urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
-            notifyOnPublish: normalizeFlag(item.notifyOnPublish ?? item.notify_on_publish),
+            notifyBrowserPush: normalizeFlag(item.notifyBrowserPush ?? item.notify_browser_push),
           };
         }
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
@@ -1706,6 +1730,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     admissions: [
       'school',
@@ -1721,6 +1746,7 @@ function App() {
       'featured',
       'urgent',
       'notifyOnPublish',
+      'notifyBrowserPush',
     ],
     updates: [
       'category',
@@ -1731,7 +1757,7 @@ function App() {
       'slug',
       'featured',
       'urgent',
-      'notifyOnPublish',
+      'notifyBrowserPush',
       'status',
     ],
     faqs: ['question', 'answer', 'category', 'status'],
@@ -1799,6 +1825,16 @@ function App() {
           <div className="admin-user">
             <span>{user?.email}</span>
             {themeToggle}
+            <button
+              className="secondary"
+              type="button"
+              onClick={() => void sendAdminBrowserPushTest()}
+              disabled={browserPushTestLoading}
+              aria-label="Send a test EDUKEN alert to my device"
+            >
+              {browserPushTestLoading ? 'Sending test…' : 'Send test to my device'}
+            </button>
+            {browserPushTestMessage ? <span role="status" aria-live="polite">{browserPushTestMessage}</span> : null}
             <button onClick={logout}>
               <LogOut size={16} /> Sign out
             </button>
@@ -1883,7 +1919,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {})}>
+                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish, notifyBrowserPush: false } : {})}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -1905,8 +1941,10 @@ function App() {
                     {systemHealth?.checkedAt ? <small>Last checked: {formatNigeriaDate(systemHealth.checkedAt)}</small> : null}
                   </div>
                   <button className="primary" type="button" onClick={() => void loadSystemHealth()} disabled={systemHealthLoading}>{systemHealthLoading ? 'Checking…' : '↻ Check again'}</button>
+                  <button className="secondary" type="button" onClick={() => void sendAdminBrowserPushTest()} disabled={browserPushTestLoading}>{browserPushTestLoading ? 'Sending test…' : 'Send test to my device'}</button>
                 </div>
                 {systemHealthError ? <div className="analytics-error" role="alert"><b>Health checks could not load</b><p>{systemHealthError}</p></div> : null}
+                {browserPushTestMessage ? <p role="status" className="system-settings-footnote">{browserPushTestMessage}</p> : null}
                 {systemHealthLoading && !systemHealth ? <div className="admin-empty">Checking monitored services…</div> : null}
                 {systemHealth ? (
                   <div className="system-settings-list">
@@ -2166,6 +2204,7 @@ function App() {
                       'featured',
                       'urgent',
                       'notifyOnPublish',
+                      'notifyBrowserPush',
                     ];
                     const isBoolean = booleanFields.includes(field);
                     const isLongText = [
@@ -2183,10 +2222,12 @@ function App() {
                       form[field] === true ||
                       String(form[field]).toLowerCase() === 'true' ||
                       String(form[field]) === '1';
-                    const fieldLabel = field
-                      .replace(/_/g, ' ')
-                      .replace(/([A-Z])/g, ' $1')
-                      .replace(/^./, letter => letter.toUpperCase());
+                    const fieldLabel = field === 'notifyBrowserPush'
+                      ? 'Send optional browser push to subscribed students'
+                      : field
+                        .replace(/_/g, ' ')
+                        .replace(/([A-Z])/g, ' $1')
+                        .replace(/^./, letter => letter.toUpperCase());
                     return (
                       <label
                         key={field}
@@ -2771,6 +2812,10 @@ function App() {
         <ContentCategoryPage category={categoryPageSlug} opportunities={content.opportunities} admissions={content.admissions} updates={content.updates} loading={loading} />
       </div>
     );
+  }
+
+  if (/^\/verify\/certificate\/[A-Za-z0-9-]+\/?$/.test(window.location.pathname)) {
+    return <Suspense fallback={<SectionLoading />}><CertificateVerificationPage /></Suspense>;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {

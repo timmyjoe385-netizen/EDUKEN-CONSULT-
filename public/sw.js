@@ -1,10 +1,10 @@
-const CACHE_NAME = 'eduken-consult-v3-safe-fallback';
+const CACHE_NAME = 'eduken-consult-v4-notification-refresh';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
-  './icons/icon-192.png',
+  '/icons/icon.svg',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
 ];
@@ -68,3 +68,38 @@ self.addEventListener('fetch', event => {
       })
   );
 });
+
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const title = String(payload.title || 'EDUKEN CONSULT').slice(0, 120);
+  const options = {
+    body: String(payload.body || 'There is a new update in your EDUKEN student inbox.').slice(0, 180),
+    icon: '/icons/icon.svg',
+    badge: '/icons/icon.svg',
+    tag: String(payload.tag || 'eduken-update').slice(0, 120),
+    data: { url: typeof payload.url === 'string' ? payload.url : '/' },
+    renotify: false,
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(
+    typeof event.notification.data?.url === 'string' ? event.notification.data.url : '/',
+    self.location.origin,
+  );
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        if ('navigate' in client && client.url !== target.href) await client.navigate(target.href);
+        return client.focus();
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target.href);
+  })());
+});
+

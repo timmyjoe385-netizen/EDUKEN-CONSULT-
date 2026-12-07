@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  isCertificateIssueEligible,
+  validateCertificateName,
+  weeklyCertificateId,
+} from "../supabase/functions/eduken-api/weekly-recognition-validation.mjs";
+
+test("normalizes and accepts a confirmed full certificate name", () => {
+  assert.deepEqual(validateCertificateName("  Ada   Okafor "), {
+    valid: true, name: "Ada Okafor", error: "",
+  });
+});
+
+test("accepts common international name punctuation", () => {
+  assert.equal(validateCertificateName("Mary-Jane O’Connor").valid, true);
+});
+
+test("requires a first name and surname", () => {
+  assert.equal(validateCertificateName("Ada").valid, false);
+});
+
+test("rejects markup and unsupported characters", () => {
+  assert.equal(validateCertificateName("<script> Ada </script>").valid, false);
+  assert.equal(validateCertificateName("Ada123 Okafor").valid, false);
+});
+
+test("builds a stable certificate identifier for a weekly rank", () => {
+  assert.equal(weeklyCertificateId(2026, "2026-12-07", 1), "EDUKEN-CBT-2026-20261207-1");
+  assert.throws(() => weeklyCertificateId(2026, "not-a-date", 4));
+});
+
+test("only approved top-three awards can be issued", () => {
+  assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), true);
+  assert.equal(isCertificateIssueEligible({ status: "pending", award_rank: 1, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
+  assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 4, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
+});
+
+test("certificate QR opens the canonical public verification page", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  const verificationPage = readFileSync(new URL("../src/CertificateVerificationPage.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(studentUi, /api\.qrserver\.com\/v1\/create-qr-code/);
+  assert.match(studentUi, /window\.location\.origin/);
+  assert.match(studentUi, /\/verify\/certificate/);
+  assert.match(verificationPage, /\/api\/cbt\/certificate\/verify\//);
+  assert.doesNotMatch(verificationPage, /certificate_name_snapshot/);
+  assert.doesNotMatch(verificationPage, /username_snapshot/);
+  const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
+  assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
+  assert.doesNotMatch(publicVerifyHandler, /certificate_name_snapshot/);
+  assert.match(app, /CertificateVerificationPage/);
+  assert.match(app, /A-Za-z0-9/);
+});
+
+test("approved certificates have a direct landscape PDF download with embedded verification QR", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /application\/pdf/);
+  assert.match(studentUi, /createObjectURL/);
+  assert.match(studentUi, /link\.download/);
+  assert.match(studentUi, /canvas\.toDataURL/);
+  assert.match(studentUi, /crossOrigin = "anonymous"/);
+  assert.match(studentUi, /downloadCertificatePdf/);
+  assert.match(studentUi, /pdfFromJpeg\(canvas\.toDataURL\("image\/jpeg",0\.94\),canvas\.width,canvas\.height\)/);
+  assert.doesNotMatch(studentUi, /pdfFromJpeg\([^\n]*,1600,1131\)/);
+  assert.doesNotMatch(studentUi, /window\.print\(\)/);
+  assert.match(studentUi, /downloadCertificateImage/);
+  assert.match(studentUi, /image\/png/);
+  assert.match(studentUi, /Download Image/);
+});
+
+test("PDF page content stream declares its exact encoded byte length", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /const contentStream = txt\("q 842 0 0 560\.67 0 0 cm \/Im0 Do Q\\n"\)/);
+  assert.match(studentUi, /Length " \+ contentStream\.length/);
+  assert.doesNotMatch(studentUi, /\/Length 31/);
+});
+
+test("certificate renderer clears embedded sample award fields before writing student data", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /paperName\.addColorStop/);
+  assert.match(studentUi, /fillRect\(350, 410, 835, 105\)/);
+  assert.match(studentUi, /fillRect\(370, 590, 840, 58\)/);
+  assert.match(studentUi, /fillRect\(430, 718, 690, 40\)/);
+  assert.match(studentUi, /fillRect\(1000, 934, 320, 32\)/);
+  assert.match(studentUi, /text\(selected\.certificate_id, 1160, 951/);
+});
+
+test("weekly recognition uses Nigeria-local calendar boundaries", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261202084500_cbt_weekly_recognition_nigeria_timezone.sql", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  assert.match(migration, /now\(\) at time zone 'Africa\/Lagos'/);
+  assert.match(migration, /b\.starts_on::timestamp at time zone 'Africa\/Lagos'/);
+  assert.match(migration, /\(b\.starts_on \+ 7\)::timestamp at time zone 'Africa\/Lagos'/);
+  assert.match(admin, /timeZone: "Africa\/Lagos"/);
+});
+
+
+test("public weekly Top 3 announcements are displayed on the Student Arena", () => {
+  const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
+  assert.match(arena, /\/api\/cbt\/weekly-champions/);
+  assert.match(arena, /EDUKEN RECOGNITION/);
+  assert.match(arena, /Weekly Top 3/);
+  assert.match(arena, /username_snapshot/);
+});

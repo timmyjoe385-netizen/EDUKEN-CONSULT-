@@ -241,7 +241,7 @@ test('customer workspace exposes the optional EDUKEN wallet without replacing pu
   await expect(workspace.getByRole('heading', { name: 'Saved Opportunities' })).toBeVisible();
   await expect(workspace.getByRole('heading', { name: 'Application Tracker' })).toBeVisible();
   await expect(workspace.getByRole('heading', { name: 'Smart Alerts' })).toBeVisible();
-  await expect(workspace.getByText(/Background push notifications are not available yet/i)).toBeVisible();
+  await expect(workspace.getByText(/Your automatic student notification inbox/i)).toBeVisible();
   await expect(workspace.getByRole('button', { name: /Sign in to get a wallet/i })).toBeVisible();
   await page.goto('/admissions', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
@@ -1020,7 +1020,7 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<!doctype html><title>OAuth hand-off intercepted by Playwright</title>',
+      body: JSON.stringify({ url: 'https://oauth.example.test/authorize?provider=google' }),
     }),
   );
 
@@ -1032,11 +1032,11 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
   await expect(page.locator('.admin-shell')).toHaveCount(0);
 
   const siteOrigin = new URL(page.url()).origin;
-  const authNavigation = page.waitForRequest(
-    request => request.isNavigationRequest() && request.url().startsWith(authorizeEndpoint),
+  const authRequest = page.waitForRequest(
+    request => request.url().startsWith(authorizeEndpoint),
   );
   await page.getByRole('button', { name: /Continue with Google/i }).click();
-  const authUrl = new URL((await authNavigation).url());
+  const authUrl = new URL((await authRequest).url());
   expect(authUrl.searchParams.get('provider')).toBe('google');
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
@@ -1221,8 +1221,7 @@ test('public opportunity content omits internal notification preferences', () =>
     handler.indexOf('async function scoped('),
   );
   expect(handler).toContain('const publicOpportunity =');
-  expect(handler).toContain('key !== "notifyOnPublish"');
-  expect(handler).toContain('key !== "notify_on_publish"');
+  expect(handler).toContain('["notifyOnPublish", "notify_on_publish", "notifyBrowserPush", "notify_browser_push"].includes(key)');
   expect(publicContent).toContain('map(publicOpportunity)');
   expect(publicContent).not.toContain('map(toOpportunity)');
 });
@@ -1849,7 +1848,7 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
     route.fulfill({
       status: 200,
       contentType: 'text/html',
-      body: '<!doctype html><title>OAuth hand-off intercepted by Playwright</title>',
+      body: JSON.stringify({ url: 'https://oauth.example.test/authorize?provider=google' }),
     }),
   );
 
@@ -1859,11 +1858,11 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
   await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toBeVisible();
 
   const siteOrigin = new URL(page.url()).origin;
-  const authNavigation = page.waitForRequest(
-    request => request.isNavigationRequest() && request.url().startsWith(authorizeEndpoint),
+  const authRequest = page.waitForRequest(
+    request => request.url().startsWith(authorizeEndpoint),
   );
   await page.getByRole('button', { name: /Continue with Google/i }).click();
-  const authUrl = new URL((await authNavigation).url());
+  const authUrl = new URL((await authRequest).url());
   expect(authUrl.searchParams.get('provider')).toBe('google');
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
@@ -2080,9 +2079,9 @@ test('isolated payment webhook fails closed against a forged success event', asy
     },
   );
 
-  // The isolated Supabase gateway may reject this unauthenticated request
-  // before it reaches the Edge Function. That is still a fail-closed result;
-  // the HMAC signature algorithm is independently covered by payment-validation tests.
+  // The Supabase gateway may reject a request without a JWT before the
+  // webhook handler runs. Otherwise, the handler must reject the bad signature
+  // or remain disabled in this isolated test project.
   const body = await response.json();
   console.log(
     `Isolated forged-webhook result: HTTP ${response.status()} — ${String(body.code || body.error || 'no error code')}`,
