@@ -117,12 +117,12 @@ test("OneSignal is prepared before Allow and native permission is requested befo
   assert.match(invitation, /disabled=\{busy \|\| !ready\}/);
 });
 
-test("verified /api/me identity is normalized to the id expected by OneSignal", () => {
-  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /const verifiedApiUser = me\.data\.user \|\| null/);
-  assert.match(hub, /id: cachedAuthUser\.id \|\| verifiedApiUser\?\.userId/);
-  assert.match(hub, /id: verifiedApiUser\.userId/);
-  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
+test("signed-in EDUKEN identity is passed to OneSignal from the global invitation", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /auth\.isGoogleSignedIn\(\) \? auth\.getUser\(\) : null/);
+  assert.match(invitation, /setUser\(auth\.isGoogleSignedIn\(\) \? auth\.getUser\(\) : null\)/);
+  assert.match(invitation, /await OneSignal\.login\(String\(user\.id\)\)/);
+  assert.doesNotMatch(readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8"), /OneSignal\.login/);
 });
 
 test("previously approved browser notifications reconnect automatically at sign-in", () => {
