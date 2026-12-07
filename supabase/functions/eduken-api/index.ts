@@ -406,6 +406,7 @@ async function notifyAllRegisteredStudents(
   body: string,
   category: string,
   req: Request,
+  recipientUserIds?: string[],
 ) {
   if (!item.id) throw new Error("Published content needs an ID before notifications can be created.");
   const sourceKey = sourceType + ":" + String(item.id);
@@ -422,8 +423,10 @@ async function notifyAllRegisteredStudents(
   for (let page = 1; ; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw error;
-    const users = data?.users ?? [];
-    if (!users.length) break;
+    const users = (data?.users ?? []).filter((user: any) =>
+      !recipientUserIds || recipientUserIds.includes(user.id)
+    );
+    if (!users.length && !recipientUserIds) break;
     for (let offset = 0; offset < users.length; offset += 500) {
       const rows = users.slice(offset, offset + 500).map((user: any) => ({
         user_id: user.id,
@@ -3617,16 +3620,22 @@ Deno.serve(async (req) => {
       }
       if (!oneSignalRestApiKey()) return json({ error: "The preview OneSignal server key is not configured." }, 503);
       try {
-        // Recipient is derived only from the authenticated administrator session.
-        // The request body is ignored: it cannot specify users or trigger a broadcast.
-        await sendBrowserPushToUsers(
-          [admin.id],
+        // Exercise the real publish -> in-app inbox -> OneSignal path, but scope
+        // this diagnostic to the authenticated administrator only.
+        await notifyAllRegisteredStudents(
+          "updates",
+          {
+            id: "admin-browser-push-test-" + crypto.randomUUID(),
+            is_published: true,
+            notify_browser_push: true,
+          },
           "EDUKEN test notification",
-          "Your preview browser push is working. This test was sent only to your signed-in admin account.",
-          "/",
-          siteOrigin,
+          "Your preview publish-to-alert pipeline is working. This test was sent only to your signed-in admin account.",
+          "updates",
+          req,
+          [admin.id],
         );
-        return json({ ok: true, message: "Test notification accepted for your signed-in admin account only." });
+        return json({ ok: true, message: "Preview publish-to-alert test completed for your signed-in admin account only." });
       } catch (error: any) {
         console.error("Admin self-test browser push failed.", error?.message || error);
         return json({ error: "OneSignal could not deliver the test to this admin account. Check that this browser is subscribed and linked to your signed-in account." }, 502);
