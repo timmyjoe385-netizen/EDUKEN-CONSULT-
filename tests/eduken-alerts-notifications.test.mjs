@@ -103,7 +103,7 @@ test("OneSignal identities are bound to the signed-in EDUKEN account and cleared
   assert.match(api, /target_channel: "push"/);
 });
 
-test("browser permission invitation is mounted site-wide, can be dismissed for the visit, and remains user-initiated", () => {
+test("browser permission invitation is mounted site-wide, remains visible until permission is decided and has one user-initiated action, and remains user-initiated", () => {
   const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   assert.match(app, /import BrowserPushInvitation from '\.\/components\/BrowserPushInvitation'/);
@@ -111,9 +111,9 @@ test("browser permission invitation is mounted site-wide, can be dismissed for t
   assert.match(app, /const sharedPublicNavigation = \([\s\S]{0,250}<BrowserPushInvitation \/>/);
   assert.match(invitation, /OneSignal\.Notifications\.requestPermission\(\)/);
   assert.match(invitation, /aria-label="Allow EDUKEN notifications"/);
-  assert.match(invitation, /eduken_push_prompt_dismissed/);
-  assert.match(invitation, /sessionStorage\.setItem\('eduken_push_prompt_dismissed', '1'\)/);
-  assert.match(invitation, /Not now/);
+  assert.match(invitation, /setVisible\(permission === 'default' && window\.isSecureContext\)/);
+  assert.doesNotMatch(invitation, /eduken_push_prompt_dismissed|sessionStorage\.setItem|Not now/);
+  assert.match(invitation, /ready \? 'Allow' : 'Preparing…'/);
   assert.match(invitation, /Allow EDUKEN to send you notifications\?/);
   assert.match(invitation, /'Allow'/);
   assert.match(invitation, /permissionNative !== 'granted'/);
