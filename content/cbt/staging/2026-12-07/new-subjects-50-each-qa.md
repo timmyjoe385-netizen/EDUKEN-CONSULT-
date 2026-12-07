@@ -19,6 +19,9 @@ This branch now contains 50 original questions each for Christian Religious Stud
 - No exact/normalised duplicate stems within the 150-question staged batch.
 - Read-only exact/normalised comparison against the 300 currently published questions in these three subjects returned no duplicate stems.
 - Numerical accounting examples and answer explanations received an editorial consistency pass. The new partnership-ratio item was checked: old partners retain 1/2 and 3/10, while the incoming partner receives 1/5, giving 5:3:2.
+- A deeper editorial pass found and corrected two answer-key mismatches in Principles of Accounts: the weighted-average inventory item now keys to C (₦560), and the interest-on-drawings item now keys to A (an appropriation credited to the partnership).
+- Two near-duplicate Commerce items were replaced: a second bonded-warehouse question was replaced with a certificate-of-origin question, and a repeated containerisation question was replaced with a cash-and-carry wholesaling question.
+- The revised Commerce items were checked for a single defensible answer and matching explanations; the two corrected Accounts keys now agree with their calculations/accounting treatment.
 - Answer positions are reasonably spread across A–D; the per-subject counts are listed above.
 
 ## Review limitations
