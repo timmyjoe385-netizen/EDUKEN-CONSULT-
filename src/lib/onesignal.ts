@@ -5,8 +5,8 @@ export type OneSignalClient = {
   Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
   User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
 };
-let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
-let oneSignalClientInstance: OneSignalClient | null = null;
+export let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
+export let oneSignalClientInstance: OneSignalClient | null = null;
 export const getOneSignalClient = () => {
   if (!oneSignalClientPromise) {
     oneSignalClientPromise = new Promise<OneSignalClient>((resolve, reject) => {
