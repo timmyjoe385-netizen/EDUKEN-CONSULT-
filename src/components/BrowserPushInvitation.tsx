@@ -41,13 +41,9 @@ export default function BrowserPushInvitation() {
       return;
     }
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    let dismissed = false;
-    try {
-      dismissed = window.sessionStorage.getItem('eduken_push_prompt_dismissed') === '1';
-    } catch {
-      // Keep working when session storage is unavailable.
-    }
-    setVisible(permission === 'default' && window.isSecureContext && !dismissed);
+    // Keep the single-action invitation visible on each signed-in visit
+    // until the student decides through the browser's native permission prompt.
+    setVisible(permission === 'default' && window.isSecureContext);
 
     if (window.isSecureContext && permission !== 'denied') {
       void getOneSignalClient().then(async OneSignal => {
@@ -105,10 +101,6 @@ export default function BrowserPushInvitation() {
           <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Get important admission updates, scholarships and opportunities, even when the website is closed.</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" className="secondary" onClick={() => {
-            setVisible(false);
-            try { window.sessionStorage.setItem('eduken_push_prompt_dismissed', '1'); } catch { /* dismissed in this visit */ }
-          }}>Not now</button>
           <button className="primary" type="button" disabled={busy || !ready} onClick={() => void allowNotifications()}>
             {busy ? 'Please wait…' : ready ? 'Allow' : 'Preparing…'}
           </button>
