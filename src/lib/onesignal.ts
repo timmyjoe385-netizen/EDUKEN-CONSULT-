@@ -1,0 +1,37 @@
+export type OneSignalClient = {
+  init: (options: Record<string, unknown>) => Promise<void>;
+  login: (externalId: string) => Promise<void>;
+  logout: () => Promise<void>;
+  Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
+  User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
+};
+let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
+let oneSignalClientInstance: OneSignalClient | null = null;
+export const getOneSignalClient = () => {
+  if (!oneSignalClientPromise) {
+    oneSignalClientPromise = new Promise<OneSignalClient>((resolve, reject) => {
+      const w = window as any;
+      w.OneSignalDeferred = w.OneSignalDeferred || [];
+      w.OneSignalDeferred.push(async (OneSignal: OneSignalClient) => {
+        try {
+          const hostname = window.location.hostname.toLowerCase();
+          const appId =
+            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev'
+              ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
+              : hostname === 'eduken-consult.timmyjoe385.workers.dev'
+                ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
+                : '';
+          if (!appId) {
+            throw new Error('Browser notifications are not configured for this EDUKEN domain.');
+          }
+          await OneSignal.init({ appId });
+          oneSignalClientInstance = OneSignal;
+          resolve(OneSignal);
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
+  }
+  return oneSignalClientPromise;
+};
