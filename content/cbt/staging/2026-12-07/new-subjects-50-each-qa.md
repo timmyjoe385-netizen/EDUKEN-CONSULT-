@@ -2,6 +2,8 @@
 
 Status: **Draft for editorial review only — not imported or published.**
 
+CSV: `new-subjects-50-each.csv`.
+
 This branch now contains 50 original questions each for Christian Religious Studies, Commerce and Principles of Accounts (150 total). The batch completes the planned content staging target for these three subjects.
 
 | Subject | Staged | Difficulty distribution | Answer-key distribution |
