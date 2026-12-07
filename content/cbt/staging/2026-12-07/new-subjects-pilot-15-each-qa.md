@@ -14,6 +14,10 @@ This first staged pilot contains 15 newly authored questions per subject (45 tot
 
 Answer positions are balanced across A–D: Christian Religious Studies: {"A":4,"B":4,"C":4,"D":3}; Commerce: {"A":4,"B":4,"C":4,"D":3}; Principles of Accounts: {"A":4,"B":4,"C":4,"D":3}.
 
+## Live-bank duplicate screening
+
+A read-only check of the current published CBT bank found 100 questions each for Christian Religious Studies, Commerce and Principles of Accounts (300 total). The 45 staged stems were compared against those published questions using normalised text matching; no exact/normalised stem duplicates were found. This check does not rule out conceptual overlap or near-duplicates with substantially different wording.
+
 ## Quality and release notes
 
 - Every question has four options, one designated answer, and a brief explanation.
