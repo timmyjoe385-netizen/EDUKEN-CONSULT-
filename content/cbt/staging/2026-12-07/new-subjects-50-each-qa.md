@@ -9,8 +9,8 @@ This branch now contains 50 original questions each for Christian Religious Stud
 | Subject | Staged | Difficulty distribution | Answer-key distribution |
 |---|---:|---|---|
 | Christian Religious Studies | 50 | 3 Easy, 10 Medium, 27 Hard, 10 Very Hard | A: 13, B: 13, C: 13, D: 11 |
-| Commerce | 50 | 3 Easy, 10 Medium, 27 Hard, 10 Very Hard | A: 12, B: 14, C: 13, D: 11 |
-| Principles of Accounts | 50 | 3 Easy, 10 Medium, 27 Hard, 10 Very Hard | A: 13, B: 15, C: 13, D: 9 |
+| Commerce | 50 | 3 Easy, 10 Medium, 27 Hard, 10 Very Hard | A: 11, B: 15, C: 13, D: 11 |
+| Principles of Accounts | 50 | 3 Easy, 10 Medium, 27 Hard, 10 Very Hard | A: 14, B: 14, C: 14, D: 8 |
 
 ## Validation performed
 
@@ -23,6 +23,7 @@ This branch now contains 50 original questions each for Christian Religious Stud
 - Two near-duplicate Commerce items were replaced: a second bonded-warehouse question was replaced with a certificate-of-origin question, and a repeated containerisation question was replaced with a cash-and-carry wholesaling question.
 - The revised Commerce items were checked for a single defensible answer and matching explanations; the two corrected Accounts keys now agree with their calculations/accounting treatment.
 - Answer positions are reasonably spread across A–D; the per-subject counts are listed above.
+- A final independent CSV recount found one Commerce difficulty label and two answer-key distribution summaries that needed alignment. The caveat-emptor definition item was reclassified from hard to medium; the CSV now matches the agreed 3/10/27/10 mix for all three subjects. The answer-key counts above now reflect the actual CSV rows.
 
 ## Review limitations
 
