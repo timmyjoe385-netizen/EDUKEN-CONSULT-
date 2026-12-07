@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api, auth, usesIsolatedTestBackend } from './lib/api';
-import { getOneSignalClient, oneSignalClientPromise, oneSignalClientInstance } from './lib/onesignal';
 import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
 import {
@@ -169,10 +168,6 @@ export default function PlatformHub({
   const [customerSignInOpen, setCustomerSignInOpen] = useState(false);
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
-  const [browserPushBusy, setBrowserPushBusy] = useState(false);
-  const [browserPushReady, setBrowserPushReady] = useState(false);
-  const [browserPushMessage, setBrowserPushMessage] = useState('');
-  const [browserPushPromptVisible, setBrowserPushPromptVisible] = useState(false);
 
   const refreshWallet = async () => {
     if (!auth.isGoogleSignedIn()) {
@@ -432,76 +427,6 @@ export default function PlatformHub({
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
-
-  useEffect(() => {
-    if (!user?.id) {
-      setBrowserPushPromptVisible(false);
-      setBrowserPushReady(false);
-      if (oneSignalClientPromise) {
-        void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
-          console.warn('EDUKEN browser push identity could not be cleared.');
-        });
-      }
-      return;
-    }
-    const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    let dismissedThisVisit = false;
-    try {
-      dismissedThisVisit = window.sessionStorage.getItem('eduken_push_prompt_dismissed') === '1';
-    } catch {
-      // The in-memory state still allows the student to dismiss this visit.
-    }
-    setBrowserPushPromptVisible(permission === 'default' && window.isSecureContext && !dismissedThisVisit);
-    if (window.isSecureContext && permission !== 'denied') {
-      // Pre-initialize OneSignal before the student taps Allow. The native
-      // permission request can then run directly inside the click gesture.
-      void getOneSignalClient().then(async OneSignal => {
-        setBrowserPushReady(true);
-        if (permission === 'granted') {
-          await OneSignal.login(String(user.id));
-          await OneSignal.User.PushSubscription.optIn();
-        }
-      }).catch(() => {
-        console.warn('EDUKEN browser push could not initialize.');
-      });
-    }
-  }, [user?.id]);
-
-  const enableBrowserPush = async () => {
-    // React's dashboard profile state can lag behind the persisted Supabase
-    // session. Use the same durable Google-session check as topic management.
-    const signedInUser = auth.getUser() || user;
-    if (!auth.isGoogleSignedIn() || !signedInUser?.id) {
-      await signIn();
-      return;
-    }
-    const OneSignal = oneSignalClientInstance;
-    if (!OneSignal) {
-      setBrowserPushMessage('Notifications are still preparing. Please try Allow again in a moment.');
-      return;
-    }
-    // Do not await initialization or login before this call: browsers require
-    // the native permission prompt to be opened directly by the Allow click.
-    setBrowserPushBusy(true);
-    setBrowserPushMessage('Opening your browser notification permission…');
-    try {
-      const permissionRequest = OneSignal.Notifications.requestPermission();
-      const granted = await permissionRequest;
-      if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
-        setBrowserPushPromptVisible(false);
-        setBrowserPushMessage('Permission was not granted. You can change this later in your browser site settings.');
-        return;
-      }
-      await OneSignal.login(String(signedInUser.id));
-      await OneSignal.User.PushSubscription.optIn();
-      setBrowserPushPromptVisible(false);
-      setBrowserPushMessage('Browser push is enabled on this device. EDUKEN can now send important alerts here.');
-    } catch (error) {
-      setBrowserPushMessage(error instanceof Error ? error.message : 'Browser push could not be enabled on this device.');
-    } finally {
-      setBrowserPushBusy(false);
-    }
-  };
 
   useEffect(() => {
     if (customerSignInRequest > 0) {
