@@ -14,12 +14,14 @@ export const getOneSignalClient = () => {
       w.OneSignalDeferred.push(async (OneSignal: OneSignalClient) => {
         try {
           const hostname = window.location.hostname.toLowerCase();
-          const appId =
-            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev'
-              ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
-              : hostname === 'eduken-consult.timmyjoe385.workers.dev'
-                ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
-                : '';
+          const isPreviewHost =
+            hostname === 'eduken-consult-preview.timmyjoe385.workers.dev' ||
+            /^[a-f0-9]{8}-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(hostname);
+          const appId = isPreviewHost
+            ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
+            : hostname === 'eduken-consult.timmyjoe385.workers.dev'
+              ? '1103f6e1-a4c2-4c83-847f-81b58e84b745'
+              : '';
           if (!appId) {
             throw new Error('Browser notifications are not configured for this EDUKEN domain.');
           }
