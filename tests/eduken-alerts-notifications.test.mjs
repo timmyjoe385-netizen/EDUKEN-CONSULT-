@@ -79,10 +79,11 @@ test("service worker displays and safely opens same-origin push notifications", 
 });
 
 test("OneSignal identities are bound to the signed-in EDUKEN account and cleared on logout", () => {
-  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /auth\.isGoogleSignedIn\(\)/);
-  assert.match(hub, /OneSignal\.login\(String\(signedInUser\.id\)\)/);
-  assert.match(hub, /OneSignal\.logout\(\)/);
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /auth\.isGoogleSignedIn\(\)/);
+  assert.match(invitation, /OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(invitation, /OneSignal\.logout\(\)/);
+  assert.match(invitation, /eduken-auth-changed/);
   assert.match(api, /include_aliases: \{ external_id: userBatch \}/);
   assert.match(api, /target_channel: "push"/);
 });
@@ -125,10 +126,10 @@ test("verified /api/me identity is normalized to the id expected by OneSignal", 
 });
 
 test("previously approved browser notifications reconnect automatically at sign-in", () => {
-  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /permission === 'granted'/);
-  assert.match(hub, /await OneSignal\.login\(String\(user\.id\)\)/);
-  assert.match(hub, /await OneSignal\.User\.PushSubscription\.optIn\(\)/);
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /permission === 'granted'/);
+  assert.match(invitation, /await OneSignal\.login\(String\(user\.id\)\)/);
+  assert.match(invitation, /await OneSignal\.User\.PushSubscription\.optIn\(\)/);
 });
 
 test("browser push subscriptions are disabled by default on every supported content type", () => {
