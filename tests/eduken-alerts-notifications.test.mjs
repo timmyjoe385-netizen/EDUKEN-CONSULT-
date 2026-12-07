@@ -219,16 +219,16 @@ test("linked Google identities are recognized even when Google is not the primar
   assert.match(serverGuard, /linkedProviders\.includes\("google"\)/);
 });
 
-test("standard Google OAuth requests its redirect URL with the Supabase API key header", () => {
+test("standard Google OAuth starts a top-level browser navigation to Supabase authorize", () => {
   const client = readFileSync(new URL("../src/lib/api.ts", import.meta.url), "utf8");
   const signInStart = client.indexOf("  signIn: async (_options?: any) => {");
   const callbackStart = client.indexOf("  completeOAuthCallback: async () => {", signInStart);
   const signIn = client.slice(signInStart, callbackStart);
-  assert.match(signIn, /skip_http_redirect', 'true'/);
-  assert.match(signIn, /headers: \{ apikey: SUPABASE_KEY \}/);
-  assert.match(signIn, /if \(!response\.ok \|\| typeof result\.url !== 'string'\)/);
-  assert.match(signIn, /window\.location\.assign\(result\.url\)/);
-  assert.doesNotMatch(signIn, /window\.location\.assign\(url\.toString\(\)\)/);
+  assert.match(signIn, /new URL\(SUPABASE_URL \+ '\/auth\/v1\/authorize'\)/);
+  assert.match(signIn, /url\.searchParams\.set\('provider', 'google'\)/);
+  assert.match(signIn, /url\.searchParams\.set\('redirect_to', redirectTo\)/);
+  assert.match(signIn, /window\.location\.assign\(url\.toString\(\)\)/);
+  assert.doesNotMatch(signIn, /const response = await fetch\(url\.toString\(\)/);
 });
 
 test("service worker cache version is bumped to retire stale preview notification assets", () => {
