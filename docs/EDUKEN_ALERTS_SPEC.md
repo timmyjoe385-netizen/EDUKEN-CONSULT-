@@ -86,13 +86,12 @@ The OneSignal App ID is configured in the browser integration. The REST API Key 
 - Replacing the existing account-free email-alert subscription flow.
 - Merging or deploying PR #256 as part of this workstream.
 
-## Isolated preview verification — 4 December 2026
+## Verification record — 7 December 2026
 
-- Confirmed the preview Supabase project contains the EDUKEN Alerts metadata, browser-push and topic-subscription migrations, plus the PR #256 weekly-recognition migrations.
-- Confirmed the preview `eduken-api` Edge Function is active at version 75 and its deployed `index.ts` exactly matches this PR branch.
-- Earlier preview QA confirmed the homepage and CBT page render, the OneSignal v16 SDK loads, the root `OneSignalSDKWorker.js` returns JavaScript, and the CBT questions API returns 100 questions without answer keys or explanations.
-- A fresh unauthenticated scrape of `/my-eduken` still shows the older `Smart Alerts` copy and does not prove the latest single-Allow prompt is deployed. The signed-in prompt is conditional on an authenticated student session, so this unauthenticated check cannot verify its visibility.
-- A browser automation attempt to inspect the signed-in preview was not started because the connected browser-testing wallet is below zero; no browser test was executed.
-- The preview `ONESIGNAL_REST_API_KEY` cannot be inspected through the available Supabase connection; verify secret presence through the Supabase Dashboard without revealing its value.
-- Remaining: deploy the latest PR head to the isolated preview, verify the signed-in single-Allow prompt, then test real Android push delivery, click-through, logout/account switching and certificate download/QR behavior.
-- No production project, production Worker, production secret or production deployment was changed.
+- The current combined PR head is tested by GitHub Actions: build, wallet migration SQL integration, Cloudflare preview build/deploy, and Playwright browser checks all completed successfully for the recorded head.
+- The user has independently confirmed that Google admin sign-in works in the PR preview and that the OneSignal Android/Chrome test notification and admin “Send test to my device” notification were received. These successful device checks must not be requested again unless a new code change specifically affects that delivery path.
+- The current browser invitation is mounted in the shared public navigation shell, appears to signed-in students while browser permission is undecided, and presents one EDUKEN **Allow** action. Previously granted permission reconnects the signed-in account automatically.
+- The in-site inbox remains independent of browser permission. Existing email-alert subscriptions remain a separate delivery path.
+- The weekly recognition flow ranks eligible server-graded 180-question mocks, requires student confirmation of the certificate name, and requires admin approval before creating the award, private student notice, and public username-only announcement.
+- Certificate preview/download rendering uses the approved `public/eduken-certificate-template.png` artwork and includes a verification QR. Code-level and earlier rendering checks are recorded; do not claim that a real student's award has been issued or verified unless an approved award record exists.
+- No production Worker, production database, production OneSignal secret, or production Edge Function was changed. PR #258 remains a draft; merge and production release require separate explicit approval.
