@@ -184,15 +184,15 @@ test("students do not see separate browser-push enable or disable controls in no
 
 
 test("browser push origins are explicitly allowlisted per environment, including isolated hash previews", () => {
-  assert.match(api, /function previewOriginFromRequest\\(req: Request\\)/);
-  assert.match(api, /hostname === "eduken-consult-preview\\.timmyjoe385\\.workers\\.dev"/);
-  assert.match(api, /\\[\\^a-f0-9\\]\\{8\\}-eduken-consult/);
-  assert.match(api, /hostname === "eduken-consult\\.timmyjoe385\\.workers\\.dev"/);
+  assert.match(api, /function previewOriginFromRequest\(req: Request\)/);
+  assert.match(api, /hostname === "eduken-consult-preview\.timmyjoe385\.workers\.dev"/);
+  assert.match(api, /\[\^a-f0-9\]\{8\}-eduken-consult/);
+  assert.match(api, /hostname === "eduken-consult\.timmyjoe385\.workers\.dev"/);
   const oneSignal = readFileSync(new URL("../src/lib/onesignal.ts", import.meta.url), "utf8");
-  assert.match(oneSignal, /hostname === 'eduken-consult-preview\\.timmyjoe385\\.workers\\.dev'/);
-  assert.match(oneSignal, /\\[\\^a-f0-9\\]\\{8\\}-eduken-consult/);
+  assert.match(oneSignal, /hostname === 'eduken-consult-preview\.timmyjoe385\.workers\.dev'/);
+  assert.match(oneSignal, /\[\^a-f0-9\]\{8\}-eduken-consult/);
   assert.match(oneSignal, /f4d75482-cc32-4f88-8f7d-f917ce59715e/);
-  assert.match(api, /const destination = siteOrigin \\+ urlPath/);
+  assert.match(api, /const destination = siteOrigin \+ urlPath/);
   assert.doesNotMatch(api, /feat-eduken-alerts-unified-notifications-eduken-consult/);
 });
 
