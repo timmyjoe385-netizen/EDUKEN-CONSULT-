@@ -1,7 +1,7 @@
 # EDUKEN Weekly CBT Recognition & Certificates
 
-**Branch:** `feat/eduken-weekly-cbt-recognition`  
-**Status:** implementation authorised; production deployment not authorised.
+**Combined PR branch:** `feat/eduken-alerts-unified-notifications`  
+**Status:** integrated into PR #258; production deployment not authorised.
 
 ## Confirmed decisions
 
