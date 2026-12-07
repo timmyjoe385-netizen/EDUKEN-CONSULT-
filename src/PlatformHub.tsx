@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api, auth, usesIsolatedTestBackend } from './lib/api';
-import { getOneSignalClient } from './lib/onesignal';
+import { getOneSignalClient, oneSignalClientPromise, oneSignalClientInstance } from './lib/onesignal';
 import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
 import {
