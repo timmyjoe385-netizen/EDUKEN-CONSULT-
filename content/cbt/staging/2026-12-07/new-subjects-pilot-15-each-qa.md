@@ -1,38 +1,34 @@
-# EDUKEN CBT — new-subject pilot batch
+# EDUKEN CBT — expanded new-subject review batch
 
 Status: **Draft for editorial review only — not imported or published.**
 
-This staged review batch contains 30 newly authored questions per subject (90 total) for Christian Religious Studies, Commerce and Principles of Accounts. It is an expanded review batch; 20 additional questions per subject remain before the planned 50-question batch is complete.
+This branch now contains 30 original questions each for Christian Religious Studies, Commerce and Principles of Accounts (90 total). The planned target is 50 per subject, so 20 more questions per subject remain.
 
-| Subject | Draft count | Answer-key distribution |
-|---|---:|---|
-| Christian Religious Studies | 30 | see distribution below |
-| Commerce | 30 | see distribution below |
-| Principles of Accounts | 30 | see distribution below |
+| Subject | Staged | Difficulty distribution | Answer-key distribution |
+|---|---:|---|---|
+| Christian Religious Studies | 30 | 1 Easy, 6 Medium, 16 Hard, 7 Very Hard | A: 8, B: 8, C: 8, D: 6 |
+| Commerce | 30 | 1 Easy, 6 Medium, 16 Hard, 7 Very Hard | A: 7, B: 8, C: 8, D: 7 |
+| Principles of Accounts | 30 | 1 Easy, 6 Medium, 16 Hard, 7 Very Hard | A: 7, B: 9, C: 8, D: 6 |
 
-## Current answer-key position check
+## Remaining difficulty targets
 
-CRS: {"A":8,"B":8,"C":8,"D":6}; Commerce: {"A":7,"B":8,"C":8,"D":7}; Principles of Accounts: {"A":8,"B":8,"C":8,"D":6}.
+To reach the agreed 50-question mix per subject (3 Easy, 10 Medium, 27 Hard, 10 Very Hard), the remaining 20 questions in each subject should contain 2 Easy, 4 Medium, 11 Hard and 3 Very Hard questions.
 
-## Difficulty distribution
+## Validation performed
 
-Each subject currently has 1 Easy, 6 Medium, 16 Hard and 7 Very Hard questions. The remaining 20 per subject are planned as 2 Easy, 4 Medium, 11 Hard and 3 Very Hard to reach the agreed 50-question mix of 3/10/27/10.
+- 90 total rows; 30 per subject.
+- Four distinct options and one valid A–D answer key per row.
+- Every row includes an explanation and provisional difficulty label.
+- No duplicate question stems within the staged batch after replacing one collision.
+- Read-only comparison against the 300 currently published questions in these three subjects; no exact/normalised duplicate stems remained after replacement.
+- A manual editorial pass was made on the new numerical accounting examples and explanations. This is not a substitute for qualified subject-specialist verification or a complete syllabus audit.
 
-## Answer-key position check
+## Release and safety notes
 
-Answer positions are balanced across A–D: Christian Religious Studies: {"A":4,"B":4,"C":4,"D":3}; Commerce: {"A":4,"B":4,"C":4,"D":3}; Principles of Accounts: {"A":4,"B":4,"C":4,"D":3}.
-
-## Live-bank duplicate screening
-
-A read-only check of the current published CBT bank found 100 questions each for Christian Religious Studies, Commerce and Principles of Accounts (300 total). The 90 staged stems were compared against those published questions using normalised text matching; one exact duplicate was detected during the second tranche review and replaced with a distinct correction-of-errors question; a subsequent recheck found no exact/normalised stem duplicates. This check does not rule out conceptual overlap or near-duplicates with substantially different wording.
-
-## Quality and release notes
-
-- Every question has four options, one designated answer, and a brief explanation.
-- All items are marked original EDUKEN-written content; no past-paper text is intentionally reproduced.
-- Difficulty tags are provisional editorial labels, not psychometrically calibrated difficulty.
-- Automated checks cover structure, answer-key balance and exact/normalised duplicate stems against the current published bank; a human subject specialist must still verify syllabus coverage, factual accuracy and answer keys before import.
+- Questions are original EDUKEN-written practice content; no past-paper wording is intentionally reproduced.
+- Difficulty labels are provisional editorial classifications, not psychometrically calibrated.
 - No production database records were changed. No student attempts were touched.
-- Do not publish until the owner approves the reviewed batch and the import validator passes.
+- Do not import or publish until a qualified subject specialist verifies syllabus coverage, facts, calculations and answer keys, and the owner approves the batch.
+- This is not yet the full 50-question target.
 
 Official syllabus reference: https://ibass.jamb.gov.ng/e-syllabus
