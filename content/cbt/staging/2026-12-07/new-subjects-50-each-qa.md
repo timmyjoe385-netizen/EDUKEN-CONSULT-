@@ -38,3 +38,41 @@ This branch now contains 50 original questions each for Christian Religious Stud
 - This PR is for content review only. Do not import or publish until specialist review is complete and the owner explicitly approves release.
 
 Official syllabus reference: https://ibass.jamb.gov.ng/e-syllabus
+
+## Provisional JAMB syllabus coverage review
+
+The staged batch was compared at topic-area level with the current subject syllabus topic headings surfaced through the JAMB IBASS portal and the corresponding syllabus topic lists. This is a coverage screen, not a formal JAMB endorsement or a substitute for checking each objective and prescribed Bible passage in the actual syllabus PDFs.
+
+### Christian Religious Studies (50 questions)
+
+- Stronger representation: covenant and Exodus narratives; leadership and the monarchy; prophets and social justice; selected teachings and parables of Jesus; resurrection, early church and selected Pauline teaching.
+- Thin or absent representation requiring attention in a future balanced bank: parental responsibility; greed and its effects; religious reforms in Judah; Jonah; the specific calls of Isaiah, Ezekiel and Jeremiah; Jesus' birth and early life; baptism and temptation; miracles; discipleship; mission of the disciples; the trials and death of Jesus; Jesus' self-revelation; civic responsibility; dignity of labour; second coming; impartiality; effective prayer; corruption; sexual immorality.
+- Some staged items may touch a broad theme without assessing the specific JAMB-prescribed passages or objectives. A CRS specialist must map every item to its exact syllabus passage and objective.
+
+### Commerce (50 questions)
+
+- Stronger representation: trade and distribution; purchase/trade documentation; insurance; pricing and marketing; foreign trade; stock exchange; business finance and forms of business; transport, warehousing and consumer protection.
+- Thin or absent representation requiring attention in a future balanced bank: occupation; the full range of production factors and rewards; trade associations and Chambers of Commerce; money and its functions; management principles and organisational structures; tourism; communication; banking services and challenges; business registration and dissolution; bureau de change; the Second-Tier Securities Market; contract and employment law; patents, trademarks and copyright; business environment and pollution/social responsibility.
+- Several items are applied to modern examples; the specialist reviewer should confirm that they test the listed syllabus objectives rather than general business knowledge alone.
+
+### Principles of Accounts (50 questions)
+
+- Stronger representation: double entry and errors; accounting concepts; bank reconciliation; sole-trader final accounts; stock valuation; control accounts; incomplete records; manufacturing basics; partnership and company accounts.
+- Thin or absent representation requiring attention in a future balanced bank: ethics and Nigerian professional/regulatory bodies; petty cash and imprest; full cash-book formats and discount treatment; non-profit-making organisation accounts; departmental accounts; branch accounts; joint ventures; public-sector accounting; accounting information technology; accounting ratios and company final-account interpretation.
+- The current 50-question sample is notably concentrated in conventional bookkeeping calculations and does not yet provide balanced coverage of all 18 syllabus areas.
+
+### Release decision
+
+The batch meets the agreed size and structural checks, but **must not be described as a complete or syllabus-balanced 50-question bank for any of these subjects**. Before release, a subject specialist should:
+1. verify each question against the exact current syllabus objectives and source passages;
+2. review the thin/absent areas above and decide which items should be replaced or whether a separate supplementary batch is required;
+3. independently validate all keys, explanations, calculations and terminology.
+
+Official syllabus entry point: https://ibass.jamb.gov.ng/e-syllabus
+
+Topic-heading cross-checks used for this provisional review:
+- CRS: https://jambsyllabus.com/christian-religious-studies/
+- Commerce: https://jambsyllabus.com/commerce/
+- Principles of Accounts: https://jambsyllabus.com/principles-of-accounts/
+
+The topic-list pages identify themselves as based on JAMB IBASS. The official IBASS portal remains the controlling source; reviewers should open the live subject PDFs there before sign-off.
