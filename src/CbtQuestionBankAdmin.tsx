@@ -105,7 +105,7 @@ export default function CbtQuestionBankAdmin() {
   };
   const bulkPublishNewSubjects = async () => {
     const targetSubjects = new Set(['Christian Religious Studies','Commerce','Principles of Accounts']);
-    const preparedBatch = importHistory.find((batch:any) => batch.filename === 'EDUKEN-next-150-new-subjects.csv' && batch.status === 'completed' && Number(batch.inserted_rows) === 150);
+    const preparedBatch = importHistory.find((batch:any) => batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150);
     if (filter !== 'all' || !preparedBatch?.id) {
       setError('Bulk publication stopped: refresh import history and confirm the prepared 150-question batch imported successfully.');
       return;
@@ -220,12 +220,13 @@ export default function CbtQuestionBankAdmin() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Prepared batch import failed.'); }
     finally { setImporting(false); }
   };
+  const PRODUCTION_PREPARED_BATCH_FILENAME = 'EDUKEN-2026-12-07-CRS-Commerce-POA-150.csv';
   const importPrepared150ToProduction = async () => {
     if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' || usesIsolatedTestBackend) {
       setError('Live import is available only on the official production site. No import was attempted.');
       return;
     }
-    if (importHistory.some((batch:any) => batch.filename === 'EDUKEN-next-150-new-subjects.csv' && batch.status === 'completed' && Number(batch.inserted_rows) === 150)) {
+    if (importHistory.some((batch:any) => batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)) {
       setError('This exact 150-question batch is already recorded in production. No duplicate import was attempted.');
       return;
     }
@@ -239,7 +240,7 @@ export default function CbtQuestionBankAdmin() {
       if (rows.length !== 150 || counts['Christian Religious Studies'] !== 50 || counts['Commerce'] !== 50 || counts['Principles of Accounts'] !== 50) {
         throw new Error('Safety check stopped the import: the prepared file must contain exactly 50 questions for each of the three subjects.');
       }
-      const result = await api.post('/api/admin/cbt/import', { filename: 'EDUKEN-next-150-new-subjects.csv', sourceLabel: 'EDUKEN prepared next 150 — production admin import', rows });
+      const result = await api.post('/api/admin/cbt/import', { filename: PRODUCTION_PREPARED_BATCH_FILENAME, sourceLabel: 'EDUKEN prepared 2026-12-07 next 150 — production admin import', rows });
       setImportResult(result.data);
       setMessage('Production import completed. The 150 questions are saved as drafts only; they are not yet visible to students.');
       await load(); await loadImportHistory();
@@ -252,12 +253,12 @@ export default function CbtQuestionBankAdmin() {
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === 'EDUKEN-next-150-new-subjects.csv' && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
     <div className="system-settings-panel" style={{marginTop:18,borderLeft:'4px solid var(--warning, #b7791f)'}}>
       <div className="analytics-toolbar"><div><h3>Separate publication action</h3><p>CSV imports are saved as drafts. They do not publish automatically. Publishing is a separate, high-impact action that makes questions available to students.</p></div></div>
-      <div className="analytics-controls"><button className="secondary" onClick={()=>void bulkPublishNewSubjects()} disabled={bulkPublishing || loading || loadingImports || filter !== 'all' || !importHistory.some((batch:any)=>batch.filename === 'EDUKEN-next-150-new-subjects.csv' && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><ShieldCheck size={16}/>{bulkPublishing?'Publishing 150 questions…':'Review publication of 150-question batch'}</button><small>Requires a batch summary, a confirmation dialog and typing PUBLISH 150. If all 150 are already published, no action is taken.</small></div>
+      <div className="analytics-controls"><button className="secondary" onClick={()=>void bulkPublishNewSubjects()} disabled={bulkPublishing || loading || loadingImports || filter !== 'all' || !importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><ShieldCheck size={16}/>{bulkPublishing?'Publishing 150 questions…':'Review publication of 150-question batch'}</button><small>Requires a batch summary, a confirmation dialog and typing PUBLISH 150. If all 150 are already published, no action is taken.</small></div>
     </div>
     <div className="analytics-toolbar"><div className="analytics-controls"><label>Review state <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></label><label><Search size={15}/> Search <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Question, subject or topic"/></label></div><span>{visible.length} shown</span></div>
     {form ? <div className="system-settings-panel" style={{marginBottom:18}}><div className="analytics-toolbar"><h3>{form.id?'Edit question':'Create question'}</h3><button className="secondary" onClick={()=>setForm(null)}><X size={16}/> Close</button></div>
