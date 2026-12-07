@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { auth } from '../lib/api';
-import { getOneSignalClient, oneSignalClientPromise } from '../lib/onesignal';
+import { getOneSignalClient, oneSignalClientPromise, type OneSignalClient } from '../lib/onesignal';
 
 export default function BrowserPushInvitation() {
   const [user, setUser] = useState<any>(() => auth.isGoogleSignedIn() ? auth.getUser() : null);
@@ -8,6 +8,7 @@ export default function BrowserPushInvitation() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const oneSignalClientRef = useRef<OneSignalClient | null>(null);
 
   useEffect(() => {
     const syncUser = () => {
@@ -31,6 +32,7 @@ export default function BrowserPushInvitation() {
     if (!user?.id || !auth.isGoogleSignedIn()) {
       setVisible(false);
       setReady(false);
+      oneSignalClientRef.current = null;
       if (oneSignalClientPromise) {
         void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
           console.warn('EDUKEN browser push identity could not be cleared.');
@@ -50,6 +52,7 @@ export default function BrowserPushInvitation() {
     if (window.isSecureContext && permission !== 'denied') {
       void getOneSignalClient().then(async OneSignal => {
         if (!active) return;
+        oneSignalClientRef.current = OneSignal;
         setReady(true);
         if (permission === 'granted') {
           await OneSignal.login(String(user.id));
@@ -67,8 +70,15 @@ export default function BrowserPushInvitation() {
     setBusy(true);
     setMessage('');
     try {
-      const OneSignal = await getOneSignalClient();
-      const granted = await OneSignal.Notifications.requestPermission();
+      const OneSignal = oneSignalClientRef.current;
+      if (!OneSignal) {
+        setMessage('EDUKEN notifications are still preparing on this device. Please try again.');
+        return;
+      }
+      // Invoke the native permission request synchronously in the Allow click
+      // handler, before the first await, so the browser preserves user activation.
+      const permissionRequest = OneSignal.Notifications.requestPermission();
+      const granted = await permissionRequest;
       if (!granted && OneSignal.Notifications.permissionNative !== 'granted') {
         setVisible(false);
         setMessage('Notification permission was not granted. You can change this later in your browser site settings.');
