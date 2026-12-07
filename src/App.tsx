@@ -607,6 +607,7 @@ function App() {
         if (!active) return;
         setUser(result.user);
         setAdminView(true);
+        setLoginOpen(false);
         void loadAdmin('opportunities');
         void loadSystemSettings();
       } catch (error) {
