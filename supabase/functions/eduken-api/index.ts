@@ -327,10 +327,14 @@ function previewOriginFromRequest(req: Request) {
     throw new Error("Browser push requires a valid EDUKEN website origin.");
   }
   const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
-  const allowedHosts = isPreviewProject
-    ? ["eduken-consult-preview.timmyjoe385.workers.dev"]
-    : ["eduken-consult.timmyjoe385.workers.dev"];
-  if (origin.protocol !== "https:" || !allowedHosts.includes(origin.hostname.toLowerCase()) || origin.port || origin.username || origin.password) {
+  const hostname = origin.hostname.toLowerCase();
+  const isApprovedPreviewHost =
+    hostname === "eduken-consult-preview.timmyjoe385.workers.dev" ||
+    /^[a-f0-9]{8}-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(hostname);
+  const isApprovedHost = isPreviewProject
+    ? isApprovedPreviewHost
+    : hostname === "eduken-consult.timmyjoe385.workers.dev";
+  if (origin.protocol !== "https:" || !isApprovedHost || origin.port || origin.username || origin.password) {
     throw new Error("Browser push is restricted to an explicitly approved EDUKEN website for this environment.");
   }
   return origin.origin;
