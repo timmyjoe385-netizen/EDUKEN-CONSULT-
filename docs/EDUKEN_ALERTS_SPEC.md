@@ -88,7 +88,7 @@ The OneSignal App ID is configured in the browser integration. The REST API Key 
 
 ## Verification record — 7 December 2026
 
-- The current combined PR head is tested by GitHub Actions: build, wallet migration SQL integration, Cloudflare preview build/deploy, and Playwright browser checks all completed successfully for the recorded head.
+- Application code commit `433d33ae84f14b5a4a3aeb233b5956a70995b86c` passed GitHub Actions: build, wallet migration SQL integration, Cloudflare preview build/deploy, and Playwright browser checks. Later commits `408265c` and `5072803` changed documentation only; GitHub has not recorded a workflow run for the latest documentation-only head.
 - The user has independently confirmed that Google admin sign-in works in the PR preview and that the OneSignal Android/Chrome test notification and admin “Send test to my device” notification were received. These successful device checks must not be requested again unless a new code change specifically affects that delivery path.
 - The current browser invitation is mounted in the shared public navigation shell, appears to signed-in students while browser permission is undecided, and presents one EDUKEN **Allow** action. Previously granted permission reconnects the signed-in account automatically.
 - The in-site inbox remains independent of browser permission. Existing email-alert subscriptions remain a separate delivery path.
