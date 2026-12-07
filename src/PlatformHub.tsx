@@ -655,24 +655,6 @@ export default function PlatformHub({
           </p>
         ) : null}
       </div>
-      {user && browserPushPromptVisible ? (
-        <div role="dialog" aria-modal="false" aria-label="Allow EDUKEN notifications" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 76px)', left: 12, right: 12, zIndex: 1300, width: 'auto', maxWidth: 760, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '13px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3', boxShadow: '0 12px 32px rgba(16, 48, 31, .18)' }}>
-          <div style={{ flex: '1 1 220px' }}>
-            <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Allow EDUKEN to send you notifications?</strong>
-            <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Get important admission updates, scholarships and opportunities, even when the website is closed.</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button type="button" className="secondary" onClick={() => {
-              setBrowserPushPromptVisible(false);
-              try { window.sessionStorage.setItem('eduken_push_prompt_dismissed', '1'); } catch { /* keep the prompt dismissed in this page session */ }
-            }}>Not now</button>
-            <button className="primary" type="button" disabled={browserPushBusy || !browserPushReady} onClick={() => void enableBrowserPush()}>
-              {browserPushBusy ? 'Please wait…' : browserPushReady ? 'Allow' : 'Preparing…'}
-            </button>
-          </div>
-        </div>
-      ) : null}
-      {user && browserPushMessage ? <p role="status" aria-live="polite" style={{ margin: '8px 12px 14px', color: '#52675a', fontSize: 13 }}>{browserPushMessage}</p> : null}
       <nav className="student-dashboard-categories" aria-label="Student dashboard categories">
         <a className="student-category-card" href="/cbt">
           <span className="student-category-icon">🎯</span><span><strong>My Learning</strong><small>CBT practice, scores and progress</small></span><span aria-hidden="true">›</span>
