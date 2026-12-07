@@ -87,30 +87,33 @@ test("OneSignal identities are bound to the signed-in EDUKEN account and cleared
   assert.match(api, /target_channel: "push"/);
 });
 
-test("browser permission invitation appears on entry, can be dismissed for the visit, and remains user-initiated", () => {
-  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /OneSignal\.Notifications\.requestPermission\(\)/);
-  assert.match(hub, /aria-label="Allow EDUKEN notifications"/);
-  assert.match(hub, /browserPushPromptVisible/);
-  assert.match(hub, /eduken_push_prompt_dismissed/);
-  assert.match(hub, /sessionStorage\.setItem\('eduken_push_prompt_dismissed', '1'\)/);
-  assert.match(hub, /Not now/);
-  assert.match(hub, /Allow EDUKEN to send you notifications\?/);
-  assert.match(hub, /'Allow'/);
-  assert.match(hub, /permissionNative !== 'granted'/);
-  assert.doesNotMatch(hub, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
+test("browser permission invitation is mounted site-wide, can be dismissed for the visit, and remains user-initiated", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import BrowserPushInvitation from '\.\/components\/BrowserPushInvitation'/);
+  assert.match(app, /<BrowserPushInvitation \/>/);
+  assert.match(app, /const sharedPublicNavigation = \([\s\S]{0,250}<BrowserPushInvitation \/>/);
+  assert.match(invitation, /OneSignal\.Notifications\.requestPermission\(\)/);
+  assert.match(invitation, /aria-label="Allow EDUKEN notifications"/);
+  assert.match(invitation, /eduken_push_prompt_dismissed/);
+  assert.match(invitation, /sessionStorage\.setItem\('eduken_push_prompt_dismissed', '1'\)/);
+  assert.match(invitation, /Not now/);
+  assert.match(invitation, /Allow EDUKEN to send you notifications\?/);
+  assert.match(invitation, /'Allow'/);
+  assert.match(invitation, /permissionNative !== 'granted'/);
+  assert.doesNotMatch(invitation, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
 });
 
 
 test("OneSignal is prepared before Allow and native permission is requested before any async login", () => {
-  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
-  assert.match(hub, /setBrowserPushReady\(true\)/);
-  const start = hub.indexOf("  const enableBrowserPush = async () => {");
-  const end = hub.indexOf("\n  };", start);
-  const handler = hub.slice(start, end);
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /setReady\(true\)/);
+  const start = invitation.indexOf("  const allowNotifications = async () => {");
+  const end = invitation.indexOf("\n  };", start);
+  const handler = invitation.slice(start, end);
   assert.ok(start >= 0 && end > start, "Allow handler exists");
   assert.ok(handler.indexOf("OneSignal.Notifications.requestPermission()") < handler.indexOf("await OneSignal.login"), "native permission prompt is invoked before async login");
-  assert.match(hub, /disabled=\{browserPushBusy \|\| !browserPushReady\}/);
+  assert.match(invitation, /disabled=\{busy \|\| !ready\}/);
 });
 
 test("verified /api/me identity is normalized to the id expected by OneSignal", () => {
