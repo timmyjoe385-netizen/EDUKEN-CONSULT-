@@ -1824,6 +1824,16 @@ function App() {
           <div className="admin-user">
             <span>{user?.email}</span>
             {themeToggle}
+            <button
+              className="secondary"
+              type="button"
+              onClick={() => void sendAdminBrowserPushTest()}
+              disabled={browserPushTestLoading}
+              aria-label="Send a test EDUKEN alert to my device"
+            >
+              {browserPushTestLoading ? 'Sending test…' : 'Send test to my device'}
+            </button>
+            {browserPushTestMessage ? <span role="status" aria-live="polite">{browserPushTestMessage}</span> : null}
             <button onClick={logout}>
               <LogOut size={16} /> Sign out
             </button>
