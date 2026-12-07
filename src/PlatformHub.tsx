@@ -420,9 +420,17 @@ export default function PlatformHub({
           ? { ...verifiedApiUser, id: verifiedApiUser.userId }
           : null);
     } catch {
-      setUser(null);
-      setStudentUsername('');
-      return;
+      // A valid persisted Google session must remain usable when the optional
+      // /api/me profile request is temporarily unavailable. Clearing user here
+      // hides the OneSignal prompt and signed-in dashboard affordances.
+      const cachedAuthUser = auth.getUser();
+      if (cachedAuthUser && auth.isGoogleSignedIn() && cachedAuthUser.id) {
+        setUser({ ...cachedAuthUser, id: cachedAuthUser.id });
+      } else {
+        setUser(null);
+        setStudentUsername('');
+        return;
+      }
     }
 
     const [saves, apps, notices, topicData, studentProfile] = await Promise.allSettled([
