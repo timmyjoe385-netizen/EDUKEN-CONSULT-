@@ -128,7 +128,10 @@ test("OneSignal is prepared before Allow and native permission is requested befo
   const end = invitation.indexOf("\n  };", start);
   const handler = invitation.slice(start, end);
   assert.ok(start >= 0 && end > start, "Allow handler exists");
-  assert.ok(handler.indexOf("OneSignal.Notifications.requestPermission()") < handler.indexOf("await OneSignal.login"), "native permission prompt is invoked before async login");
+  assert.match(handler, /oneSignalClientRef\.current/);
+  assert.doesNotMatch(handler, /await getOneSignalClient\(\)/, "Allow must not await SDK retrieval before opening the native permission prompt");
+  assert.ok(handler.indexOf("OneSignal.Notifications.requestPermission()") < handler.indexOf("await permissionRequest"), "native permission prompt is invoked synchronously before the first await");
+  assert.ok(handler.indexOf("await permissionRequest") < handler.indexOf("await OneSignal.login"), "account login follows the permission request");
   assert.match(invitation, /disabled=\{busy \|\| !ready\}/);
 });
 
