@@ -6,7 +6,6 @@ export type OneSignalClient = {
   User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
 };
 export let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
-export let oneSignalClientInstance: OneSignalClient | null = null;
 export const getOneSignalClient = () => {
   if (!oneSignalClientPromise) {
     oneSignalClientPromise = new Promise<OneSignalClient>((resolve, reject) => {
@@ -25,7 +24,6 @@ export const getOneSignalClient = () => {
             throw new Error('Browser notifications are not configured for this EDUKEN domain.');
           }
           await OneSignal.init({ appId });
-          oneSignalClientInstance = OneSignal;
           resolve(OneSignal);
         } catch (error) {
           reject(error);
