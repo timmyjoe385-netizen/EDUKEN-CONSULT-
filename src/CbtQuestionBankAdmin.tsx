@@ -247,13 +247,44 @@ export default function CbtQuestionBankAdmin() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Production import failed.'); }
     finally { setImporting(false); }
   };
+  const PRODUCTION_REPLACEMENT_BATCH_FILENAME = 'EDUKEN-2026-12-07-CRS-Commerce-POA-120-REPLACEMENT.csv';
+  const importReplacement150ToProduction = async () => {
+    if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' || usesIsolatedTestBackend) {
+      setError('Live replacement import is available only on the official production site. No import was attempted.');
+      return;
+    }
+    if (importHistory.some((batch:any) => batch.filename === PRODUCTION_REPLACEMENT_BATCH_FILENAME && batch.status === 'completed')) {
+      setError('This replacement batch is already recorded in production. No second import was attempted.');
+      return;
+    }
+    if (!window.confirm('Import the replacement 150-question CRS, Commerce and Principles of Accounts batch into the LIVE EDUKEN database as DRAFTS only? Existing questions will be skipped as duplicates. Nothing will be published.')) return;
+    setImporting(true); setError(''); setMessage(''); setImportResult(null);
+    try {
+      const response = await fetch('/cbt/eduken-next-150-crs-commerce-poa-replacement.csv', { cache: 'no-store' });
+      if (!response.ok) throw new Error('The replacement question file could not be loaded. No import was completed.');
+      const rows = parseCsv(await response.text());
+      const subjects = ['Christian Religious Studies','Commerce','Principles of Accounts'];
+      const counts = rows.reduce((acc: Record<string, number>, row: any) => { const subject = String(row.subject || ''); acc[subject] = (acc[subject] || 0) + 1; return acc; }, {});
+      const expected = { easy: 3, medium: 10, hard: 27, very_hard: 10 };
+      const valid = rows.length === 150 && subjects.every(subject => counts[subject] === 50) && subjects.every(subject => {
+        const own = rows.filter((row:any) => row.subject === subject);
+        return Object.entries(expected).every(([difficulty, count]) => own.filter((row:any) => String(row.difficulty).toLowerCase() === difficulty).length === count);
+      });
+      if (!valid) throw new Error('Safety check stopped the replacement import: it must contain exactly 50 questions per subject with the approved 3 easy, 10 medium, 27 hard and 10 very hard distribution.');
+      const result = await api.post('/api/admin/cbt/import', { filename: PRODUCTION_REPLACEMENT_BATCH_FILENAME, sourceLabel: 'EDUKEN prepared 2026-12-07 replacement batch — production admin import', rows });
+      setImportResult(result.data);
+      setMessage('Replacement import completed. New questions remain drafts only; duplicates were skipped and nothing was published.');
+      await load(); await loadImportHistory();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Replacement production import failed.'); }
+    finally { setImporting(false); }
+  };
   const downloadTemplate = () => {
     const csv='exam_type,subject,topic,subtopic,question_text,option_A,option_B,option_C,option_D,correct_option,explanation,difficulty,source_type,source_name,source_year,provenance_notes,licensing_notes\nJAMB,Use of English,Grammar,Nouns,"Which word is a noun?",quickly,happiness,blue,run,B,"Happiness names a state.",easy,original,,,,';
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button><button className="primary" onClick={()=>void importReplacement150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_REPLACEMENT_BATCH_FILENAME && batch.status === 'completed')}><Upload size={16}/>{importing ? "Importing replacement drafts…" : "Import replacement 150 drafts"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
     <div className="system-settings-panel" style={{marginTop:18,borderLeft:'4px solid var(--warning, #b7791f)'}}>
