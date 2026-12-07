@@ -253,3 +253,18 @@ test("service worker cache version is bumped to retire stale preview notificatio
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /eduken-consult-v4-notification-refresh/);
 });
+
+test("admin OAuth success closes the sign-in overlay before showing the dashboard", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const callbackStart = app.indexOf("void auth.completeOAuthCallback()");
+  const callbackEnd = app.indexOf("}).catch((error: unknown)", callbackStart);
+  assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, "OAuth callback handler exists");
+  const callback = app.slice(callbackStart, callbackEnd);
+  const adminSuccessStart = callback.indexOf("setUser(result.user);");
+  const adminSuccessEnd = callback.indexOf("void loadAdmin('opportunities');", adminSuccessStart);
+  assert.ok(adminSuccessStart >= 0 && adminSuccessEnd > adminSuccessStart, "admin success transition exists");
+  const successTransition = callback.slice(adminSuccessStart, adminSuccessEnd);
+  assert.match(successTransition, /setAdminView\(true\)/);
+  assert.match(successTransition, /setLoginOpen\(false\)/);
+  assert.ok(successTransition.indexOf("setLoginOpen(false)") > successTransition.indexOf("setAdminView(true)"));
+});
