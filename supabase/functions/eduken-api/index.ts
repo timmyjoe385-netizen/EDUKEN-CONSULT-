@@ -330,7 +330,7 @@ function previewOriginFromRequest(req: Request) {
   const hostname = origin.hostname.toLowerCase();
   const isApprovedPreviewHost =
     hostname === "eduken-consult-preview.timmyjoe385.workers.dev" ||
-    /^[a-f0-9]{8}-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(hostname);
+    /^[a-f0-9]{8}-eduken-consult\.timmyjoe385\.workers\.dev$/.test(hostname);
   const isApprovedHost = isPreviewProject
     ? isApprovedPreviewHost
     : hostname === "eduken-consult.timmyjoe385.workers.dev";
