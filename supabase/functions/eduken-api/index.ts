@@ -3604,6 +3604,35 @@ Deno.serve(async (req) => {
       return json({ valid: true, certificate: data });
     }
 
+    if (path === "/api/admin/browser-push-test" && req.method === "POST") {
+      const admin = await requireAdmin(req);
+      // This diagnostic is intentionally unavailable to production, even to administrators.
+      const isPreviewProject = (Deno.env.get("SUPABASE_URL") || "").includes("wpktzogarfqrgkirzdpy.supabase.co");
+      if (!isPreviewProject) return json({ error: "This test is available only in the isolated EDUKEN preview." }, 404);
+      let siteOrigin = "";
+      try {
+        siteOrigin = previewOriginFromRequest(req);
+      } catch (error: any) {
+        return json({ error: String(error?.message || "Preview origin is not approved.") }, 403);
+      }
+      if (!oneSignalRestApiKey()) return json({ error: "The preview OneSignal server key is not configured." }, 503);
+      try {
+        // Recipient is derived only from the authenticated administrator session.
+        // The request body is ignored: it cannot specify users or trigger a broadcast.
+        await sendBrowserPushToUsers(
+          [admin.id],
+          "EDUKEN test notification",
+          "Your preview browser push is working. This test was sent only to your signed-in admin account.",
+          "/",
+          siteOrigin,
+        );
+        return json({ ok: true, message: "Test notification accepted for your signed-in admin account only." });
+      } catch (error: any) {
+        console.error("Admin self-test browser push failed.", error?.message || error);
+        return json({ error: "OneSignal could not deliver the test to this admin account. Check that this browser is subscribed and linked to your signed-in account." }, 502);
+      }
+    }
+
     if (path === "/api/cbt/notifications" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_student_notifications")
