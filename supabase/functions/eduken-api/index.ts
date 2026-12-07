@@ -423,10 +423,11 @@ async function notifyAllRegisteredStudents(
   for (let page = 1; ; page += 1) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) throw error;
-    const users = (data?.users ?? []).filter((user: any) =>
+    const pageUsers = data?.users ?? [];
+    if (!pageUsers.length) break;
+    const users = pageUsers.filter((user: any) =>
       !recipientUserIds || recipientUserIds.includes(user.id)
     );
-    if (!users.length && !recipientUserIds) break;
     for (let offset = 0; offset < users.length; offset += 500) {
       const rows = users.slice(offset, offset + 500).map((user: any) => ({
         user_id: user.id,
@@ -444,7 +445,7 @@ async function notifyAllRegisteredStudents(
       if (insertError) throw insertError;
       for (const inserted of insertedRows || []) newlyNotifiedUserIds.add(inserted.user_id);
     }
-    if (users.length < 1000) break;
+    if (pageUsers.length < 1000) break;
   }
   // Only send push to recipients who received this content alert for the first time.
   // Replaying the publish side effect cannot send duplicate browser notifications.
