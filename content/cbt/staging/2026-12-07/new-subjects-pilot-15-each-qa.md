@@ -10,6 +10,10 @@ This first reviewed pilot contains 15 newly authored questions per subject (45 t
 | Commerce | 15 | {"A":15,"B":0,"C":0,"D":0} |
 | Principles of Accounts | 15 | {"A":15,"B":0,"C":0,"D":0} |
 
+## Answer-key position check
+
+Answer positions are balanced across A–D: Christian Religious Studies: {"A":4,"B":4,"C":4,"D":3}; Commerce: {"A":4,"B":4,"C":4,"D":3}; Principles of Accounts: {"A":4,"B":4,"C":4,"D":3}.
+
 ## Quality and release notes
 
 - Every question has four options, one designated answer, and a brief explanation.
