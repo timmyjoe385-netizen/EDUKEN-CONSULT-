@@ -2,13 +2,21 @@
 
 Status: **Draft for editorial review only — not imported or published.**
 
-This first staged pilot contains 15 newly authored questions per subject (45 total) for Christian Religious Studies, Commerce and Principles of Accounts. It is deliberately a pilot before scaling to the planned 50-question batch per subject.
+This staged review batch contains 30 newly authored questions per subject (90 total) for Christian Religious Studies, Commerce and Principles of Accounts. It is an expanded review batch; 20 additional questions per subject remain before the planned 50-question batch is complete.
 
 | Subject | Draft count | Answer-key distribution |
 |---|---:|---|
-| Christian Religious Studies | 15 | {"A":4,"B":4,"C":4,"D":3} |
-| Commerce | 15 | {"A":4,"B":4,"C":4,"D":3} |
-| Principles of Accounts | 15 | {"A":4,"B":4,"C":4,"D":3} |
+| Christian Religious Studies | 30 | see distribution below |
+| Commerce | 30 | see distribution below |
+| Principles of Accounts | 30 | see distribution below |
+
+## Current answer-key position check
+
+CRS: {"A":8,"B":8,"C":8,"D":6}; Commerce: {"A":7,"B":8,"C":8,"D":7}; Principles of Accounts: {"A":8,"B":8,"C":8,"D":6}.
+
+## Difficulty distribution
+
+Each subject currently has 1 Easy, 6 Medium, 16 Hard and 7 Very Hard questions. The remaining 20 per subject are planned as 2 Easy, 4 Medium, 11 Hard and 3 Very Hard to reach the agreed 50-question mix of 3/10/27/10.
 
 ## Answer-key position check
 
@@ -16,7 +24,7 @@ Answer positions are balanced across A–D: Christian Religious Studies: {"A":4,
 
 ## Live-bank duplicate screening
 
-A read-only check of the current published CBT bank found 100 questions each for Christian Religious Studies, Commerce and Principles of Accounts (300 total). The 45 staged stems were compared against those published questions using normalised text matching; no exact/normalised stem duplicates were found. This check does not rule out conceptual overlap or near-duplicates with substantially different wording.
+A read-only check of the current published CBT bank found 100 questions each for Christian Religious Studies, Commerce and Principles of Accounts (300 total). The 90 staged stems were compared against those published questions using normalised text matching; one exact duplicate was detected during the second tranche review and replaced with a distinct correction-of-errors question; a subsequent recheck found no exact/normalised stem duplicates. This check does not rule out conceptual overlap or near-duplicates with substantially different wording.
 
 ## Quality and release notes
 
