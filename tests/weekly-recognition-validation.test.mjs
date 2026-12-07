@@ -71,6 +71,13 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /Download Image/);
 });
 
+test("PDF page content stream declares its exact encoded byte length", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(studentUi, /const contentStream = txt\("q 842 0 0 560\.67 0 0 cm \/Im0 Do Q\\n"\)/);
+  assert.match(studentUi, /Length " \+ contentStream\.length/);
+  assert.doesNotMatch(studentUi, /\/Length 31/);
+});
+
 test("certificate renderer clears embedded sample award fields before writing student data", () => {
   const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   assert.match(studentUi, /paperName\.addColorStop/);
