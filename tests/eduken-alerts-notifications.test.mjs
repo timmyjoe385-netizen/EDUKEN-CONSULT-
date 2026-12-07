@@ -62,6 +62,21 @@ test("browser push delivery is opt-in per published post", () => {
   assert.match(pushMigration, /notify_browser_push boolean not null default false/);
 });
 
+test("preview publish-to-alert diagnostic exercises the real pipeline for the admin only", () => {
+  const routeStart = api.indexOf('if (path === "/api/admin/browser-push-test"');
+  const routeEnd = api.indexOf('if (path === "/api/cbt/notifications"', routeStart);
+  const route = api.slice(routeStart, routeEnd);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart, "preview-only admin diagnostic exists");
+  assert.match(route, /notifyAllRegisteredStudents\(/);
+  assert.match(route, /\[admin\.id\]/);
+  assert.doesNotMatch(route, /sendBrowserPushToUsers\(|request\.json\(/);
+  const helperStart = api.indexOf("async function notifyAllRegisteredStudents(");
+  const helperEnd = api.indexOf("\\nasync function notifyOpportunitySubscribers(", helperStart);
+  const helper = api.slice(helperStart, helperEnd);
+  assert.match(helper, /recipientUserIds\?: string\[\]/);
+  assert.match(helper, /!recipientUserIds \|\| recipientUserIds\.includes\(user\.id\)/);
+});
+
 test("OneSignal v16 service worker is installed at the site root", () => {
   const sw = readFileSync(new URL("../public/OneSignalSDKWorker.js", import.meta.url), "utf8");
   assert.match(sw, /cdn\.onesignal\.com\/sdks\/web\/v16\/OneSignalSDK\.sw\.js/);
