@@ -3115,7 +3115,6 @@ function App() {
                   className={card.title === 'More Services' ? 'discovery-card discovery-card--wide' : 'discovery-card'}
                   href={card.href}
                   key={card.title}
-                  onClick={() => { if ('filter' in card && card.filter) setOppFilter(card.filter); if ('updateFilter' in card && card.updateFilter) setUpdateFilter(card.updateFilter); }}
                 >
                   <span className={'discovery-card__icon discovery-card__icon--' + card.tone}><Icon size={21} strokeWidth={2} /></span>
                   <span className="discovery-card__copy">
