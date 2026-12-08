@@ -1,11 +1,12 @@
 import { Component, StrictMode, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 import './index.css';
 import './public-copy-visibility.css';
 import './aggregate.css';
 import './platform-upgrade.css';
+
+const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 
 class RootErrorBoundary extends Component<
   { children: ReactNode },
