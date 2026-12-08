@@ -134,6 +134,9 @@ export default function PlatformHub({
   const [aiSources, setAiSources] = useState<{ title: string; url: string; description?: string }[]>([]);
   const [aiResearchStatus, setAiResearchStatus] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
+  const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
+  const [serviceRequestsMessage, setServiceRequestsMessage] = useState('');
   const [deliverables, setDeliverables] = useState<Item[]>([]);
   const [deliverablesLoading, setDeliverablesLoading] = useState(false);
   const [deliverablesMessage, setDeliverablesMessage] = useState('');
@@ -282,6 +285,27 @@ export default function PlatformHub({
       setWalletAction(false);
     }
   };
+  const refreshServiceRequests = async () => {
+    if (!auth.isGoogleSignedIn()) {
+      setServiceRequests([]);
+      setServiceRequestsMessage('Sign in to view service requests linked to your EDUKEN account.');
+      return;
+    }
+    setServiceRequestsLoading(true);
+    setServiceRequests([]);
+    setServiceRequestsMessage('');
+    try {
+      const result = await api.get('/api/user/service-requests');
+      setServiceRequests(result.data.items || []);
+      if (!(result.data.items || []).length) setServiceRequestsMessage('You have not submitted any service requests yet.');
+    } catch (error) {
+      setServiceRequests([]);
+      setServiceRequestsMessage(error instanceof Error ? error.message : 'Your service requests are temporarily unavailable.');
+    } finally {
+      setServiceRequestsLoading(false);
+    }
+  };
+
   const refreshDeliverables = async () => {
     if (!auth.isGoogleSignedIn()) {
       setDeliverables([]);
@@ -410,8 +434,9 @@ export default function PlatformHub({
 
   useEffect(() => {
     void refresh();
+    void refreshServiceRequests();
     void refreshDeliverables();
-    const onAuthChanged = () => { void refresh(); void refreshDeliverables(); };
+    const onAuthChanged = () => { void refresh(); void refreshServiceRequests(); void refreshDeliverables(); };
     const onWalletUpdated = () => { setWalletDepositKey(''); void refreshWallet(); };
     const onFocus = () => { void refreshNotifications(); };
     const onVisibilityChange = () => {
@@ -693,6 +718,32 @@ export default function PlatformHub({
             <Bell size={15} /> Manage alerts
           </button>
         </div>
+      </div>
+
+      <div className="platform-wide student-deliverables" aria-labelledby="student-requests-title">
+        <div className="student-deliverables-heading">
+          <span className="kicker"><FileText size={15} /> MY SERVICE REQUESTS</span>
+          <h3 id="student-requests-title">Track your service requests</h3>
+          <p>Review the reference, service and latest status of requests submitted through your EDUKEN account.</p>
+        </div>
+        <div className="student-deliverables-actions">
+          <button className="secondary" type="button" onClick={() => void refreshServiceRequests()} disabled={serviceRequestsLoading}>
+            <RefreshCw size={15} /> {serviceRequestsLoading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+        {serviceRequestsMessage ? <p role="status" aria-live="polite">{serviceRequestsMessage}</p> : null}
+        {serviceRequestsLoading && !serviceRequests.length ? <p>Loading your service requests…</p> : null}
+        {serviceRequests.map(item => (
+          <article className="student-deliverable-row" key={item.id}>
+            <div className="student-deliverable-icon"><FileText size={20} /></div>
+            <div className="student-deliverable-copy">
+              <strong>{item.services?.name || 'EDUKEN service request'}</strong>
+              <small>Reference: {item.reference_number || 'Pending reference'}</small>
+              <small>Status: {item.status || 'Awaiting update'} · Quantity: {Number(item.quantity || 1)}</small>
+              <small>Submitted {formatNigeriaDate(item.created_at, 'date')}</small>
+            </div>
+          </article>
+        ))}
       </div>
 
       <div className="platform-wide student-deliverables" aria-labelledby="student-deliverables-title">
