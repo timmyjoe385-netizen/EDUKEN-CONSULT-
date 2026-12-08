@@ -28,8 +28,9 @@ page.on('requestfailed', request => {
   }
 });
 page.on('response', response => {
-  if (response.status() >= 400 && /\\.(?:m?js|css)(?:\\?|$)/i.test(response.url())) {
-    failedAssets.push({ url: response.url(), error: `HTTP ${response.status()}` });
+  const contentType = response.headers()['content-type'] || '';
+  if (/\\.(?:m?js|css)(?:\\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
+    failedAssets.push({ url: response.url(), status: response.status(), contentType });
   }
 });
 
