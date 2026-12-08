@@ -16,6 +16,42 @@ function status(item: Item) {
   if (Number.isFinite(deadline) && deadline - Date.now() <= 14 * 864e5) return 'Closing soon';
   return 'Open';
 }
+
+type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition';
+
+function opportunityKind(item: Item): OpportunityKind | null {
+  const category = String(item.category || '').trim().toLowerCase();
+  const title = String(item.title || '').trim().toLowerCase();
+  // A specific non-opportunity category is authoritative: do not promote news,
+  // admission notices or press releases just because their body mentions a job.
+  if (category) {
+    if (/\b(scholarships?|bursaries|bursary|funding)\b/.test(category)) return 'Scholarship';
+    if (/\b(grants?)\b/.test(category)) return 'Grant';
+    if (/\b(internships?|industrial training|siwes)\b/.test(category)) return 'Internship';
+    if (/\b(fellowships?)\b/.test(category)) return 'Fellowship';
+    if (/\b(competitions?|contests?)\b/.test(category)) return 'Competition';
+    if (/\b(remote jobs?|remote work)\b/.test(category)) return 'Remote';
+    if (/\b(jobs?|careers?|vacancies|employment|recruitment)\b/.test(category)) {
+      return /\bremote\b/.test(title) ? 'Remote' : 'Job';
+    }
+    return null;
+  }
+  // When no category is stored, infer conservatively from the listing title only.
+  if (/\b(scholarships?|bursaries|bursary)\b/.test(title)) return 'Scholarship';
+  if (/\b(grants?)\b/.test(title)) return 'Grant';
+  if (/\b(internships?|industrial training|siwes)\b/.test(title)) return 'Internship';
+  if (/\b(fellowships?)\b/.test(title)) return 'Fellowship';
+  if (/\b(competitions?|contests?)\b/.test(title)) return 'Competition';
+  if (/\b(remote)\b/.test(title) && /\b(job|role|position|work)\b/.test(title)) return 'Remote';
+  if (/\b(job|career|vacancy|vacancies|employment|recruitment|hiring)\b/.test(title)) return 'Job';
+  return null;
+}
+
+function matchesCategory(kind: OpportunityKind | null, selected: string) {
+  if (selected === 'All') return kind !== null;
+  if (selected === 'Job') return kind === 'Job' || kind === 'Remote';
+  return kind === selected;
+}
 export default function OpportunitiesPage({ opportunities, loading }: { opportunities: Item[]; loading: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -36,8 +72,8 @@ export default function OpportunitiesPage({ opportunities, loading }: { opportun
     if (state === 'Closed') return false;
     const text = [item.title,item.description,item.category,item.eligibility,item.benefits].map(x=>String(x||'')).join(' ').toLowerCase();
     const term = query.trim().toLowerCase();
-    const categoryMatches = category === 'All' || String(item.category||'').toLowerCase().includes(category.toLowerCase().replace(/s$/,''));
-    return (!term || text.includes(term)) && categoryMatches;
+    const kind = opportunityKind(item);
+    return (!term || text.includes(term)) && matchesCategory(kind, category);
   }), [opportunities, query, category]);
   return <main className="opportunities-page">
     <section className="services-page-hero">
