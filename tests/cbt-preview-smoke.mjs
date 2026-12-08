@@ -64,7 +64,26 @@ try {
   assert.match(corsHeaders["access-control-allow-headers"] || "", /content-type/i, "The isolated API must allow JSON content type.");
   await page.goto(smokeUrl.toString(), { waitUntil: "domcontentloaded", timeout: 45_000 });
   const arena = page.locator(".student-arena");
-  await arena.waitFor({ state: "visible", timeout: 20_000 });
+  try {
+    await arena.waitFor({ state: "visible", timeout: 20_000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      url: window.location.href,
+      title: document.title,
+      readyState: document.readyState,
+      rootText: document.querySelector("#root")?.innerText?.slice(0, 2500) || "",
+      rootHtml: document.querySelector("#root")?.innerHTML?.slice(0, 5000) || "",
+      scripts: Array.from(document.scripts).map(script => script.src || "inline script"),
+      arenaCount: document.querySelectorAll(".student-arena").length,
+      cbtPageCount: document.querySelectorAll(".cbt-page").length,
+    })).catch(e => ({ diagnosticError: String(e) }));
+    console.error("CBT preview render diagnostics:", JSON.stringify({
+      error: String(error),
+      diagnostics,
+      networkEvents: apiNetworkEvents,
+    }, null, 2));
+    throw error;
+  }
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
