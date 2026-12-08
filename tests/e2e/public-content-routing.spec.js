@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 const fixture = {
-  opportunities: [],
+  opportunities: [
+    { id: 'job-listing', title: 'Sample Warehouse Officer Job', category: 'Jobs & Careers', description: 'A genuine job listing.', deadline: '2099-12-31', is_published: true },
+    { id: 'scholarship-listing', title: 'Sample Student Scholarship', category: 'Scholarships', description: 'A genuine funding opportunity.', deadline: '2099-12-31', is_published: true },
+    { id: 'admission-notice', title: 'Sample University Admission List', category: 'Admission', description: 'An admission notice.', deadline: '2099-12-31', is_published: true },
+    { id: 'press-release', title: 'Sample University Press Release', category: 'Press Release', description: 'A press release about recruitment.', deadline: '2099-12-31', is_published: true },
+    { id: 'news-roundup', title: 'Campus Roundup Mentions Scholarships', category: 'Update', description: 'General campus news.', deadline: '2099-12-31', is_published: true },
+  ],
   admissions: [{
     id: 'bad-admission-link',
     school: 'Example University',
@@ -50,4 +56,16 @@ test('newsroom category filter uses the record category and does not match incid
   await page.getByRole('button', { name: 'Educational News', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Education policy announcement' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'University registration notice' })).toHaveCount(0);
+});
+
+
+test('opportunities hub excludes admission notices, press releases and general news', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.goto('/opportunities');
+
+  await expect(page.getByRole('heading', { name: 'Sample Warehouse Officer Job' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sample Student Scholarship' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sample University Admission List' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sample University Press Release' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Campus Roundup Mentions Scholarships' })).toHaveCount(0);
 });
