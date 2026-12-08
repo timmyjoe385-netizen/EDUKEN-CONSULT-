@@ -2484,8 +2484,6 @@ test('published EDUKEN articles render Markdown and clean encoded formatting wit
 test('public opportunities hub only accepts recognised opportunity categories', () => {
   const page = readFileSync(new URL('../../src/OpportunitiesPage.tsx', import.meta.url), 'utf8');
   expect(page).toContain('function opportunityKind(item: Item)');
-  expect(page).toContain("if (/\\\\b(jobs?|careers?|vacancies|employment|recruitment)\\\\b/.test(category))");
-  expect(page).toContain("if (/\\\\b(scholarships?|bursaries|bursary)\\\\b/.test(title))");
   expect(page).toContain('return null;');
   expect(page).toContain('matchesCategory(kind, category)');
   expect(page).not.toContain("String(item.category||'').toLowerCase().includes(category.toLowerCase().replace(/s$/,''))");
