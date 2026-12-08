@@ -49,7 +49,7 @@ try {
     return {
       title: document.title,
       rootChildren: document.querySelector('#root')?.children.length ?? 0,
-      headingText: heading?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+      headingText: heading?.textContent?.replace(/\s+/g, ' ').trim() || '',
       headingVisible: Boolean(rect && rect.width > 0 && rect.height > 0 && style?.display !== 'none' && style?.visibility !== 'hidden' && Number(style?.opacity || 1) > 0),
       headingBounds: rect ? { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) } : null,
       visibleText: (document.body?.innerText || '').trim().slice(0, 500),
