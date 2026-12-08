@@ -3,6 +3,17 @@ import { ArrowRight, Search, ShieldCheck } from 'lucide-react';
 
 type Admission = Record<string, any> & { id: string };
 
+const safeExternalUrl = (value: unknown) => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+};
+
 export default function AdmissionsPage({ admissions, loading }: { admissions: Admission[]; loading: boolean }) {
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -60,9 +71,9 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
               {item.details ? <p>{item.details}</p> : null}
               <div className="line" />
               <small>Deadline: {item.deadline || 'Not specified — confirm with the institution'}</small>
-              {item.link || item.sourceUrl ? (
-                <a className="primary" href={item.link || item.sourceUrl} target="_blank" rel="noreferrer">View official details <ArrowRight size={14} /></a>
-              ) : <span className="admission-no-link">Contact the institution to confirm current details.</span>}
+              {safeExternalUrl(item.link || item.sourceUrl) ? (
+                <a className="primary" href={safeExternalUrl(item.link || item.sourceUrl)} target="_blank" rel="noopener noreferrer">View official details <ArrowRight size={14} /></a>
+              ) : <span className="admission-no-link">No valid official link is available. Contact the institution to confirm current details.</span>}
             </article>
           ))}
         </div>
