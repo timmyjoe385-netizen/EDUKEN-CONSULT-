@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 import './public-copy-visibility.css';
-import './aggregate.css';
 import './platform-upgrade.css';
 
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
