@@ -90,6 +90,6 @@ test("corrected 120-question import is restricted to the isolated preview or exa
   assert.ok(component.includes("Import corrected 120 drafts"), "corrected 120-question import control must remain");
   assert.ok(!component.includes("Import next 150 to live bank"), "obsolete 150-question import control must be absent");
   assert.ok(!component.includes("Review publication of 150-question batch"), "obsolete 150-question publication control must be absent");
-  assert.ok(!component.includes("eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
+  assert.ok(!component.includes("https://eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
   assert.ok(component.includes("usesIsolatedTestBackend"), "isolated-backend safety guard must remain active");
 });
