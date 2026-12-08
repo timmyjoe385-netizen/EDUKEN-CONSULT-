@@ -464,6 +464,7 @@ export default function PlatformHub({
     try {
       await auth.signIn({ scope: 'openid email profile offline_access' });
       await refresh();
+      await refreshServiceRequests();
     } catch (error) {
       setCustomerSignInMessage(error instanceof Error ? error.message : 'Google sign-in could not be started. Please try again.');
     }
@@ -618,7 +619,7 @@ export default function PlatformHub({
         <div className="student-category-card">
           <span className="student-category-icon">👤</span><span><strong>My Account</strong><small>Student username and service wallet</small><span className="student-category-links"><a href="#student-account-identity">Account details</a><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInOpen(true); return; } setWalletMessage(''); setOpen('wallet'); void refreshWallet(); }}>Wallet</button></span></span>
         </div>
-        <a className="student-category-card" href="#student-deliverables-title">
+        <a className="student-category-card" href="#student-requests-title">
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
