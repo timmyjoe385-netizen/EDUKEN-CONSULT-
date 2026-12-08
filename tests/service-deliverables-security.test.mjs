@@ -6,6 +6,18 @@ const source = readFileSync("supabase/functions/eduken-api/index.ts", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261020170000_student_service_deliverables.sql", "utf8");
 
+test("student service request history requires authentication and returns only the caller's own requests", () => {
+  const start = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
+  const end = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', start);
+  assert.ok(start >= 0 && end > start, "student service request history route must exist");
+  const route = source.slice(start, end);
+  assert.match(route, /await requireGoogleUser\(req\)/);
+  assert.match(route, /from\("service_requests"\)/);
+  assert.match(route, /\.eq\("user_id", user\.id\)/);
+  assert.match(route, /\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(route, /\.limit\(100\)/);
+});
+
 test("student deliverables listing requires authentication and restricts rows to published files owned by the caller", () => {
   const start = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")');
   const end = source.indexOf('if (path.startsWith("/api/service-deliverables/")', start);
