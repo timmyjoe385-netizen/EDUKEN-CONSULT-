@@ -119,12 +119,8 @@ export default function CbtQuestionBankAdmin() {
     batch.filename === PREPARED_120_FILENAME && batch.status === 'completed'
   );
   const importPrepared120 = async () => {
-    if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' && !usesIsolatedTestBackend) {
-      setError('Prepared 120-question import is blocked outside the isolated preview and the official EDUKEN production site. No import was attempted.');
-      return;
-    }
-    if (isOfficialProduction && usesIsolatedTestBackend) {
-      setError('Prepared 120-question import is blocked because the official site is connected to an isolated test backend. No import was attempted.');
+    if (!canImportPrepared120 || (isOfficialProduction && usesIsolatedTestBackend)) {
+      setError('Prepared 120-question import is available only in the isolated preview or the official EDUKEN production admin. No import was attempted.');
       return;
     }
     if (prepared120AlreadyAttempted) {
