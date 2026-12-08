@@ -2479,3 +2479,16 @@ test('published EDUKEN articles render Markdown and clean encoded formatting wit
   await expect(card).not.toContainText('\\*\\*');
 });
 
+
+
+test('public content and analytics reads use the shared mobile-safe request timeout', () => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  const api = readFileSync(new URL('../../src/lib/api.ts', import.meta.url), 'utf8');
+
+  expect(app).toContain("await api.get('/public-content')");
+  expect(app).not.toContain("https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/public-content");
+  expect(api).toContain("method === 'GET' ? { cache: 'no-store' as RequestCache } : {}");
+  expect(api).toContain("const response = await fetchWithTimeout(path, { headers, cache: 'no-store' });");
+  expect(api).toContain("const REQUEST_TIMEOUT_MS = 18000;");
+  expect(api).toContain("if (method === 'GET' && retry && [502, 503, 504].includes(response.status))");
+});
