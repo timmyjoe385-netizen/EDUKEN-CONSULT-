@@ -23,13 +23,13 @@ page.on('console', message => {
   if (message.type() === 'error') consoleErrors.push(message.text());
 });
 page.on('requestfailed', request => {
-  if (/\\.(?:m?js|css)(?:\\?|$)/i.test(request.url())) {
+  if (/\.(?:m?js|css)(?:\?|$)/i.test(request.url())) {
     failedAssets.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
   }
 });
 page.on('response', response => {
   const contentType = response.headers()['content-type'] || '';
-  if (/\\.(?:m?js|css)(?:\\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
+  if (/\.(?:m?js|css)(?:\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
     failedAssets.push({ url: response.url(), status: response.status(), contentType });
   }
 });
@@ -82,7 +82,7 @@ try {
     const rect = heading?.getBoundingClientRect();
     const style = pageRoot ? getComputedStyle(pageRoot) : null;
     return {
-      headingText: heading?.textContent?.replace(/\\s+/g, ' ').trim() || '',
+      headingText: heading?.textContent?.replace(/\s+/g, ' ').trim() || '',
       headingVisible: Boolean(rect && rect.width > 0 && rect.height > 0),
       calculatorStylesLoaded: Boolean(style && style.backgroundColor !== 'rgba(0, 0, 0, 0)'),
       viewportWidth: window.innerWidth,
