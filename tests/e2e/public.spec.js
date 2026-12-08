@@ -1751,6 +1751,17 @@ test('admin workspace access is decided by server-side authorization, not a publ
   expect(app).not.toContain('edukenconsult00@gmail.com');
 });
 
+test('authenticated admin dashboard is not shadowed by the signed-out /admin entrance', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const privateEntrance = "if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && !adminView)";
+  const dashboard = "if (adminView) {";
+  expect(app).toContain(privateEntrance);
+  expect(app.indexOf(privateEntrance), 'signed-out entrance must be checked before the dashboard branch').toBeGreaterThanOrEqual(0);
+  expect(app.indexOf(dashboard), 'authenticated dashboard branch must remain present').toBeGreaterThan(app.indexOf(privateEntrance));
+  expect(app).toContain('setAdminView(true)');
+  expect(app).toContain("api.get('/api/admin/session')");
+});
+
 test('admin sign-in stays off the public homepage and /admin remains available after sign-out', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
