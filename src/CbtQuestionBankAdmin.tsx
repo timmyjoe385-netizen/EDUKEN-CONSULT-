@@ -247,13 +247,66 @@ export default function CbtQuestionBankAdmin() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Production import failed.'); }
     finally { setImporting(false); }
   };
+  const PREPARED_120_FILENAME = 'EDUKEN-2026-12-08-CRS-Commerce-POA-120.csv';
+  const isOfficialProduction = window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev';
+  const canImportPrepared120 = usesIsolatedTestBackend || isOfficialProduction;
+  const prepared120AlreadyAttempted = importHistory.some((batch:any) =>
+    batch.filename === PREPARED_120_FILENAME && batch.status === 'completed'
+  );
+  const importPrepared120 = async () => {
+    if (!canImportPrepared120 || (isOfficialProduction && usesIsolatedTestBackend)) {
+      setError('Prepared 120-question import is available only in the isolated preview or the official EDUKEN production admin. No import was attempted.');
+      return;
+    }
+    if (prepared120AlreadyAttempted) {
+      setError('This exact 120-question batch already has a completed import record. Refresh import history and inspect its report; no duplicate attempt was made.');
+      return;
+    }
+    const destination = usesIsolatedTestBackend ? 'the isolated preview database' : 'the LIVE EDUKEN database';
+    if (!window.confirm('Import exactly 120 corrected CRS, Commerce and Principles of Accounts questions into ' + destination + ' as DRAFTS only?\n\nChristian Religious Studies: 40\nCommerce: 40\nPrinciples of Accounts: 40\n\nNothing will be published to students.')) return;
+    setImporting(true); setError(''); setMessage(''); setImportResult(null);
+    try {
+      const response = await fetch('/cbt/eduken-next-120-crs-commerce-poa.csv', { cache: 'no-store' });
+      if (!response.ok) throw new Error('The corrected 120-question file could not be loaded. No import was completed.');
+      const rows = parseCsv(await response.text());
+      const counts = rows.reduce((acc: Record<string, number>, row:any) => {
+        const subject = String(row.subject || '');
+        acc[subject] = (acc[subject] || 0) + 1;
+        return acc;
+      }, {});
+      const expectedSubjects = ['Christian Religious Studies','Commerce','Principles of Accounts'];
+      const wrongSubjects = Object.keys(counts).filter(subject => !expectedSubjects.includes(subject));
+      if (rows.length !== 120 || wrongSubjects.length || expectedSubjects.some(subject => counts[subject] !== 40)) {
+        throw new Error('Safety check stopped the import. The file must contain exactly 40 CRS, 40 Commerce and 40 Principles of Accounts questions (120 total).');
+      }
+      if (rows.some((row:any) => row.source_type !== 'original' || !row.question_text || !row.explanation)) {
+        throw new Error('Safety check stopped the import: every row must contain an original question and an explanation.');
+      }
+      const result = await api.post('/api/admin/cbt/import', {
+        filename: PREPARED_120_FILENAME,
+        sourceLabel: usesIsolatedTestBackend ? 'EDUKEN corrected 120-question batch — isolated preview' : 'EDUKEN corrected 120-question batch — production admin',
+        rows
+      });
+      setImportResult(result.data);
+      const inserted = Number(result.data?.inserted || 0);
+      const duplicates = Number(result.data?.duplicates || 0);
+      const invalid = Number(result.data?.invalid || 0);
+      setMessage('Import report: ' + inserted + ' inserted as drafts · ' + duplicates + ' duplicates · ' + invalid + ' invalid. No questions were published.');
+      await load();
+      await loadImportHistory();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Prepared 120-question import failed.');
+    } finally {
+      setImporting(false);
+    }
+  };
   const downloadTemplate = () => {
     const csv='exam_type,subject,topic,subtopic,question_text,option_A,option_B,option_C,option_D,correct_option,explanation,difficulty,source_type,source_name,source_year,provenance_notes,licensing_notes\nJAMB,Use of English,Grammar,Nouns,"Which word is a noun?",quickly,happiness,blue,run,B,"Happiness names a state.",easy,original,,,,';
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || bulkPublishing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
     <div className="system-settings-panel" style={{marginTop:18,borderLeft:'4px solid var(--warning, #b7791f)'}}>
