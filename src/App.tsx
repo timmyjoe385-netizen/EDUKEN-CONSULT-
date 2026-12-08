@@ -3932,8 +3932,8 @@ function App() {
           <div>
             <b>Explore</b>
             <a href="/admissions">Admissions</a>
-            <a href="#opportunities">Opportunities</a>
-            <a href={'/newsroom#update/' + encodeURIComponent(String(x.id))}>Updates</a>
+            <a href="/opportunities">Opportunities</a>
+            <a href="/newsroom">Updates</a>
           </div>
           <div>
             <b>Services</b>
