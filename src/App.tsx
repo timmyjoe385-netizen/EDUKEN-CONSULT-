@@ -455,7 +455,7 @@ function App() {
     try {
       const res = usesIsolatedTestBackend
         ? await api.get('/public-content')
-        : await fetch('https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/public-content', { cache: 'no-store', headers: { apikey: 'sb_publishable__qH331oDMJzmjqlOig3C0Q_EIHRa24p' } }).then(async response => { if (!response.ok) throw new Error('Live content request failed'); return { data: await response.json() }; });
+        : await api.get('/public-content');
       const live = res.data || {};
       // Preview checkout must use only the isolated test catalogue. Keep a known test-only
       // service visible if public catalogue loading fails; the checkout API still validates
