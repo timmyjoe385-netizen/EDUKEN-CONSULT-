@@ -3048,6 +3048,17 @@ Deno.serve(async (req) => {
       return json({ ok: true, deliverable: created }, 201);
     }
 
+    if (path === "/api/user/service-requests" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("service_requests")
+        .select("id,reference_number,status,quantity,created_at,updated_at,services(name)")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return json({ items: data ?? [] });
+    }
+
     if (path === "/api/service-deliverables" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("service_deliverables")
