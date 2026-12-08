@@ -29,6 +29,7 @@ export default function StudentProgress() {
   const [summary, setSummary] = useState<ArenaSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -52,9 +53,9 @@ export default function StudentProgress() {
         const reason = history.reason || overview.reason;
         setError(reason instanceof Error ? reason.message : 'Your progress is temporarily unavailable.');
       } else if (history.status === 'rejected') {
-        setError('Your recent practice history is temporarily unavailable. Your performance summary is still shown.');
+        setWarning('Your recent practice history is temporarily unavailable. Your performance summary is still shown.');
       } else if (overview.status === 'rejected') {
-        setError('Your ranking summary is temporarily unavailable. Your saved practice history is still shown.');
+        setWarning('Your ranking summary is temporarily unavailable. Your saved practice history is still shown.');
       }
     }).finally(() => {
       if (active) setLoading(false);
@@ -98,6 +99,7 @@ export default function StudentProgress() {
         <div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div>
       ) : (
         <>
+          {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
           <div className="student-progress-metrics">
             <article><span>National rank</span><strong>{summary?.national_rank ? '#' + Number(summary.national_rank).toLocaleString() : '—'}</strong></article>
             <article><span>Best 180-question mock</span><strong>{summary?.best_mock_percentage != null ? Number(summary.best_mock_percentage).toFixed(1) + '%' : '—'}</strong></article>
