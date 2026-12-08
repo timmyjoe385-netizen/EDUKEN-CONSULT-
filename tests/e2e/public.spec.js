@@ -2425,6 +2425,25 @@ test('dedicated Newsroom page supports topic search and category filters', async
   await expect(page.getByRole('group', { name: 'Filter newsroom categories' })).toBeVisible();
 });
 
+test('homepage update shortcuts open the dedicated Newsroom page', async ({ page }) => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).not.toContain('href="#updates"');
+  expect(app).not.toContain('href="/#updates"');
+  expect(app).not.toContain('id="updates"');
+  expect(app).toContain('href="/newsroom">Updates</a>');
+  expect(app).toContain('<a href="/newsroom" className="mobile-bottom-nav__item">');
+  expect(app).toContain("window.location.assign('/newsroom#update/' + encodeURIComponent(String(result.item.id)))");
+  expect(app).toContain("href={'/newsroom#update/' + encodeURIComponent(String(x.id))}");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const updatesShortcut = page.locator('.mobile-bottom-nav a[href="/newsroom"]');
+  await expect(updatesShortcut).toBeVisible();
+  await updatesShortcut.click();
+  await expect(page).toHaveURL(/\/newsroom$/);
+  await expect(page.getByRole('heading', { name: 'Stay informed. Stay ahead.' })).toBeVisible();
+});
+
 
 test('dedicated opportunities page supports search and category filters', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
