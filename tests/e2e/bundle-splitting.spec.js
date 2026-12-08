@@ -5,6 +5,7 @@ test('standalone aggregate calculator is lazy-loaded instead of statically bundl
   const entry = readFileSync(new URL('../../src/main.tsx', import.meta.url), 'utf8');
 
   expect(entry).toContain("const AggregateCalculator = lazy(() => import('./AggregateCalculator'))");
+  expect(entry).toContain("window.location.pathname.replace(/\\/+$/, '')");
   expect(entry).not.toContain("import AggregateCalculator from './AggregateCalculator'");
 });
 
@@ -12,5 +13,8 @@ test('standalone aggregate calculator renders when its route is opened directly'
   await page.goto('/aggregate-calculator', { waitUntil: 'domcontentloaded' });
 
   await expect(page).toHaveTitle(/EDUKEN CONSULT/i);
+  await expect(page.getByRole('heading', { name: 'EDUKEN Aggregate Calculator' })).toBeVisible();
+
+  await page.goto('/aggregate-calculator/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'EDUKEN Aggregate Calculator' })).toBeVisible();
 });
