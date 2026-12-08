@@ -1,7 +1,7 @@
-import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
+import { Component, StrictMode, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import AggregateCalculator from './AggregateCalculator';
+const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 import './index.css';
 import './public-copy-visibility.css';
 import './aggregate.css';
@@ -60,7 +60,7 @@ class RootErrorBoundary extends Component<
   }
 }
 
-const isAggregateCalculator = window.location.pathname.replace(/\/+$/, '').endsWith('/aggregate-calculator');
+const isAggregateCalculator = window.location.pathname.replace(/\\/+$/, '').endsWith('/aggregate-calculator');
 
 // The standalone calculator does not mount App, where the appearance preference
 // is normally applied. Bootstrap the shared theme here so its CSS and controls
@@ -96,7 +96,11 @@ if (isAggregateCalculator) {
 createRoot(document.getElementById('root')!).render(
   <RootErrorBoundary>
     <StrictMode>
-      {isAggregateCalculator ? <AggregateCalculator /> : <App />}
+      {isAggregateCalculator ? (
+        <Suspense fallback={<main role="status" style={{ minHeight: '100vh', display: 'grid', placeContent: 'center', padding: 24, color: '#53605a' }}>Loading aggregate calculator…</main>}>
+          <AggregateCalculator />
+        </Suspense>
+      ) : <App />}
     </StrictMode>
   </RootErrorBoundary>
 );
