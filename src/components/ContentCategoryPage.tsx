@@ -94,9 +94,9 @@ export default function ContentCategoryPage({ category, opportunities, admission
   const updateMatches = (item: Item) => {
     if (isPlaceholder(item)) return false;
     const searchable = [item.category, item.title, item.body, item.content].map(clean).join(' ').toLowerCase();
-    if (key === 'jamb-news') return /jamb|utme|exam|post[- ]?utme|waec|neco|nabteb/.test(searchable);
-    if (key === 'education-news') return /education|announcement|update|news|learning|student/.test(searchable) && !/jamb|utme/.test(searchable);
-    if (key === 'school-updates') return /universit|institution|polytechnic|college|school|campus/.test(searchable);
+    if (key === 'jamb-news' || key === 'education-news' || key === 'school-updates') {
+      return categoryMatches(item.category, key, searchable);
+    }
     return false;
   };
   const opportunityMatches = (item: Item) => {
