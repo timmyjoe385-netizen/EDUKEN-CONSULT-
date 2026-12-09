@@ -441,10 +441,13 @@ export default function PlatformHub({
       setWalletTransferInfo(null);
       setWalletTransferKey('');
       aiRequestId.current += 1;
+      setAiQuestion('');
       setAiAnswer('');
       setAiSources([]);
       setAiResearchStatus(null);
       setAiLoading(false);
+      setOpen('');
+      setNotificationFilter('all');
       return;
     }
 
@@ -466,10 +469,13 @@ export default function PlatformHub({
       setWalletAction(false);
       walletActionRequestId.current += 1;
       aiRequestId.current += 1;
+      setAiQuestion('');
       setAiAnswer('');
       setAiSources([]);
       setAiResearchStatus(null);
       setAiLoading(false);
+      setOpen('');
+      setNotificationFilter('all');
       walletRequestId.current += 1;
       notificationsRequestId.current += 1;
     }
