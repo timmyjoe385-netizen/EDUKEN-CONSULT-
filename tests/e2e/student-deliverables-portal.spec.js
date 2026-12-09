@@ -73,3 +73,93 @@ test('signed-out student request history remains visible without exposing reques
   await expect(requests).toContainText('Sign in to view service requests linked to your EDUKEN account.');
   await expect(requests.locator('.student-deliverable-row')).toHaveCount(0);
 });
+
+
+test('switching between two signed-in student sessions clears the previous request history and documents', async ({ page }) => {
+  const session = (id, token, email) => ({
+    access_token: token,
+    refresh_token: 'refresh-' + token,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id,
+      email,
+      app_metadata: { provider: 'google', providers: ['google'] },
+      identities: [{ provider: 'google' }],
+    },
+  });
+
+  await page.addInitScript(({ initialSession }) => {
+    window.localStorage.setItem('eduken_auth_session', JSON.stringify(initialSession));
+  }, { initialSession: session('student-a', 'student-a-token', 'student-a@example.test') });
+
+  await page.route('**/functions/v1/eduken-api/api/user/service-requests', async route => {
+    const token = route.request().headers()['authorization'] || '';
+    const isA = token.includes('student-a-token');
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [{
+          id: isA ? 'request-a' : 'request-b',
+          reference_number: isA ? 'EDK-STUDENT-A' : 'EDK-STUDENT-B',
+          status: 'In Progress',
+          quantity: 1,
+          created_at: '2026-12-01T10:00:00.000Z',
+          services: { name: isA ? 'Student A private service' : 'Student B private service' },
+          payments: [{ status: 'Paid', amount: 4500 }],
+        }],
+      }),
+    });
+  });
+
+  await page.route('**/functions/v1/eduken-api/api/service-deliverables', async route => {
+    const token = route.request().headers()['authorization'] || '';
+    const isA = token.includes('student-a-token');
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [{
+          id: isA ? 'deliverable-a' : 'deliverable-b',
+          title: isA ? 'Student A private document' : 'Student B private document',
+          original_filename: isA ? 'student-a.pdf' : 'student-b.pdf',
+          file_size_bytes: 1024,
+          published_at: '2026-12-01T10:00:00.000Z',
+          service_requests: { reference_number: isA ? 'EDK-STUDENT-A' : 'EDK-STUDENT-B', services: { name: 'Test service' } },
+        }],
+      }),
+    });
+  });
+
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }),
+    }),
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
+
+  const requests = page.locator('[aria-labelledby="student-requests-title"]');
+  const documents = page.locator('[aria-labelledby="student-deliverables-title"]');
+  await expect(requests.getByText('Student A private service')).toBeVisible();
+  await expect(requests).toContainText('EDK-STUDENT-A');
+  await expect(documents.getByText('Student A private document')).toBeVisible();
+  await expect(documents).toContainText('student-a.pdf');
+
+  await page.evaluate(nextSession => {
+    window.localStorage.setItem('eduken_auth_session', JSON.stringify(nextSession));
+    window.dispatchEvent(new Event('eduken-auth-changed'));
+  }, session('student-b', 'student-b-token', 'student-b@example.test'));
+
+  await expect(requests.getByText('Student B private service')).toBeVisible();
+  await expect(requests).toContainText('EDK-STUDENT-B');
+  await expect(requests.getByText('Student A private service')).toHaveCount(0);
+  await expect(requests).not.toContainText('EDK-STUDENT-A');
+  await expect(documents.getByText('Student B private document')).toBeVisible();
+  await expect(documents).toContainText('student-b.pdf');
+  await expect(documents.getByText('Student A private document')).toHaveCount(0);
+  await expect(documents).not.toContainText('student-a.pdf');
+});
