@@ -140,6 +140,7 @@ export default function PlatformHub({
   const walletRequestId = useRef(0);
   const notificationsRequestId = useRef(0);
   const walletActionRequestId = useRef(0);
+  const aiRequestId = useRef(0);
   const dashboardAccountId = useRef('');
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
@@ -439,6 +440,11 @@ export default function PlatformHub({
       walletActionRequestId.current += 1;
       setWalletTransferInfo(null);
       setWalletTransferKey('');
+      aiRequestId.current += 1;
+      setAiAnswer('');
+      setAiSources([]);
+      setAiResearchStatus(null);
+      setAiLoading(false);
       return;
     }
 
@@ -459,6 +465,11 @@ export default function PlatformHub({
       setWalletTransferKey('');
       setWalletAction(false);
       walletActionRequestId.current += 1;
+      aiRequestId.current += 1;
+      setAiAnswer('');
+      setAiSources([]);
+      setAiResearchStatus(null);
+      setAiLoading(false);
       walletRequestId.current += 1;
       notificationsRequestId.current += 1;
     }
@@ -610,23 +621,27 @@ export default function PlatformHub({
   const askAi = async () => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
     if (!aiQuestion.trim()) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
+    const requestId = ++aiRequestId.current;
     setAiLoading(true);
     setAiSources([]);
     setAiResearchStatus(null);
     try {
-      const res = await fetch('/api/ai-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: aiQuestion }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI request failed');
+      const result = await api.post('/api/ai-assistant', { question: aiQuestion });
+      if (requestId !== aiRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
+      const data = result.data;
       setAiAnswer(data.answer || 'I could not find a confident answer.');
       setAiSources(Array.isArray(data.sources) ? data.sources.filter((source: any) => source?.url) : []);
       setAiResearchStatus(typeof data.researchStatus === 'string' ? data.researchStatus : null);
     } catch (error) {
+      if (requestId !== aiRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const message = error instanceof Error ? error.message : 'Unknown AI assistant error';
       setAiAnswer(`EDUKEN AI error: ${message}. Please try again shortly.`);
       setAiSources([]);
       setAiResearchStatus(null);
     } finally {
-      setAiLoading(false);
+      if (requestId === aiRequestId.current && accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setAiLoading(false);
     }
   };
 
