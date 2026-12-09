@@ -35,3 +35,13 @@ test("wallet deposit recovery references are scoped to the signed-in student", (
   assert.match(hub.slice(depositStart, transferStart), /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
   assert.match(hub.slice(transferStart, serviceStart), /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
 });
+
+
+test("auth token refresh is isolated by refresh token and cannot overwrite a newer account session", () => {
+  const api = readFileSync("src/lib/api.ts", "utf8");
+  assert.match(api, /refreshInFlight: \{ refreshToken: string; promise: Promise<Session> \} \| null/);
+  assert.match(api, /refreshInFlight\?\.refreshToken === session\.refresh_token/);
+  assert.match(api, /current\?\.refresh_token === refreshToken\) writeSession\(updated\)/);
+  assert.match(api, /current\?\.refresh_token === refreshToken\) writeSession\(null\)/);
+  assert.match(api, /refreshInFlight\?\.promise === pending/);
+});
