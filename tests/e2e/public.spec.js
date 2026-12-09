@@ -2490,3 +2490,10 @@ test('published EDUKEN articles render Markdown and clean encoded formatting wit
   await expect(card).not.toContainText('\\*\\*');
 });
 
+test('public opportunities hub only accepts recognised opportunity categories', () => {
+  const page = readFileSync(new URL('../../src/OpportunitiesPage.tsx', import.meta.url), 'utf8');
+  expect(page).toContain('function opportunityKind(item: Item)');
+  expect(page).toContain('return null;');
+  expect(page).toContain('matchesCategory(kind, category)');
+  expect(page).not.toContain("String(item.category||'').toLowerCase().includes(category.toLowerCase().replace(/s$/,''))");
+});
