@@ -189,7 +189,7 @@ export default function PlatformHub({
     }
     setWalletLoading(true);
     let pendingWalletMessage = '';
-    const pendingWalletDepositKey = 'eduken_pending_wallet_deposit_reference';
+    const pendingWalletDepositKey = 'eduken_pending_wallet_deposit_reference:' + accountId;
     let pendingReference = '';
     try { pendingReference = window.sessionStorage.getItem(pendingWalletDepositKey) || ''; } catch { pendingReference = ''; }
     if (pendingReference && !/^EDK-PAY-[A-Z0-9]{18}$/.test(pendingReference)) {
@@ -232,6 +232,8 @@ export default function PlatformHub({
   const startWalletDeposit = async (event?: React.FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     if (walletAction) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId || !auth.isGoogleSignedIn()) return;
     if (usesIsolatedTestBackend) {
       setWalletMessage('Preview safety is enabled: external wallet checkout is disabled here. No payment has been started.');
       return;
@@ -247,6 +249,7 @@ export default function PlatformHub({
     setWalletMessage('Preparing secure Flutterwave checkout…');
     try {
       const result = await api.post('/api/wallet/deposit/initialize-flutterwave', { amount, idempotencyKey });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const authorizationUrl = String(result.data?.authorizationUrl || '');
       if (!/^https:\/\/(?:checkout\.flutterwave\.com|checkout-v2\.dev-flutterwave\.com)\/[A-Za-z0-9/_-]+(?:\?[^\s]*)?$/.test(authorizationUrl)) {
         throw new Error('Flutterwave did not return a trusted checkout URL. Do not retry immediately; refresh your wallet or contact support.');
@@ -255,9 +258,10 @@ export default function PlatformHub({
       if (!/^EDK-PAY-[A-Z0-9]{18}$/.test(reference)) {
         throw new Error('Flutterwave checkout reference could not be confirmed. Do not retry immediately; contact support.');
       }
-      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference', reference); } catch { /* callback verification can be resumed from the account */ }
+      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference:' + accountId, reference); } catch { /* callback verification can be resumed from the account */ }
       window.location.assign(authorizationUrl);
     } catch (error) {
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const message = error instanceof Error ? error.message : 'Could not start the wallet deposit.';
       setWalletMessage(message);
       if (message.includes('You can safely start a new attempt')) setWalletDepositKey('');
@@ -268,6 +272,8 @@ export default function PlatformHub({
 
   const startWalletTransfer = async () => {
     if (walletAction) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId || !auth.isGoogleSignedIn()) return;
     const amount = Number(walletAmount);
     if (!Number.isInteger(amount) || amount < 100 || amount > 500000) {
       setWalletMessage('Enter a whole-naira amount between ₦100 and ₦500,000.');
@@ -280,6 +286,7 @@ export default function PlatformHub({
     setWalletTransferInfo(null);
     try {
       const result = await api.post('/api/wallet/deposit/initialize-flutterwave-transfer', { amount, idempotencyKey });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const account = result.data?.transferAccount;
       const accountNumber = String(account?.accountNumber || '');
       const bankName = String(account?.bankName || '');
@@ -289,9 +296,10 @@ export default function PlatformHub({
         throw new Error('Bank-transfer details could not be confirmed. Do not transfer; contact EDUKEN support.');
       }
       setWalletTransferInfo({ accountNumber, bankName, accountName: typeof account.accountName === 'string' && account.accountName.trim() ? account.accountName.trim() : null, amount: transferAmount, expiresAt: typeof account.expiresAt === 'string' ? account.expiresAt : null, reference });
-      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference', reference); } catch { /* account details remain visible for this session */ }
+      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference:' + accountId, reference); } catch { /* account details remain visible for this session */ }
       setWalletMessage('Transfer the exact amount shown below before the account expires. Your wallet is credited only after Flutterwave confirms payment.');
     } catch (error) {
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWalletMessage(error instanceof Error ? error.message : 'Could not prepare bank-transfer details.');
     } finally {
       setWalletAction(false);
@@ -434,6 +442,7 @@ export default function PlatformHub({
       setWalletMessage('');
       setWalletTransferInfo(null);
       setWalletTransferKey('');
+      setWalletAction(false);
       walletRequestId.current += 1;
       notificationsRequestId.current += 1;
     }
