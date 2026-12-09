@@ -958,7 +958,7 @@ test('admin service request status changes are guarded and paid requests follow 
 
   const validator = readFileSync('supabase/functions/eduken-api/service-request-validation.mjs', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
-  expect(validator).toContain('"Completed",\\n  "Cancelled"');
+  expect(validator).toMatch(/"Completed",\s*"Cancelled"/);
   expect(validator).not.toContain('"Paid"');
   expect(app).toContain("disabled={item.status === 'Completed'}");
   expect(app).toContain("item.status !== 'Paid' && !['In Progress', 'Completed'].includes(item.status)");
