@@ -266,7 +266,7 @@ export default function PlatformHub({
       setWalletMessage(message);
       if (message.includes('You can safely start a new attempt')) setWalletDepositKey('');
     } finally {
-      setWalletAction(false);
+      if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setWalletAction(false);
     }
   };
 
@@ -302,7 +302,7 @@ export default function PlatformHub({
       if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWalletMessage(error instanceof Error ? error.message : 'Could not prepare bank-transfer details.');
     } finally {
-      setWalletAction(false);
+      if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setWalletAction(false);
     }
   };
   const refreshServiceRequests = async () => {
