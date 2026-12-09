@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 24
       - name: Install project dependencies
-        run: npm install --no-audit --no-fund --prefer-offline --legacy-peer-deps
+        run: npm install --include=optional --no-audit --no-fund --prefer-offline --legacy-peer-deps
       - name: Set up Deno for Edge Function checks
         uses: denoland/setup-deno@v2
         with:
