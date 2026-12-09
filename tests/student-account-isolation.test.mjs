@@ -51,7 +51,8 @@ test("wallet action cleanup cannot clear another account's active loading state"
   const start = hub.indexOf("const startWalletDeposit");
   const end = hub.indexOf("const refreshServiceRequests", start);
   const walletActions = hub.slice(start, end);
-  assert.equal((walletActions.match(/if \(accountId === \(auth\.getUser\(\)\?\.id \|\| ''\) && auth\.isGoogleSignedIn\(\)\) setWalletAction\(false\)/g) || []).length, 2);
+  assert.equal((walletActions.match(/if \(actionId === walletActionRequestId\.current && accountId === \(auth\.getUser\(\)\?\.id \|\| ''\) && auth\.isGoogleSignedIn\(\)\) setWalletAction\(false\)/g) || []).length, 2);
+  assert.match(hub, /walletActionRequestId\.current \+= 1/);
 });
 
 
