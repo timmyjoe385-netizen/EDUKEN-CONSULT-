@@ -72,37 +72,50 @@ const writeSession = (session: Session | null) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('eduken-auth-changed'));
 };
 
-let refreshInFlight: Promise<Session> | null = null;
+let refreshInFlight: { refreshToken: string; promise: Promise<Session> } | null = null;
 
 const refreshSession = (session: Session): Promise<Session> => {
   if (!session.refresh_token) return Promise.resolve(session);
-  if (refreshInFlight) return refreshInFlight;
-  refreshInFlight = (async () => {
+  if (refreshInFlight?.refreshToken === session.refresh_token) return refreshInFlight.promise;
+
+  const refreshToken = session.refresh_token;
+  const pending = (async () => {
     const res = await fetchWithTimeout(
       SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token',
       {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: session.refresh_token }),
+        body: JSON.stringify({ refresh_token: refreshToken }),
       },
       12000
     );
     if (!res.ok) {
-      writeSession(null);
+      // Never clear a different account's session because an older account's
+      // refresh request completed after the user switched accounts.
+      const current = readSession();
+      if (current?.refresh_token === refreshToken) writeSession(null);
       throw new Error('Session expired. Please sign in again.');
     }
     const next = await res.json();
     const updated = {
       ...session,
       access_token: next.access_token,
-      refresh_token: next.refresh_token || session.refresh_token,
+      refresh_token: next.refresh_token || refreshToken,
       expires_at: Math.floor(Date.now() / 1000) + Number(next.expires_in || 3600),
       user: next.user || session.user,
     };
-    writeSession(updated);
+    // Persist only when the browser still holds the session that initiated
+    // this refresh. The caller still receives its refreshed token for its
+    // already-started request, but it cannot overwrite a newer account.
+    const current = readSession();
+    if (current?.refresh_token === refreshToken) writeSession(updated);
     return updated;
   })();
-  return refreshInFlight.finally(() => { refreshInFlight = null; });
+
+  refreshInFlight = { refreshToken, promise: pending };
+  return pending.finally(() => {
+    if (refreshInFlight?.promise === pending) refreshInFlight = null;
+  });
 };
 
 const validSession = async () => {
