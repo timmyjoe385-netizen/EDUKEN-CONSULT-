@@ -139,6 +139,7 @@ export default function PlatformHub({
   const dashboardRequestId = useRef(0);
   const walletRequestId = useRef(0);
   const notificationsRequestId = useRef(0);
+  const dashboardAccountId = useRef('');
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
   const [serviceRequestsMessage, setServiceRequestsMessage] = useState('');
@@ -401,6 +402,7 @@ export default function PlatformHub({
     const requestId = ++dashboardRequestId.current;
     const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      dashboardAccountId.current = '';
       dashboardRequestId.current += 1;
       walletRequestId.current += 1;
       notificationsRequestId.current += 1;
@@ -413,6 +415,22 @@ export default function PlatformHub({
       setWallet(null);
       setWalletTransactions([]);
       return;
+    }
+
+    if (accountId && dashboardAccountId.current !== accountId) {
+      dashboardAccountId.current = accountId;
+      setSaved([]);
+      setTracker([]);
+      setAlerts([]);
+      setTopics([]);
+      setStudentUsername('');
+      setWallet(null);
+      setWalletTransactions([]);
+      setWalletMessage('');
+      setWalletTransferInfo(null);
+      setWalletTransferKey('');
+      walletRequestId.current += 1;
+      notificationsRequestId.current += 1;
     }
 
     // Establish the signed-in account independently. A failed optional panel
