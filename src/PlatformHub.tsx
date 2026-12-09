@@ -355,12 +355,15 @@ export default function PlatformHub({
       setCustomerSignInOpen(true);
       return;
     }
+    const accountId = auth.getUser()?.id || '';
     try {
       const result = await api.post('/api/service-deliverables/' + encodeURIComponent(item.id) + '/download', {});
+      if (!accountId || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const downloadUrl = String(result.data?.url || '');
       if (!downloadUrl.startsWith('https://')) throw new Error('A secure download link was not returned.');
       window.location.assign(downloadUrl);
     } catch (error) {
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setDeliverablesMessage(error instanceof Error ? error.message : 'Could not prepare this download.');
     }
   };
@@ -389,9 +392,11 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
     try {
       const active = topics.includes(topic);
       await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       await refresh();
     } catch (error) {
       setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
@@ -525,6 +530,8 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
     if (saved.some(x => x.opportunityId === item.id))
       await api.delete('/api/user/saved/' + item.id);
     else
@@ -533,6 +540,7 @@ export default function PlatformHub({
         title: item.title,
         slug: makeOpportunitySlug(item),
       });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
@@ -541,6 +549,8 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
     if (!tracker.some(x => x.opportunityId === item.id)) {
       await api.post('/api/user/tracker', {
         opportunityId: item.id,
@@ -550,20 +560,25 @@ export default function PlatformHub({
         deadline: item.deadline || '',
         notes: '',
       });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       await refresh();
     }
-    setOpen('tracker');
+    if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setOpen('tracker');
   };
 
   const markRead = async (id?: string) => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+    const accountId = auth.getUser()?.id || '';
     await api.post('/api/user/notifications/read', id ? { id } : { all: true });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
   const updateTracker = async (item: Item, status: string, notes: string) => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+    const accountId = auth.getUser()?.id || '';
     await api.put('/api/user/tracker/' + item.id, { status, notes });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
