@@ -136,6 +136,9 @@ export default function PlatformHub({
   const [aiLoading, setAiLoading] = useState(false);
   const serviceRequestsRequestId = useRef(0);
   const deliverablesRequestId = useRef(0);
+  const dashboardRequestId = useRef(0);
+  const walletRequestId = useRef(0);
+  const notificationsRequestId = useRef(0);
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
   const [serviceRequestsMessage, setServiceRequestsMessage] = useState('');
@@ -175,7 +178,10 @@ export default function PlatformHub({
   const [studentUsername, setStudentUsername] = useState('');
 
   const refreshWallet = async () => {
+    const requestId = ++walletRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      walletRequestId.current += 1;
       setWallet(null);
       setWalletTransactions([]);
       return;
@@ -192,6 +198,7 @@ export default function PlatformHub({
     if (pendingReference) {
       try {
         const verification = await api.post('/api/wallet/deposit/verify', { reference: pendingReference });
+        if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
         if (verification.data?.paid) {
           try { window.sessionStorage.removeItem(pendingWalletDepositKey); } catch { /* preserve the visible result */ }
           pendingWalletMessage = 'Wallet deposit verified successfully. Your balance has been refreshed.';
@@ -207,15 +214,17 @@ export default function PlatformHub({
     }
     try {
       const result = await api.get('/api/wallet');
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWallet(result.data.wallet || null);
       setWalletTransactions(result.data.transactions || []);
       setWalletMessage(pendingWalletMessage);
     } catch {
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWallet(null);
       setWalletTransactions([]);
       setWalletMessage(pendingWalletMessage || 'Wallet service is not available yet. It will appear after the wallet release is enabled.');
     } finally {
-      setWalletLoading(false);
+      if (requestId === walletRequestId.current) setWalletLoading(false);
     }
   };
 
@@ -356,12 +365,16 @@ export default function PlatformHub({
   };
 
   const refreshNotifications = async () => {
+    const requestId = ++notificationsRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      notificationsRequestId.current += 1;
       setAlerts([]);
       return;
     }
     try {
       const notices = await api.get('/api/user/notifications');
+      if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setAlerts(notices.data.items || []);
     } catch {
       // Keep the existing inbox visible if a transient refresh fails.
@@ -385,7 +398,12 @@ export default function PlatformHub({
   };
 
   const refresh = async () => {
+    const requestId = ++dashboardRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      dashboardRequestId.current += 1;
+      walletRequestId.current += 1;
+      notificationsRequestId.current += 1;
       setUser(null);
       setSaved([]);
       setTracker([]);
@@ -402,6 +420,7 @@ export default function PlatformHub({
     // valid Google session look signed out and trigger another sign-in loop.
     try {
       const me = await api.get('/api/me');
+      if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const verifiedApiUser = me.data.user || null;
       const cachedAuthUser = auth.getUser();
       // /api/me intentionally returns a compact user shape with userId,
@@ -413,6 +432,7 @@ export default function PlatformHub({
           ? { ...verifiedApiUser, id: verifiedApiUser.userId }
           : null);
     } catch {
+      if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       // A valid persisted Google session must remain usable when the optional
       // /api/me profile request is temporarily unavailable. Clearing user here
       // hides the OneSignal prompt and signed-in dashboard affordances.
@@ -433,6 +453,7 @@ export default function PlatformHub({
       api.get('/api/user/topics'),
       api.get('/api/cbt/student-profile'),
     ]);
+    if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
     if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
     if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
