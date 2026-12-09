@@ -740,7 +740,8 @@ export default function PlatformHub({
             <div className="student-deliverable-copy">
               <strong>{item.services?.name || 'EDUKEN service request'}</strong>
               <small>Reference: {item.reference_number || 'Pending reference'}</small>
-              <small>Status: {item.status || 'Awaiting update'} · Quantity: {Number(item.quantity || 1)}</small>
+              <small>Payment: {(() => { const rows = Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []; const payment = rows.find((row: Item) => row.status === 'Paid') || rows[0]; return payment?.status || 'Not paid'; })()}</small>
+              <small>Fulfilment: {item.status === 'Paid' ? 'Paid — awaiting processing' : item.status || 'Awaiting update'} · Quantity: {Number(item.quantity || 1)}</small>
               <small>Submitted {formatNigeriaDate(item.created_at, 'date')}</small>
             </div>
           </article>
