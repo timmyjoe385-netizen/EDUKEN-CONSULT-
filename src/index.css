@@ -247,6 +247,16 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  height: calc(100dvh - 72px);
+  max-height: calc(100dvh - 72px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
 }
 .admin-side button {
   border: 0;
@@ -533,14 +543,23 @@ textarea {
     grid-template-columns: 1fr;
   }
   .admin-side {
-    flex-direction: row;
-    overflow: auto;
-    position: sticky;
-    top: 72px;
+    flex-direction: column;
+    position: static;
+    top: auto;
+    height: auto;
+    max-height: min(44dvh, 360px);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-gutter: stable;
     z-index: 10;
   }
   .admin-side button {
-    white-space: nowrap;
+    flex: 0 0 auto;
+    white-space: normal;
   }
   .admin-grid {
     grid-template-columns: 1fr;
