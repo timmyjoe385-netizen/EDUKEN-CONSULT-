@@ -213,6 +213,7 @@ export default function PlatformHub({
       } catch {
         pendingWalletMessage = 'We could not verify the saved wallet deposit yet. Your reference remains saved for another check: ' + pendingReference;
       }
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     }
     try {
       const result = await api.get('/api/wallet');
@@ -425,6 +426,7 @@ export default function PlatformHub({
       setTracker([]);
       setAlerts([]);
       setTopics([]);
+      setUser(null);
       setStudentUsername('');
       setWallet(null);
       setWalletTransactions([]);
