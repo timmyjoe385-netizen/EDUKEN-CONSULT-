@@ -6,6 +6,14 @@ const source = readFileSync("supabase/functions/eduken-api/index.ts", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261020170000_student_service_deliverables.sql", "utf8");
 
+test("payment verification retries never downgrade In Progress or Completed service requests", () => {
+  const updates = [...source.matchAll(/db\.from\("service_requests"\)\.update\(\{ status: "Paid" \}\)([\\s\\S]*?);/g)];
+  assert.ok(updates.length >= 1, "payment confirmation and recovery paths must update linked requests");
+  for (const [, filters] of updates) {
+    assert.match(filters, /\.not\("status", "in", '\("In Progress","Completed"\)'\)/);
+  }
+});
+
 test("student and admin service request records include payment state separately from fulfilment status", () => {
   const studentStart = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
   const studentEnd = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', studentStart);
