@@ -448,6 +448,7 @@ export default function PlatformHub({
       setTracker([]);
       setAlerts([]);
       setTopics([]);
+      setUser(null);
       setStudentUsername('');
       setWallet(null);
       setWalletTransactions([]);
