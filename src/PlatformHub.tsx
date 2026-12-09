@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, usesIsolatedTestBackend } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
@@ -134,6 +134,8 @@ export default function PlatformHub({
   const [aiSources, setAiSources] = useState<{ title: string; url: string; description?: string }[]>([]);
   const [aiResearchStatus, setAiResearchStatus] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const serviceRequestsRequestId = useRef(0);
+  const deliverablesRequestId = useRef(0);
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
   const [serviceRequestsMessage, setServiceRequestsMessage] = useState('');
@@ -286,9 +288,11 @@ export default function PlatformHub({
     }
   };
   const refreshServiceRequests = async () => {
+    const requestId = ++serviceRequestsRequestId.current;
     if (!auth.isGoogleSignedIn()) {
       setServiceRequests([]);
       setServiceRequestsMessage('Sign in to view service requests linked to your EDUKEN account.');
+      setServiceRequestsLoading(false);
       return;
     }
     setServiceRequestsLoading(true);
@@ -296,20 +300,24 @@ export default function PlatformHub({
     setServiceRequestsMessage('');
     try {
       const result = await api.get('/api/user/service-requests');
+      if (requestId !== serviceRequestsRequestId.current || !auth.isGoogleSignedIn()) return;
       setServiceRequests(result.data.items || []);
       if (!(result.data.items || []).length) setServiceRequestsMessage('You have not submitted any service requests yet.');
     } catch (error) {
+      if (requestId !== serviceRequestsRequestId.current || !auth.isGoogleSignedIn()) return;
       setServiceRequests([]);
       setServiceRequestsMessage(error instanceof Error ? error.message : 'Your service requests are temporarily unavailable.');
     } finally {
-      setServiceRequestsLoading(false);
+      if (requestId === serviceRequestsRequestId.current) setServiceRequestsLoading(false);
     }
   };
 
   const refreshDeliverables = async () => {
+    const requestId = ++deliverablesRequestId.current;
     if (!auth.isGoogleSignedIn()) {
       setDeliverables([]);
       setDeliverablesMessage('Sign in to view documents EDUKEN has published for your service requests.');
+      setDeliverablesLoading(false);
       return;
     }
     // Clear the previous account's documents before fetching the current account's list.
@@ -319,13 +327,15 @@ export default function PlatformHub({
     setDeliverablesMessage('');
     try {
       const result = await api.get('/api/service-deliverables');
+      if (requestId !== deliverablesRequestId.current || !auth.isGoogleSignedIn()) return;
       setDeliverables(result.data.items || []);
       setDeliverablesMessage((result.data.items || []).length ? '' : 'No documents have been published to your account yet.');
     } catch (error) {
+      if (requestId !== deliverablesRequestId.current || !auth.isGoogleSignedIn()) return;
       setDeliverables([]);
       setDeliverablesMessage(error instanceof Error ? error.message : 'Documents are temporarily unavailable.');
     } finally {
-      setDeliverablesLoading(false);
+      if (requestId === deliverablesRequestId.current) setDeliverablesLoading(false);
     }
   };
 
@@ -465,6 +475,7 @@ export default function PlatformHub({
       await auth.signIn({ scope: 'openid email profile offline_access' });
       await refresh();
       await refreshServiceRequests();
+      await refreshDeliverables();
     } catch (error) {
       setCustomerSignInMessage(error instanceof Error ? error.message : 'Google sign-in could not be started. Please try again.');
     }
