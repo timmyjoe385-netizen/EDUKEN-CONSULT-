@@ -29,29 +29,37 @@ export default function StudentProgress() {
   const [summary, setSummary] = useState<ArenaSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [warning, setWarning] = useState('');
 
   useEffect(() => {
     let active = true;
-    Promise.all([
+    Promise.allSettled([
       api.get('/api/cbt/attempts'),
       api.get('/api/cbt/arena/summary'),
-    ])
-      .then(([history, overview]) => {
-        if (!active) return;
-        const items = Array.isArray(history.data?.items) ? history.data.items : [];
+    ]).then(([history, overview]) => {
+      if (!active) return;
+      if (history.status === 'fulfilled') {
+        const items = Array.isArray(history.value.data?.items) ? history.value.data.items : [];
         setAttempts(items.filter((item: Attempt) =>
           Number.isFinite(Number(item.score)) &&
           Number.isFinite(Number(item.total)) &&
           Number(item.total) > 0
         ));
-        setSummary(overview.data?.summary || null);
-      })
-      .catch(reason => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Your progress is temporarily unavailable.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      }
+      if (overview.status === 'fulfilled') {
+        setSummary(overview.value.data?.summary || null);
+      }
+      if (history.status === 'rejected' && overview.status === 'rejected') {
+        const reason = history.reason || overview.reason;
+        setError(reason instanceof Error ? reason.message : 'Your progress is temporarily unavailable.');
+      } else if (history.status === 'rejected') {
+        setWarning('Your recent practice history is temporarily unavailable. Your performance summary is still shown.');
+      } else if (overview.status === 'rejected') {
+        setWarning('Your ranking summary is temporarily unavailable. Your saved practice history is still shown.');
+      }
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -87,10 +95,11 @@ export default function StudentProgress() {
         <p className="student-progress-status" role="status">Loading your progress…</p>
       ) : error ? (
         <p className="student-arena-message" role="alert">{error}</p>
-      ) : attempts.length === 0 ? (
+      ) : attempts.length === 0 && !summary ? (
         <div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div>
       ) : (
         <>
+          {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
           <div className="student-progress-metrics">
             <article><span>National rank</span><strong>{summary?.national_rank ? '#' + Number(summary.national_rank).toLocaleString() : '—'}</strong></article>
             <article><span>Best 180-question mock</span><strong>{summary?.best_mock_percentage != null ? Number(summary.best_mock_percentage).toFixed(1) + '%' : '—'}</strong></article>
@@ -108,7 +117,7 @@ export default function StudentProgress() {
               <strong>Recent practice</strong>
               <span>{summaryFallback.subjects} {summaryFallback.subjects === 1 ? 'subject' : 'subjects'} covered · {attemptsCount.toLocaleString()} saved attempts</span>
             </div>
-            {attempts.slice(0, 5).map((item, index) => {
+            {attempts.length === 0 ? <p className="student-progress-status">No saved practice attempts are available yet.</p> : attempts.slice(0, 5).map((item, index) => {
               const percentage = Number(item.score) / Number(item.total) * 100;
               return (
                 <div className="student-progress-attempt" key={item.submitted_at + '-' + index}>

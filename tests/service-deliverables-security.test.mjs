@@ -6,6 +6,45 @@ const source = readFileSync("supabase/functions/eduken-api/index.ts", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261020170000_student_service_deliverables.sql", "utf8");
 
+test("payment verification retries never downgrade In Progress or Completed service requests", () => {
+  const updates = [...source.matchAll(/db\.from\("service_requests"\)\.update\(\{ status: "Paid" \}\)([\s\S]*?);/g)];
+  assert.ok(updates.length >= 1, "payment confirmation and recovery paths must update linked requests");
+  for (const [, filters] of updates) {
+    assert.match(filters, /\.not\("status", "in", '\("In Progress","Completed"\)'\)/);
+  }
+});
+
+test("student and admin service request records include payment state separately from fulfilment status", () => {
+  const studentStart = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
+  const studentEnd = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', studentStart);
+  const studentRoute = source.slice(studentStart, studentEnd);
+  assert.match(studentRoute, /payments\(status,amount,currency,paid_at,payment_reference,payment_provider\)/);
+
+  const adminStart = source.indexOf('const adminRequests = path.match');
+  const adminEnd = source.indexOf('if (path === "/api/admin/session"', adminStart);
+  const adminRoute = source.slice(adminStart, adminEnd);
+  assert.match(adminRoute, /payments\(status,amount,currency,paid_at,payment_reference,payment_provider\)/);
+  assert.match(adminRoute, /\.eq\("service_request_id", id\)\.eq\("status", "Paid"\)/);
+  assert.match(adminRoute, /paymentConfirmed && !\["In Progress", "Completed"\]\.includes\(b\.status\)/);
+  assert.match(adminRoute, /\.eq\("status", existing\.status\)/);
+  assert.match(adminRoute, /existing\.status === "Completed"/);
+
+  assert.match(app, /Fulfilment status for/);
+  assert.match(app, /Payment: .*Not paid/s);
+});
+
+test("student service request history requires authentication and returns only the caller's own requests", () => {
+  const start = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
+  const end = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', start);
+  assert.ok(start >= 0 && end > start, "student service request history route must exist");
+  const route = source.slice(start, end);
+  assert.match(route, /await requireGoogleUser\(req\)/);
+  assert.match(route, /from\("service_requests"\)/);
+  assert.match(route, /\.eq\("user_id", user\.id\)/);
+  assert.match(route, /\.order\("created_at", \{ ascending: false \}\)/);
+  assert.match(route, /\.limit\(100\)/);
+});
+
 test("student deliverables listing requires authentication and restricts rows to published files owned by the caller", () => {
   const start = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")');
   const end = source.indexOf('if (path.startsWith("/api/service-deliverables/")', start);

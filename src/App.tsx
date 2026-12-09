@@ -2037,10 +2037,20 @@ function App() {
                       <h3>{item.reference_number || 'Service request'} — {item.services?.name || 'Service enquiry'}</h3>
                       <p>{item.details}</p>
                       <small>{item.customer_name} • {item.whatsapp} • {item.email || 'No email'} • {item.created_at ? formatNigeriaDate(item.created_at) : ''}</small>
+                      <small>Payment: {((Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []).find((payment: Item) => payment.status === 'Paid') || (Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : [])[0])?.status || (item.status === 'Paid' ? 'Paid' : 'Not paid')} {((Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []).find((payment: Item) => payment.status === 'Paid')?.amount != null) ? '· ₦' + Number((Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []).find((payment: Item) => payment.status === 'Paid')?.amount).toLocaleString('en-NG') : ''}</small>
                     </div>
-                    <select aria-label={'Status for ' + (item.reference_number || 'service request')} value={item.status || 'New Requests'} disabled={item.status === 'Paid'} onChange={e => updateServiceRequest(item, e.target.value)}>
-                      {item.status === 'Paid' && <option value="Paid" disabled>Paid (payment confirmed)</option>}
-                      <option>New Requests</option><option>Contacted</option><option>In Progress</option><option>Completed</option><option>Cancelled</option>
+                    <select aria-label={'Fulfilment status for ' + (item.reference_number || 'service request')} value={item.status || 'New Requests'} disabled={item.status === 'Completed'} onChange={e => updateServiceRequest(item, e.target.value)}>
+                      {((Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []).some((payment: Item) => payment.status === 'Paid') || item.status === 'Paid') ? (
+                        <>
+                          {item.status === 'Paid' && <option value="Paid" disabled>Paid — awaiting processing</option>}
+                          {item.status !== 'Paid' && !['In Progress', 'Completed'].includes(item.status) && <option value={item.status} disabled>{item.status} — payment confirmed</option>}
+                          <option>In Progress</option><option>Completed</option>
+                        </>
+                      ) : (
+                        <>
+                          <option>New Requests</option><option>Contacted</option><option>In Progress</option><option>Completed</option><option>Cancelled</option>
+                        </>
+                      )}
                     </select>
                     <details className="admin-deliverable-upload">
                       <summary>Upload result / document</summary>

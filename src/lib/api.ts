@@ -72,41 +72,54 @@ const writeSession = (session: Session | null) => {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('eduken-auth-changed'));
 };
 
-let refreshInFlight: Promise<Session> | null = null;
+let refreshInFlight: { refreshToken: string; promise: Promise<Session> } | null = null;
 
 const refreshSession = (session: Session): Promise<Session> => {
   if (!session.refresh_token) return Promise.resolve(session);
-  if (refreshInFlight) return refreshInFlight;
-  refreshInFlight = (async () => {
+  if (refreshInFlight?.refreshToken === session.refresh_token) return refreshInFlight.promise;
+
+  const refreshToken = session.refresh_token;
+  const pending = (async () => {
     const res = await fetchWithTimeout(
       SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token',
       {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: session.refresh_token }),
+        body: JSON.stringify({ refresh_token: refreshToken }),
       },
       12000
     );
     if (!res.ok) {
-      writeSession(null);
+      // Never clear a different account's session because an older account's
+      // refresh request completed after the user switched accounts.
+      const current = readSession();
+      if (current?.refresh_token === refreshToken) writeSession(null);
       throw new Error('Session expired. Please sign in again.');
     }
     const next = await res.json();
     const updated = {
       ...session,
       access_token: next.access_token,
-      refresh_token: next.refresh_token || session.refresh_token,
+      refresh_token: next.refresh_token || refreshToken,
       expires_at: Math.floor(Date.now() / 1000) + Number(next.expires_in || 3600),
       user: next.user || session.user,
     };
-    writeSession(updated);
+    // Persist only when the browser still holds the session that initiated
+    // this refresh. The caller still receives its refreshed token for its
+    // already-started request, but it cannot overwrite a newer account.
+    const current = readSession();
+    if (current?.refresh_token === refreshToken) writeSession(updated);
     return updated;
   })();
-  return refreshInFlight.finally(() => { refreshInFlight = null; });
+
+  refreshInFlight = { refreshToken, promise: pending };
+  return pending.finally(() => {
+    if (refreshInFlight?.promise === pending) refreshInFlight = null;
+  });
 };
 
-const validSession = async () => {
-  const session = readSession();
+const validSession = async (sessionOverride?: Session | null) => {
+  const session = sessionOverride === undefined ? readSession() : sessionOverride;
   if (!session) return null;
   if (
     !session.expires_at ||
@@ -120,7 +133,8 @@ const validSession = async () => {
 const request = async (
   path: string,
   options: RequestInit = {},
-  retry = true
+  retry = true,
+  sessionOverride?: Session | null
 ): Promise<any> => {
   const method = String(options.method || 'GET').toUpperCase();
   const isolatedCbtTestWrite =
@@ -134,7 +148,7 @@ const request = async (
   })) {
     throw new Error('Preview safety mode: saving is disabled until a separate test database is connected. No changes were sent to the live database.');
   }
-  const session = await validSession();
+  const session = await validSession(sessionOverride);
   const headers = new Headers(options.headers || {});
   headers.set('Content-Type', 'application/json');
   headers.set('apikey', SUPABASE_KEY);
@@ -148,13 +162,13 @@ const request = async (
     // mobile-network failures; never automatically replay a POST/PUT/DELETE.
     if (method === 'GET' && retry) {
       await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
-      return request(path, options, false);
+      return request(path, options, false, session);
     }
     throw error;
   }
   if (method === 'GET' && retry && [502, 503, 504].includes(response.status)) {
     await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
-    return request(path, options, false);
+    return request(path, options, false, session);
   }
   const text = await response.text();
   let data: any = {};
@@ -164,8 +178,8 @@ const request = async (
     data = { raw: text };
   }
   if (response.status === 401 && retry && session?.refresh_token) {
-    await refreshSession(session);
-    return request(path, options, false);
+    const refreshedSession = await refreshSession(session);
+    return request(path, options, false, refreshedSession);
   }
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return { data };
@@ -174,11 +188,12 @@ const request = async (
 const getOnce = (path: string) => {
   // Keep reads from an old signed-in session separate from reads made after
   // sign-out or account switching, even when the endpoint path is identical.
-  const sessionKey = readSession()?.access_token || 'anonymous';
+  const session = readSession();
+  const sessionKey = session?.access_token || 'anonymous';
   const key = sessionKey + ':' + path;
   const existing = inFlightReads.get(key);
   if (existing) return existing;
-  const pending = request(path).finally(() => {
+  const pending = request(path, {}, true, session).finally(() => {
     if (inFlightReads.get(key) === pending) inFlightReads.delete(key);
   });
   inFlightReads.set(key, pending);

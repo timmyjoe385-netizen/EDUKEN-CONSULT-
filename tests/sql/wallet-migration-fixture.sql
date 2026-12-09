@@ -3,6 +3,16 @@
 create extension if not exists pgcrypto;
 create schema if not exists auth;
 
+create schema if not exists storage;
+
+create table if not exists storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+
 do $role$
 begin
   create role anon;
@@ -28,11 +38,13 @@ create table auth.users (
 );
 
 -- Minimal auth.uid() stub for the disposable PostgreSQL test environment.
+grant usage on schema auth to authenticated, anon, service_role;
+
 create or replace function auth.uid()
 returns uuid
 language sql
 stable
-as $fn$ select null::uuid $fn$;
+as $fn$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $fn$;
 
 create table public.services (
   id uuid primary key default gen_random_uuid(),

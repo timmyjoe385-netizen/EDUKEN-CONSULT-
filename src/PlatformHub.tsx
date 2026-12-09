@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api, auth, usesIsolatedTestBackend } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
@@ -134,6 +134,17 @@ export default function PlatformHub({
   const [aiSources, setAiSources] = useState<{ title: string; url: string; description?: string }[]>([]);
   const [aiResearchStatus, setAiResearchStatus] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const serviceRequestsRequestId = useRef(0);
+  const deliverablesRequestId = useRef(0);
+  const dashboardRequestId = useRef(0);
+  const walletRequestId = useRef(0);
+  const notificationsRequestId = useRef(0);
+  const walletActionRequestId = useRef(0);
+  const aiRequestId = useRef(0);
+  const dashboardAccountId = useRef('');
+  const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
+  const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
+  const [serviceRequestsMessage, setServiceRequestsMessage] = useState('');
   const [deliverables, setDeliverables] = useState<Item[]>([]);
   const [deliverablesLoading, setDeliverablesLoading] = useState(false);
   const [deliverablesMessage, setDeliverablesMessage] = useState('');
@@ -170,14 +181,18 @@ export default function PlatformHub({
   const [studentUsername, setStudentUsername] = useState('');
 
   const refreshWallet = async () => {
+    const requestId = ++walletRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      walletRequestId.current += 1;
       setWallet(null);
       setWalletTransactions([]);
+      setWalletLoading(false);
       return;
     }
     setWalletLoading(true);
     let pendingWalletMessage = '';
-    const pendingWalletDepositKey = 'eduken_pending_wallet_deposit_reference';
+    const pendingWalletDepositKey = 'eduken_pending_wallet_deposit_reference:' + accountId;
     let pendingReference = '';
     try { pendingReference = window.sessionStorage.getItem(pendingWalletDepositKey) || ''; } catch { pendingReference = ''; }
     if (pendingReference && !/^EDK-PAY-[A-Z0-9]{18}$/.test(pendingReference)) {
@@ -187,6 +202,7 @@ export default function PlatformHub({
     if (pendingReference) {
       try {
         const verification = await api.post('/api/wallet/deposit/verify', { reference: pendingReference });
+        if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
         if (verification.data?.paid) {
           try { window.sessionStorage.removeItem(pendingWalletDepositKey); } catch { /* preserve the visible result */ }
           pendingWalletMessage = 'Wallet deposit verified successfully. Your balance has been refreshed.';
@@ -199,24 +215,30 @@ export default function PlatformHub({
       } catch {
         pendingWalletMessage = 'We could not verify the saved wallet deposit yet. Your reference remains saved for another check: ' + pendingReference;
       }
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     }
     try {
       const result = await api.get('/api/wallet');
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWallet(result.data.wallet || null);
       setWalletTransactions(result.data.transactions || []);
       setWalletMessage(pendingWalletMessage);
     } catch {
+      if (requestId !== walletRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWallet(null);
       setWalletTransactions([]);
       setWalletMessage(pendingWalletMessage || 'Wallet service is not available yet. It will appear after the wallet release is enabled.');
     } finally {
-      setWalletLoading(false);
+      if (requestId === walletRequestId.current) setWalletLoading(false);
     }
   };
 
   const startWalletDeposit = async (event?: React.FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     if (walletAction) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId || !auth.isGoogleSignedIn()) return;
+    const actionId = ++walletActionRequestId.current;
     if (usesIsolatedTestBackend) {
       setWalletMessage('Preview safety is enabled: external wallet checkout is disabled here. No payment has been started.');
       return;
@@ -232,6 +254,7 @@ export default function PlatformHub({
     setWalletMessage('Preparing secure Flutterwave checkout…');
     try {
       const result = await api.post('/api/wallet/deposit/initialize-flutterwave', { amount, idempotencyKey });
+      if (actionId !== walletActionRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const authorizationUrl = String(result.data?.authorizationUrl || '');
       if (!/^https:\/\/(?:checkout\.flutterwave\.com|checkout-v2\.dev-flutterwave\.com)\/[A-Za-z0-9/_-]+(?:\?[^\s]*)?$/.test(authorizationUrl)) {
         throw new Error('Flutterwave did not return a trusted checkout URL. Do not retry immediately; refresh your wallet or contact support.');
@@ -240,19 +263,23 @@ export default function PlatformHub({
       if (!/^EDK-PAY-[A-Z0-9]{18}$/.test(reference)) {
         throw new Error('Flutterwave checkout reference could not be confirmed. Do not retry immediately; contact support.');
       }
-      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference', reference); } catch { /* callback verification can be resumed from the account */ }
+      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference:' + accountId, reference); } catch { /* callback verification can be resumed from the account */ }
       window.location.assign(authorizationUrl);
     } catch (error) {
+      if (actionId !== walletActionRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const message = error instanceof Error ? error.message : 'Could not start the wallet deposit.';
       setWalletMessage(message);
       if (message.includes('You can safely start a new attempt')) setWalletDepositKey('');
     } finally {
-      setWalletAction(false);
+      if (actionId === walletActionRequestId.current && accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setWalletAction(false);
     }
   };
 
   const startWalletTransfer = async () => {
     if (walletAction) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId || !auth.isGoogleSignedIn()) return;
+    const actionId = ++walletActionRequestId.current;
     const amount = Number(walletAmount);
     if (!Number.isInteger(amount) || amount < 100 || amount > 500000) {
       setWalletMessage('Enter a whole-naira amount between ₦100 and ₦500,000.');
@@ -265,6 +292,7 @@ export default function PlatformHub({
     setWalletTransferInfo(null);
     try {
       const result = await api.post('/api/wallet/deposit/initialize-flutterwave-transfer', { amount, idempotencyKey });
+      if (actionId !== walletActionRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const account = result.data?.transferAccount;
       const accountNumber = String(account?.accountNumber || '');
       const bankName = String(account?.bankName || '');
@@ -274,18 +302,46 @@ export default function PlatformHub({
         throw new Error('Bank-transfer details could not be confirmed. Do not transfer; contact EDUKEN support.');
       }
       setWalletTransferInfo({ accountNumber, bankName, accountName: typeof account.accountName === 'string' && account.accountName.trim() ? account.accountName.trim() : null, amount: transferAmount, expiresAt: typeof account.expiresAt === 'string' ? account.expiresAt : null, reference });
-      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference', reference); } catch { /* account details remain visible for this session */ }
+      try { window.sessionStorage.setItem('eduken_pending_wallet_deposit_reference:' + accountId, reference); } catch { /* account details remain visible for this session */ }
       setWalletMessage('Transfer the exact amount shown below before the account expires. Your wallet is credited only after Flutterwave confirms payment.');
     } catch (error) {
+      if (actionId !== walletActionRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setWalletMessage(error instanceof Error ? error.message : 'Could not prepare bank-transfer details.');
     } finally {
-      setWalletAction(false);
+      if (actionId === walletActionRequestId.current && accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setWalletAction(false);
     }
   };
+  const refreshServiceRequests = async () => {
+    const requestId = ++serviceRequestsRequestId.current;
+    if (!auth.isGoogleSignedIn()) {
+      setServiceRequests([]);
+      setServiceRequestsMessage('Sign in to view service requests linked to your EDUKEN account.');
+      setServiceRequestsLoading(false);
+      return;
+    }
+    setServiceRequestsLoading(true);
+    setServiceRequests([]);
+    setServiceRequestsMessage('');
+    try {
+      const result = await api.get('/api/user/service-requests');
+      if (requestId !== serviceRequestsRequestId.current || !auth.isGoogleSignedIn()) return;
+      setServiceRequests(result.data.items || []);
+      if (!(result.data.items || []).length) setServiceRequestsMessage('You have not submitted any service requests yet.');
+    } catch (error) {
+      if (requestId !== serviceRequestsRequestId.current || !auth.isGoogleSignedIn()) return;
+      setServiceRequests([]);
+      setServiceRequestsMessage(error instanceof Error ? error.message : 'Your service requests are temporarily unavailable.');
+    } finally {
+      if (requestId === serviceRequestsRequestId.current) setServiceRequestsLoading(false);
+    }
+  };
+
   const refreshDeliverables = async () => {
+    const requestId = ++deliverablesRequestId.current;
     if (!auth.isGoogleSignedIn()) {
       setDeliverables([]);
       setDeliverablesMessage('Sign in to view documents EDUKEN has published for your service requests.');
+      setDeliverablesLoading(false);
       return;
     }
     // Clear the previous account's documents before fetching the current account's list.
@@ -295,13 +351,15 @@ export default function PlatformHub({
     setDeliverablesMessage('');
     try {
       const result = await api.get('/api/service-deliverables');
+      if (requestId !== deliverablesRequestId.current || !auth.isGoogleSignedIn()) return;
       setDeliverables(result.data.items || []);
       setDeliverablesMessage((result.data.items || []).length ? '' : 'No documents have been published to your account yet.');
     } catch (error) {
+      if (requestId !== deliverablesRequestId.current || !auth.isGoogleSignedIn()) return;
       setDeliverables([]);
       setDeliverablesMessage(error instanceof Error ? error.message : 'Documents are temporarily unavailable.');
     } finally {
-      setDeliverablesLoading(false);
+      if (requestId === deliverablesRequestId.current) setDeliverablesLoading(false);
     }
   };
 
@@ -311,23 +369,30 @@ export default function PlatformHub({
       setCustomerSignInOpen(true);
       return;
     }
+    const accountId = auth.getUser()?.id || '';
     try {
       const result = await api.post('/api/service-deliverables/' + encodeURIComponent(item.id) + '/download', {});
+      if (!accountId || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const downloadUrl = String(result.data?.url || '');
       if (!downloadUrl.startsWith('https://')) throw new Error('A secure download link was not returned.');
       window.location.assign(downloadUrl);
     } catch (error) {
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setDeliverablesMessage(error instanceof Error ? error.message : 'Could not prepare this download.');
     }
   };
 
   const refreshNotifications = async () => {
+    const requestId = ++notificationsRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      notificationsRequestId.current += 1;
       setAlerts([]);
       return;
     }
     try {
       const notices = await api.get('/api/user/notifications');
+      if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       setAlerts(notices.data.items || []);
     } catch {
       // Keep the existing inbox visible if a transient refresh fails.
@@ -341,9 +406,11 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
     try {
       const active = topics.includes(topic);
       await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       await refresh();
     } catch (error) {
       setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
@@ -351,16 +418,66 @@ export default function PlatformHub({
   };
 
   const refresh = async () => {
+    const requestId = ++dashboardRequestId.current;
+    const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
+      dashboardAccountId.current = '';
+      dashboardRequestId.current += 1;
+      walletRequestId.current += 1;
+      notificationsRequestId.current += 1;
       setUser(null);
       setSaved([]);
       setTracker([]);
       setAlerts([]);
       setTopics([]);
+      setUser(null);
       setStudentUsername('');
       setWallet(null);
       setWalletTransactions([]);
+      setWalletLoading(false);
+      setWalletDepositKey('');
+      setWalletAction(false);
+      walletActionRequestId.current += 1;
+      setWalletTransferInfo(null);
+      setWalletTransferKey('');
+      aiRequestId.current += 1;
+      setAiQuestion('');
+      setAiAnswer('');
+      setAiSources([]);
+      setAiResearchStatus(null);
+      setAiLoading(false);
+      setOpen('');
+      setNotificationFilter('all');
       return;
+    }
+
+    if (accountId && dashboardAccountId.current !== accountId) {
+      dashboardAccountId.current = accountId;
+      setSaved([]);
+      setTracker([]);
+      setAlerts([]);
+      setTopics([]);
+      setUser(null);
+      setStudentUsername('');
+      setWallet(null);
+      setWalletTransactions([]);
+      setWalletLoading(false);
+      setWalletDepositKey('');
+      setWalletMessage('');
+      setWalletTransferInfo(null);
+      setWalletTransferKey('');
+      setWalletAction(false);
+      walletActionRequestId.current += 1;
+      aiRequestId.current += 1;
+      setAiQuestion('');
+      setAiAnswer('');
+      setAiSources([]);
+      setAiResearchStatus(null);
+      setAiLoading(false);
+      setOpen('');
+      setNotificationFilter('all');
+      walletRequestId.current += 1;
+      notificationsRequestId.current += 1;
     }
 
     // Establish the signed-in account independently. A failed optional panel
@@ -368,6 +485,7 @@ export default function PlatformHub({
     // valid Google session look signed out and trigger another sign-in loop.
     try {
       const me = await api.get('/api/me');
+      if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const verifiedApiUser = me.data.user || null;
       const cachedAuthUser = auth.getUser();
       // /api/me intentionally returns a compact user shape with userId,
@@ -379,6 +497,7 @@ export default function PlatformHub({
           ? { ...verifiedApiUser, id: verifiedApiUser.userId }
           : null);
     } catch {
+      if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       // A valid persisted Google session must remain usable when the optional
       // /api/me profile request is temporarily unavailable. Clearing user here
       // hides the OneSignal prompt and signed-in dashboard affordances.
@@ -399,6 +518,7 @@ export default function PlatformHub({
       api.get('/api/user/topics'),
       api.get('/api/cbt/student-profile'),
     ]);
+    if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
     if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
     if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
@@ -410,18 +530,25 @@ export default function PlatformHub({
 
   useEffect(() => {
     void refresh();
+    void refreshServiceRequests();
     void refreshDeliverables();
-    const onAuthChanged = () => { void refresh(); void refreshDeliverables(); };
+    const onAuthChanged = () => { void refresh(); void refreshServiceRequests(); void refreshDeliverables(); };
     const onWalletUpdated = () => { setWalletDepositKey(''); void refreshWallet(); };
     const onFocus = () => { void refreshNotifications(); };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refreshNotifications();
     };
-    window.addEventListener('eduken-auth-changed', onAuthChanged);    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'eduken_auth_session') onAuthChanged();
+    };
+    window.addEventListener('eduken-auth-changed', onAuthChanged);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('eduken-auth-changed', onAuthChanged);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('eduken-wallet-updated', onWalletUpdated);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -439,6 +566,8 @@ export default function PlatformHub({
     try {
       await auth.signIn({ scope: 'openid email profile offline_access' });
       await refresh();
+      await refreshServiceRequests();
+      await refreshDeliverables();
     } catch (error) {
       setCustomerSignInMessage(error instanceof Error ? error.message : 'Google sign-in could not be started. Please try again.');
     }
@@ -449,6 +578,8 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
     if (saved.some(x => x.opportunityId === item.id))
       await api.delete('/api/user/saved/' + item.id);
     else
@@ -457,6 +588,7 @@ export default function PlatformHub({
         title: item.title,
         slug: makeOpportunitySlug(item),
       });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
@@ -465,6 +597,8 @@ export default function PlatformHub({
       await signIn();
       return;
     }
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
     if (!tracker.some(x => x.opportunityId === item.id)) {
       await api.post('/api/user/tracker', {
         opportunityId: item.id,
@@ -474,43 +608,52 @@ export default function PlatformHub({
         deadline: item.deadline || '',
         notes: '',
       });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       await refresh();
     }
-    setOpen('tracker');
+    if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setOpen('tracker');
   };
 
   const markRead = async (id?: string) => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+    const accountId = auth.getUser()?.id || '';
     await api.post('/api/user/notifications/read', id ? { id } : { all: true });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
   const updateTracker = async (item: Item, status: string, notes: string) => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+    const accountId = auth.getUser()?.id || '';
     await api.put('/api/user/tracker/' + item.id, { status, notes });
+    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     await refresh();
   };
 
   const askAi = async () => {
     if (!auth.isGoogleSignedIn()) { await signIn(); return; }
     if (!aiQuestion.trim()) return;
+    const accountId = auth.getUser()?.id || '';
+    if (!accountId) return;
+    const requestId = ++aiRequestId.current;
     setAiLoading(true);
     setAiSources([]);
     setAiResearchStatus(null);
     try {
-      const res = await fetch('/api/ai-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: aiQuestion }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'AI request failed');
+      const result = await api.post('/api/ai-assistant', { question: aiQuestion });
+      if (requestId !== aiRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
+      const data = result.data;
       setAiAnswer(data.answer || 'I could not find a confident answer.');
       setAiSources(Array.isArray(data.sources) ? data.sources.filter((source: any) => source?.url) : []);
       setAiResearchStatus(typeof data.researchStatus === 'string' ? data.researchStatus : null);
     } catch (error) {
+      if (requestId !== aiRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const message = error instanceof Error ? error.message : 'Unknown AI assistant error';
       setAiAnswer(`EDUKEN AI error: ${message}. Please try again shortly.`);
       setAiSources([]);
       setAiResearchStatus(null);
     } finally {
-      setAiLoading(false);
+      if (requestId === aiRequestId.current && accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setAiLoading(false);
     }
   };
 
@@ -593,7 +736,7 @@ export default function PlatformHub({
         <div className="student-category-card">
           <span className="student-category-icon">👤</span><span><strong>My Account</strong><small>Student username and service wallet</small><span className="student-category-links"><a href="#student-account-identity">Account details</a><button type="button" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInOpen(true); return; } setWalletMessage(''); setOpen('wallet'); void refreshWallet(); }}>Wallet</button></span></span>
         </div>
-        <a className="student-category-card" href="#student-deliverables-title">
+        <a className="student-category-card" href="#student-requests-title">
           <span className="student-category-icon">📄</span><span><strong>My Requests & Documents</strong><small>Service requests, results and published files</small></span><span aria-hidden="true">›</span>
         </a>
         <div className="student-category-card">
@@ -693,6 +836,33 @@ export default function PlatformHub({
             <Bell size={15} /> Manage alerts
           </button>
         </div>
+      </div>
+
+      <div className="platform-wide student-deliverables" aria-labelledby="student-requests-title">
+        <div className="student-deliverables-heading">
+          <span className="kicker"><FileText size={15} /> MY SERVICE REQUESTS</span>
+          <h3 id="student-requests-title">Track your service requests</h3>
+          <p>Review the reference, service and latest status of requests submitted through your EDUKEN account.</p>
+        </div>
+        <div className="student-deliverables-actions">
+          <button className="secondary" type="button" onClick={() => void refreshServiceRequests()} disabled={serviceRequestsLoading}>
+            <RefreshCw size={15} /> {serviceRequestsLoading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+        {serviceRequestsMessage ? <p role="status" aria-live="polite">{serviceRequestsMessage}</p> : null}
+        {serviceRequestsLoading && !serviceRequests.length ? <p>Loading your service requests…</p> : null}
+        {serviceRequests.map(item => (
+          <article className="student-deliverable-row" key={item.id}>
+            <div className="student-deliverable-icon"><FileText size={20} /></div>
+            <div className="student-deliverable-copy">
+              <strong>{item.services?.name || 'EDUKEN service request'}</strong>
+              <small>Reference: {item.reference_number || 'Pending reference'}</small>
+              <small>Payment: {(() => { const rows = Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []; const payment = rows.find((row: Item) => row.status === 'Paid') || rows[0]; return payment?.status || 'Not paid'; })()}</small>
+              <small>Fulfilment: {item.status === 'Paid' ? 'Paid — awaiting processing' : item.status || 'Awaiting update'} · Quantity: {Number(item.quantity || 1)}</small>
+              <small>Submitted {formatNigeriaDate(item.created_at, 'date')}</small>
+            </div>
+          </article>
+        ))}
       </div>
 
       <div className="platform-wide student-deliverables" aria-labelledby="student-deliverables-title">
