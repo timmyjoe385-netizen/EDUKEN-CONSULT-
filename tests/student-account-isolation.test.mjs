@@ -45,3 +45,11 @@ test("auth token refresh is isolated by refresh token and cannot overwrite a new
   assert.match(api, /current\?\.refresh_token === refreshToken\) writeSession\(null\)/);
   assert.match(api, /refreshInFlight\?\.promise === pending/);
 });
+
+
+test("wallet action cleanup cannot clear another account's active loading state", () => {
+  const start = hub.indexOf("const startWalletDeposit");
+  const end = hub.indexOf("const refreshServiceRequests", start);
+  const walletActions = hub.slice(start, end);
+  assert.equal((walletActions.match(/if \(accountId === \(auth\.getUser\(\)\?\.id \|\| ''\) && auth\.isGoogleSignedIn\(\)\) setWalletAction\(false\)/g) || []).length, 2);
+});
