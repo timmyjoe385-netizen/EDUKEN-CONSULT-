@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const hub = readFileSync("src/PlatformHub.tsx", "utf8");
+
+test("student dashboard reads reject stale responses after an account switch", () => {
+  for (const request of ["dashboardRequestId", "walletRequestId", "notificationsRequestId", "serviceRequestsRequestId", "deliverablesRequestId"]) {
+    assert.match(hub, new RegExp(request), request + " must invalidate stale requests");
+  }
+  assert.match(hub, /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+  assert.match(hub, /dashboardAccountId\.current !== accountId/);
+  assert.match(hub, /setSaved\(\[\]\)[\s\S]*setTracker\(\[\]\)[\s\S]*setAlerts\(\[\]\)/);
+});
+
+test("student actions do not apply stale results to a different signed-in account", () => {
+  const downloadStart = hub.indexOf("const downloadDeliverable = async");
+  const downloadEnd = hub.indexOf("const refreshNotifications", downloadStart);
+  assert.ok(downloadStart >= 0 && downloadEnd > downloadStart);
+  assert.match(hub.slice(downloadStart, downloadEnd), /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+  const actionsStart = hub.indexOf("const save = async");
+  const actionsEnd = hub.indexOf("const askAi", actionsStart);
+  const actions = hub.slice(actionsStart, actionsEnd);
+  assert.match(actions, /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+  assert.match(actions, /auth\.isGoogleSignedIn\(\)/);
+});
+
+test("wallet deposit recovery references are scoped to the signed-in student", () => {
+  assert.match(hub, /eduken_pending_wallet_deposit_reference:' \+ accountId/);
+  assert.doesNotMatch(hub, /sessionStorage\.(?:getItem|setItem|removeItem)\('eduken_pending_wallet_deposit_reference'\)/);
+  const depositStart = hub.indexOf("const startWalletDeposit");
+  const transferStart = hub.indexOf("const startWalletTransfer", depositStart);
+  const serviceStart = hub.indexOf("const refreshServiceRequests", transferStart);
+  assert.ok(depositStart >= 0 && transferStart > depositStart && serviceStart > transferStart);
+  assert.match(hub.slice(depositStart, transferStart), /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+  assert.match(hub.slice(transferStart, serviceStart), /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+});
