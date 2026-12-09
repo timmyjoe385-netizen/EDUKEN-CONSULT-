@@ -84,3 +84,15 @@ test("wallet refresh stops after a failed old-account verification instead of is
   assert.ok(verificationCatch >= 0 && nextWalletRead > verificationCatch);
   assert.match(wallet.slice(verificationCatch, nextWalletRead), /requestId !== walletRequestId\.current/);
 });
+
+
+test("EDUKEN AI uses the authenticated API client and rejects stale student responses", () => {
+  const start = hub.indexOf("const askAi = async");
+  const end = hub.indexOf("const matches = useMemo", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = hub.slice(start, end);
+  assert.match(handler, /api\.post\('\/api\/ai-assistant'/);
+  assert.match(handler, /requestId !== aiRequestId\.current/);
+  assert.match(handler, /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
+  assert.doesNotMatch(handler, /fetch\('\/api\/ai-assistant'/);
+});
