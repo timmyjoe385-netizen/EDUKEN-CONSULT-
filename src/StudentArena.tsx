@@ -41,20 +41,24 @@ const SUBJECTS = [
 export default function StudentArena() {
   const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
   const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
+  const accountIdRef = useRef(accountId);
 
   useEffect(() => {
     const syncAccount = () => {
       const nextAccountId = auth.getUser()?.id || null;
       setSignedIn(auth.isGoogleSignedIn());
-      setProfile(null);
-      setLoadingProfile(Boolean(nextAccountId) && auth.isGoogleSignedIn());
-      setMessage('');
-      setRows([]);
-      setParticipantCount(0);
-      setPage(0);
-      setLeaderboardError('');
-      leaderboardRequestId.current += 1;
-      setAccountId(nextAccountId);
+      if (accountIdRef.current !== nextAccountId) {
+        accountIdRef.current = nextAccountId;
+        setProfile(null);
+        setLoadingProfile(Boolean(nextAccountId) && auth.isGoogleSignedIn());
+        setMessage('');
+        setRows([]);
+        setParticipantCount(0);
+        setPage(0);
+        setLeaderboardError('');
+        leaderboardRequestId.current += 1;
+        setAccountId(nextAccountId);
+      }
     };
     window.addEventListener('eduken-auth-changed', syncAccount);
     return () => window.removeEventListener('eduken-auth-changed', syncAccount);
