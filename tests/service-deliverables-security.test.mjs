@@ -7,7 +7,7 @@ const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261020170000_student_service_deliverables.sql", "utf8");
 
 test("payment verification retries never downgrade In Progress or Completed service requests", () => {
-  const updates = [...source.matchAll(/db\.from\("service_requests"\)\.update\(\{ status: "Paid" \}\)([\\s\\S]*?);/g)];
+  const updates = [...source.matchAll(/db\.from\("service_requests"\)\.update\(\{ status: "Paid" \}\)([\s\S]*?);/g)];
   assert.ok(updates.length >= 1, "payment confirmation and recovery paths must update linked requests");
   for (const [, filters] of updates) {
     assert.match(filters, /\.not\("status", "in", '\("In Progress","Completed"\)'\)/);
