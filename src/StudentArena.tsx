@@ -46,19 +46,15 @@ export default function StudentArena() {
     const syncAccount = () => {
       const nextAccountId = auth.getUser()?.id || null;
       setSignedIn(auth.isGoogleSignedIn());
-      setAccountId(current => {
-        if (current !== nextAccountId) {
-          setProfile(null);
-          setLoadingProfile(true);
-          setMessage('');
-          setRows([]);
-          setParticipantCount(0);
-          setPage(0);
-          setLeaderboardError('');
-          leaderboardRequestId.current += 1;
-        }
-        return nextAccountId;
-      });
+      setProfile(null);
+      setLoadingProfile(Boolean(nextAccountId) && auth.isGoogleSignedIn());
+      setMessage('');
+      setRows([]);
+      setParticipantCount(0);
+      setPage(0);
+      setLeaderboardError('');
+      leaderboardRequestId.current += 1;
+      setAccountId(nextAccountId);
     };
     window.addEventListener('eduken-auth-changed', syncAccount);
     return () => window.removeEventListener('eduken-auth-changed', syncAccount);
