@@ -65,3 +65,21 @@ test("account changes clear stale wallet checkout and loading state", () => {
   assert.match(accountReset, /setWalletTransferKey\(''\)/);
   assert.match(accountReset, /setWalletAction\(false\)/);
 });
+
+
+test("account switch hides the previous student identity before loading the next profile", () => {
+  const start = hub.indexOf("if (accountId && dashboardAccountId.current !== accountId)");
+  const end = hub.indexOf("// Establish the signed-in account independently", start);
+  assert.ok(start >= 0 && end > start);
+  assert.match(hub.slice(start, end), /setUser\(null\)/);
+});
+
+test("wallet refresh stops after a failed old-account verification instead of issuing another account read", () => {
+  const start = hub.indexOf("const refreshWallet = async");
+  const end = hub.indexOf("const startWalletDeposit", start);
+  const wallet = hub.slice(start, end);
+  const verificationCatch = wallet.indexOf("We could not verify the saved wallet deposit yet");
+  const nextWalletRead = wallet.indexOf("api.get('/api/wallet')");
+  assert.ok(verificationCatch >= 0 && nextWalletRead > verificationCatch);
+  assert.match(wallet.slice(verificationCatch, nextWalletRead), /requestId !== walletRequestId\.current/);
+});
