@@ -1757,7 +1757,7 @@ test('authenticated admin dashboard is not shadowed by the signed-out /admin ent
   const dashboard = "if (adminView) {";
   expect(app).toContain(privateEntrance);
   expect(app.indexOf(privateEntrance), 'signed-out entrance must be checked before the dashboard branch').toBeGreaterThanOrEqual(0);
-  expect(app.indexOf(dashboard), 'authenticated dashboard branch must remain present').toBeGreaterThan(app.indexOf(privateEntrance));
+  expect(app.indexOf(dashboard), 'authenticated dashboard branch must render before the signed-out entrance check').toBeLessThan(app.indexOf(privateEntrance));
   expect(app).toContain('setAdminView(true)');
   expect(app).toContain("api.get('/api/admin/session')");
 });
