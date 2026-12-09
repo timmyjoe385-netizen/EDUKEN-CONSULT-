@@ -118,8 +118,8 @@ const refreshSession = (session: Session): Promise<Session> => {
   });
 };
 
-const validSession = async () => {
-  const session = readSession();
+const validSession = async (sessionOverride?: Session | null) => {
+  const session = sessionOverride === undefined ? readSession() : sessionOverride;
   if (!session) return null;
   if (
     !session.expires_at ||
@@ -133,7 +133,8 @@ const validSession = async () => {
 const request = async (
   path: string,
   options: RequestInit = {},
-  retry = true
+  retry = true,
+  sessionOverride?: Session | null
 ): Promise<any> => {
   const method = String(options.method || 'GET').toUpperCase();
   const isolatedCbtTestWrite =
@@ -147,7 +148,7 @@ const request = async (
   })) {
     throw new Error('Preview safety mode: saving is disabled until a separate test database is connected. No changes were sent to the live database.');
   }
-  const session = await validSession();
+  const session = await validSession(sessionOverride);
   const headers = new Headers(options.headers || {});
   headers.set('Content-Type', 'application/json');
   headers.set('apikey', SUPABASE_KEY);
@@ -161,13 +162,13 @@ const request = async (
     // mobile-network failures; never automatically replay a POST/PUT/DELETE.
     if (method === 'GET' && retry) {
       await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
-      return request(path, options, false);
+      return request(path, options, false, session);
     }
     throw error;
   }
   if (method === 'GET' && retry && [502, 503, 504].includes(response.status)) {
     await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
-    return request(path, options, false);
+    return request(path, options, false, session);
   }
   const text = await response.text();
   let data: any = {};
@@ -177,8 +178,8 @@ const request = async (
     data = { raw: text };
   }
   if (response.status === 401 && retry && session?.refresh_token) {
-    await refreshSession(session);
-    return request(path, options, false);
+    const refreshedSession = await refreshSession(session);
+    return request(path, options, false, refreshedSession);
   }
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return { data };
@@ -187,11 +188,12 @@ const request = async (
 const getOnce = (path: string) => {
   // Keep reads from an old signed-in session separate from reads made after
   // sign-out or account switching, even when the endpoint path is identical.
-  const sessionKey = readSession()?.access_token || 'anonymous';
+  const session = readSession();
+  const sessionKey = session?.access_token || 'anonymous';
   const key = sessionKey + ':' + path;
   const existing = inFlightReads.get(key);
   if (existing) return existing;
-  const pending = request(path).finally(() => {
+  const pending = request(path, {}, true, session).finally(() => {
     if (inFlightReads.get(key) === pending) inFlightReads.delete(key);
   });
   inFlightReads.set(key, pending);
