@@ -55,3 +55,21 @@ test('signed-out student documents panel stays private, visible and responsive a
     'Sign in to view documents EDUKEN has published for your service requests.',
   );
 });
+
+test('signed-out student request history remains visible without exposing request records', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }),
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
+
+  const requests = page.locator('[aria-labelledby="student-requests-title"]');
+  await expect(requests).toBeVisible();
+  await expect(requests.getByRole('heading', { name: 'Track your service requests' })).toBeVisible();
+  await expect(requests).toContainText('Sign in to view service requests linked to your EDUKEN account.');
+  await expect(requests.locator('.student-deliverable-row')).toHaveCount(0);
+});
