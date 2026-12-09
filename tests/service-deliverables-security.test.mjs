@@ -6,6 +6,25 @@ const source = readFileSync("supabase/functions/eduken-api/index.ts", "utf8");
 const app = readFileSync("src/App.tsx", "utf8");
 const migration = readFileSync("supabase/migrations/20261020170000_student_service_deliverables.sql", "utf8");
 
+test("student and admin service request records include payment state separately from fulfilment status", () => {
+  const studentStart = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
+  const studentEnd = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', studentStart);
+  const studentRoute = source.slice(studentStart, studentEnd);
+  assert.match(studentRoute, /payments\(status,amount,currency,paid_at,payment_reference,payment_provider\)/);
+
+  const adminStart = source.indexOf('const adminRequests = path.match');
+  const adminEnd = source.indexOf('if (path === "/api/admin/session"', adminStart);
+  const adminRoute = source.slice(adminStart, adminEnd);
+  assert.match(adminRoute, /payments\(status,amount,currency,paid_at,payment_reference,payment_provider\)/);
+  assert.match(adminRoute, /\.eq\("service_request_id", id\)\.eq\("status", "Paid"\)/);
+  assert.match(adminRoute, /paymentConfirmed && !\["In Progress", "Completed"\]\.includes\(b\.status\)/);
+  assert.match(adminRoute, /\.eq\("status", existing\.status\)/);
+  assert.match(adminRoute, /existing\.status === "Completed"/);
+
+  assert.match(app, /Fulfilment status for/);
+  assert.match(app, /Payment: .*Not paid/s);
+});
+
 test("student service request history requires authentication and returns only the caller's own requests", () => {
   const start = source.indexOf('if (path === "/api/user/service-requests" && req.method === "GET")');
   const end = source.indexOf('if (path === "/api/service-deliverables" && req.method === "GET")', start);
