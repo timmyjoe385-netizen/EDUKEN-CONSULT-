@@ -1068,7 +1068,7 @@ Deno.serve(async (req) => {
       if (existingPayment.status === "Paid") {
         if (existingPayment.service_request_id) {
           const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-            .eq("id", existingPayment.service_request_id);
+            .eq("id", existingPayment.service_request_id).not("status", "in", '("In Progress","Completed")');
           if (requestUpdateError) throw requestUpdateError;
           await sendServicePaymentNotifications(existingPayment);
         }
@@ -1087,7 +1087,7 @@ Deno.serve(async (req) => {
       }
       if (existingPayment.service_request_id) {
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", existingPayment.service_request_id);
+          .eq("id", existingPayment.service_request_id).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         await sendServicePaymentNotifications(existingPayment);
       }
@@ -1136,7 +1136,7 @@ Deno.serve(async (req) => {
         // A duplicate provider event may repair request state without duplicating delivered receipts.
         if (existingPayment.service_request_id) {
           const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-            .eq("id", existingPayment.service_request_id);
+            .eq("id", existingPayment.service_request_id).not("status", "in", '("In Progress","Completed")');
           if (requestUpdateError) throw requestUpdateError;
         }
         return json({ ok: true, paid: true, reused: true });
@@ -1153,7 +1153,7 @@ Deno.serve(async (req) => {
       }
       if (existingPayment.service_request_id) {
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", existingPayment.service_request_id);
+          .eq("id", existingPayment.service_request_id).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         // Queueing is idempotent, so retries can recover missing receipts without duplicating delivered notices.
         await sendServicePaymentNotifications(existingPayment);
@@ -2634,7 +2634,7 @@ Deno.serve(async (req) => {
         if (currentPayment?.status !== "Paid") return json({ error: "Payment status changed concurrently. Please refresh and check again." }, 409);
       }
       if (paid) {
-        const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" }).eq("id", request.id);
+        const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" }).eq("id", request.id).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         if (updatedPayment) await sendPaymentNotifications(request.user_id || payment.user_id || null, reference, Number(payment.amount), "service_payment", request.email || null);
       }
@@ -2699,7 +2699,7 @@ Deno.serve(async (req) => {
         if (currentPayment?.status !== "Paid") return json({ error: "Payment status changed concurrently. Please refresh and check again." }, 409);
       }
       if (paid) {
-        const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" }).eq("id", request.id);
+        const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" }).eq("id", request.id).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         // Notify only on the successful Pending/Failed -> Paid transition performed
         // by this request. A repeated recovery of an already-Paid row is read/repair-only.
@@ -2744,7 +2744,7 @@ Deno.serve(async (req) => {
       if (payment.status === "Paid") {
         await sendPaymentNotifications(request.user_id || payment.user_id || null, reference, Number(payment.amount), "service_payment", request.email || null);
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash);
+          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         return json({ paid: true, status: "Paid", recovered: true });
       }
@@ -2779,7 +2779,7 @@ Deno.serve(async (req) => {
       }
       if (paid) {
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash);
+          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         if (updatedPayment) await sendPaymentNotifications(request.user_id || payment.user_id || null, reference, Number(payment.amount), "service_payment", request.email || null);
       }
@@ -2817,7 +2817,7 @@ Deno.serve(async (req) => {
         // Repair request state after a prior partial failure without duplicating delivered receipts.
         if (existingPayment.service_request_id) {
           const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-            .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash);
+            .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).not("status", "in", '("In Progress","Completed")');
           if (requestUpdateError) throw requestUpdateError;
         }
         return json({ paid: true, payment: existingPayment });
@@ -2847,7 +2847,7 @@ Deno.serve(async (req) => {
       }
       if (paid) {
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash);
+          .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         // Stable outbox idempotency makes this safe after concurrent or repeated verification.
         await sendPaymentNotifications(request.user_id || existingPayment.user_id || null, reference, Number(existingPayment.amount), "service_payment", request.email || null);
@@ -2874,7 +2874,7 @@ Deno.serve(async (req) => {
         // Repair request state after a prior partial failure without duplicating delivered receipts.
         if (existingPayment.service_request_id) {
           const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-            .eq("id", existingPayment.service_request_id).eq("user_id", user.id);
+            .eq("id", existingPayment.service_request_id).eq("user_id", user.id).not("status", "in", '("In Progress","Completed")');
           if (requestUpdateError) throw requestUpdateError;
         }
         return json({ paid: true, payment: existingPayment });
@@ -2906,7 +2906,7 @@ Deno.serve(async (req) => {
       }
       if (paid && existingPayment.service_request_id) {
         const { error: requestUpdateError } = await db.from("service_requests").update({ status: "Paid" })
-          .eq("id", existingPayment.service_request_id).eq("user_id", user.id);
+          .eq("id", existingPayment.service_request_id).eq("user_id", user.id).not("status", "in", '("In Progress","Completed")');
         if (requestUpdateError) throw requestUpdateError;
         // Stable outbox idempotency makes this safe after concurrent or repeated verification.
         await sendServicePaymentNotifications(existingPayment);
