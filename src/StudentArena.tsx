@@ -39,7 +39,30 @@ const SUBJECTS = [
 ];
 
 export default function StudentArena() {
-  const [signedIn] = useState(() => auth.isGoogleSignedIn());
+  const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
+  const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
+
+  useEffect(() => {
+    const syncAccount = () => {
+      const nextAccountId = auth.getUser()?.id || null;
+      setSignedIn(auth.isGoogleSignedIn());
+      setAccountId(current => {
+        if (current !== nextAccountId) {
+          setProfile(null);
+          setLoadingProfile(true);
+          setMessage('');
+          setRows([]);
+          setParticipantCount(0);
+          setPage(0);
+          setLeaderboardError('');
+          leaderboardRequestId.current += 1;
+        }
+        return nextAccountId;
+      });
+    };
+    window.addEventListener('eduken-auth-changed', syncAccount);
+    return () => window.removeEventListener('eduken-auth-changed', syncAccount);
+  }, []);
   const [champions, setChampions] = useState<WeeklyChampion[]>([]);
   const [loadingChampions, setLoadingChampions] = useState(true);
   const [weeklyAwards, setWeeklyAwards] = useState<WeeklyAward[]>([]);
@@ -106,7 +129,7 @@ export default function StudentArena() {
         if (active) setLoadingProfile(false);
       });
     return () => { active = false; };
-  }, [signedIn]);
+  }, [signedIn, accountId]);
 
   const loadLeaderboard = useCallback(async (nextPage: number, append: boolean) => {
     const requestId = ++leaderboardRequestId.current;
@@ -296,7 +319,7 @@ export default function StudentArena() {
         </div>
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
-      {signedIn && <StudentProgress />}
+      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
       {signedIn && profile && <StudentCertificates />}
     </section>
   );
