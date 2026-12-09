@@ -118,3 +118,20 @@ test("API retries remain bound to the session that started the request", () => {
   assert.match(api, /return request\(path, options, false, refreshedSession\)/);
   assert.match(api, /const session = readSession\(\);[\s\S]*const pending = request\(path, \{\}, true, session\)/);
 });
+
+
+test("Student Arena reloads profile and clears leaderboard and progress when the Google account changes", () => {
+  const arena = readFileSync("src/StudentArena.tsx", "utf8");
+  expectArenaMatch(arena, /window\.addEventListener\('eduken-auth-changed', syncAccount\)/);
+  expectArenaMatch(arena, /accountIdRef\.current !== nextAccountId/);
+  expectArenaMatch(arena, /accountIdRef\.current = nextAccountId/);
+  expectArenaMatch(arena, /setProfile\(null\)/);
+  expectArenaMatch(arena, /setRows\(\[\]\)/);
+  expectArenaMatch(arena, /leaderboardRequestId\.current \+= 1/);
+  expectArenaMatch(arena, /\}, \[signedIn, accountId\]\)/);
+  expectArenaMatch(arena, /<StudentProgress key=\{accountId \|\| 'signed-in-student'\} \/>/);
+});
+
+function expectArenaMatch(source, pattern) {
+  assert.match(source, pattern);
+}
