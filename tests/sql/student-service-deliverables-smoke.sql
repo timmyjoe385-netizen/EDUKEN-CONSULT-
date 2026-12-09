@@ -68,3 +68,54 @@ begin
   end if;
 end;
 $test$;
+
+
+-- Exercise the RLS policy as two distinct authenticated students.
+-- Seed two owned requests and one private unpublished document for each student.
+insert into auth.users (id, email)
+values ('22222222-2222-4222-8222-222222222222', 'student-b@example.test')
+on conflict (id) do nothing;
+
+insert into public.service_requests (id, user_id, status)
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'Completed'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'Completed')
+on conflict (id) do nothing;
+
+insert into public.service_deliverables
+  (id, service_request_id, user_id, title, storage_path, original_filename, mime_type, file_size_bytes, published_at)
+values
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'Student A result', 'student-a/result.pdf', 'result.pdf', 'application/pdf', 100, now()),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '22222222-2222-4222-8222-222222222222', 'Student B result', 'student-b/result.pdf', 'result.pdf', 'application/pdf', 100, now()),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'Student A draft', 'student-a/draft.pdf', 'draft.pdf', 'application/pdf', 100, null)
+on conflict (id) do nothing;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+do $student_a$
+begin
+  if (select count(*) from public.service_deliverables) <> 1
+     or not exists (select 1 from public.service_deliverables where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+     or exists (select 1 from public.service_deliverables where id in ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')) then
+    raise exception 'STUDENT_A_RLS_ISOLATION_FAILED';
+  end if;
+end;
+$student_a$;
+reset role;
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+do $student_b$
+begin
+  if (select count(*) from public.service_deliverables) <> 1
+     or not exists (select 1 from public.service_deliverables where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+     or exists (select 1 from public.service_deliverables where id in ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')) then
+    raise exception 'STUDENT_B_RLS_ISOLATION_FAILED';
+  end if;
+end;
+$student_b$;
+reset role;
+commit;
