@@ -27,7 +27,7 @@ test('signed-out student documents panel stays private, visible and responsive a
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
 
-  const panel = page.locator('.student-deliverables');
+  const panel = page.locator('[aria-labelledby="student-deliverables-title"]');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Results and deliverables' })).toBeVisible();
@@ -41,7 +41,7 @@ test('signed-out student documents panel stays private, visible and responsive a
 
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
-    panel: document.querySelector('.student-deliverables')?.getBoundingClientRect().width ?? 0,
+    panel: document.querySelector('[aria-labelledby="student-deliverables-title"]')?.getBoundingClientRect().width ?? 0,
   }));
   expect(dimensions.panel).toBeGreaterThan(0);
   expect(dimensions.panel).toBeLessThanOrEqual(dimensions.viewport);
@@ -50,8 +50,8 @@ test('signed-out student documents panel stays private, visible and responsive a
   await page.emulateMedia({ colorScheme: 'light' });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('.student-deliverables')).toBeVisible();
-  await expect(page.locator('.student-deliverables [role="status"]')).toContainText(
+  await expect(page.locator('[aria-labelledby="student-deliverables-title"]')).toBeVisible();
+  await expect(page.locator('[aria-labelledby="student-deliverables-title"] [role="status"]')).toContainText(
     'Sign in to view documents EDUKEN has published for your service requests.',
   );
 });
