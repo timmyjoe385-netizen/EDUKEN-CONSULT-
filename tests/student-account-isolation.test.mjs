@@ -108,3 +108,13 @@ test("account changes close the previous private workspace and clear its AI conv
   assert.match(reset, /setAiAnswer\(''\)/);
   assert.match(reset, /setAiSources\(\[\]\)/);
 });
+
+
+test("API retries remain bound to the session that started the request", () => {
+  const api = readFileSync("src/lib/api.ts", "utf8");
+  assert.match(api, /validSession\(sessionOverride\)/);
+  assert.match(api, /return request\(path, options, false, session\)/);
+  assert.match(api, /const refreshedSession = await refreshSession\(session\)/);
+  assert.match(api, /return request\(path, options, false, refreshedSession\)/);
+  assert.match(api, /const session = readSession\(\);[\s\S]*const pending = request\(path, \{\}, true, session\)/);
+});
