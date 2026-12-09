@@ -2043,6 +2043,7 @@ function App() {
                       {((Array.isArray(item.payments) ? item.payments : item.payments ? [item.payments] : []).some((payment: Item) => payment.status === 'Paid') || item.status === 'Paid') ? (
                         <>
                           {item.status === 'Paid' && <option value="Paid" disabled>Paid — awaiting processing</option>}
+                          {item.status !== 'Paid' && !['In Progress', 'Completed'].includes(item.status) && <option value={item.status} disabled>{item.status} — payment confirmed</option>}
                           <option>In Progress</option><option>Completed</option>
                         </>
                       ) : (
