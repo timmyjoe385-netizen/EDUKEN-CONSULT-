@@ -123,6 +123,8 @@ test("API retries remain bound to the session that started the request", () => {
 test("Student Arena reloads profile and clears leaderboard and progress when the Google account changes", () => {
   const arena = readFileSync("src/StudentArena.tsx", "utf8");
   expectArenaMatch(arena, /window\.addEventListener\('eduken-auth-changed', syncAccount\)/);
+  expectArenaMatch(arena, /window\.addEventListener\('storage', onStorage\)/);
+  expectArenaMatch(arena, /event\.key === 'eduken_auth_session'/);
   expectArenaMatch(arena, /accountIdRef\.current !== nextAccountId/);
   expectArenaMatch(arena, /accountIdRef\.current = nextAccountId/);
   expectArenaMatch(arena, /setProfile\(null\)/);
@@ -135,3 +137,11 @@ test("Student Arena reloads profile and clears leaderboard and progress when the
 function expectArenaMatch(source, pattern) {
   assert.match(source, pattern);
 }
+
+
+test("private student dashboard refreshes when another browser tab changes the signed-in account", () => {
+  const hubSource = readFileSync("src/PlatformHub.tsx", "utf8");
+  assert.match(hubSource, /window\.addEventListener\('storage', onStorage\)/);
+  assert.match(hubSource, /event\.key === 'eduken_auth_session'/);
+  assert.match(hubSource, /window\.removeEventListener\('storage', onStorage\)/);
+});
