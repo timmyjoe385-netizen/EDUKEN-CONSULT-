@@ -60,8 +60,15 @@ export default function StudentArena() {
         setAccountId(nextAccountId);
       }
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'eduken_auth_session') syncAccount();
+    };
     window.addEventListener('eduken-auth-changed', syncAccount);
-    return () => window.removeEventListener('eduken-auth-changed', syncAccount);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('eduken-auth-changed', syncAccount);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
   const [champions, setChampions] = useState<WeeklyChampion[]>([]);
   const [loadingChampions, setLoadingChampions] = useState(true);
