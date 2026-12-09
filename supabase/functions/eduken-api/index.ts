@@ -1730,7 +1730,7 @@ Deno.serve(async (req) => {
 
     if (path === "/api/service-requests" && req.method === "GET") {
       const user = await requireGoogleUser(req);
-      const { data, error } = await db.from("service_requests").select("id,user_id,service_id,customer_name,whatsapp,email,details,status,reference_number,quantity,created_at,updated_at,services(name,price)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await db.from("service_requests").select("id,user_id,service_id,customer_name,whatsapp,email,details,status,reference_number,quantity,created_at,updated_at,services(name,price),payments(status,amount,currency,paid_at,payment_reference,payment_provider)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return json({ items: data ?? [] });
     }
@@ -3051,7 +3051,7 @@ Deno.serve(async (req) => {
     if (path === "/api/user/service-requests" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("service_requests")
-        .select("id,reference_number,status,quantity,created_at,updated_at,services(name)")
+        .select("id,reference_number,status,quantity,created_at,updated_at,services(name),payments(status,amount,currency,paid_at,payment_reference,payment_provider)")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -3106,7 +3106,7 @@ Deno.serve(async (req) => {
     if (adminRequests) {
       await requireAdmin(req); const id = adminRequests[1];
       if (req.method === "GET") {
-        const { data, error } = await db.from("service_requests").select("id,user_id,service_id,customer_name,whatsapp,email,details,status,reference_number,quantity,created_at,updated_at,services(name,price)").order("created_at", { ascending: false }).limit(200);
+        const { data, error } = await db.from("service_requests").select("id,user_id,service_id,customer_name,whatsapp,email,details,status,reference_number,quantity,created_at,updated_at,services(name,price),payments(status,amount,currency,paid_at,payment_reference,payment_provider)").order("created_at", { ascending: false }).limit(200);
         if (error) throw error;
         return json({ items: data ?? [] });
       }
@@ -3117,20 +3117,22 @@ Deno.serve(async (req) => {
         const { data: existing, error: existingError } = await db.from("service_requests").select("id,status").eq("id", id).maybeSingle();
         if (existingError) throw existingError;
         if (!existing) return json({ error: "Service request not found." }, 404);
-        if (existing.status === "Paid") return json({ error: "Payment-confirmed service requests cannot be changed through the status manager." }, 409);
-
-        // Keep the protection in the database update predicate as well as the
-        // pre-check, so a request becoming Paid between the read and write is
-        // not overwritten by an admin status change.
-        const { data, error } = await db.from("service_requests").update({ status: b.status }).eq("id", id).neq("status", "Paid").select("id,status").maybeSingle();
-        if (error) throw error;
-        if (!data) {
-          const { data: current, error: currentError } = await db.from("service_requests").select("id,status").eq("id", id).maybeSingle();
-          if (currentError) throw currentError;
-          if (!current) return json({ error: "Service request not found." }, 404);
-          if (current.status === "Paid") return json({ error: "Payment-confirmed service requests cannot be changed through the status manager." }, 409);
-          return json({ error: "Service request status could not be updated." }, 409);
+        const { data: paidPayment, error: paidPaymentError } = await db.from("payments")
+          .select("id").eq("service_request_id", id).eq("status", "Paid").maybeSingle();
+        if (paidPaymentError) throw paidPaymentError;
+        const paymentConfirmed = Boolean(paidPayment) || existing.status === "Paid";
+        if (paymentConfirmed && !["In Progress", "Completed"].includes(b.status)) {
+          return json({ error: "A payment-confirmed request can only move to In Progress or Completed." }, 409);
         }
+        if (existing.status === "Completed" && b.status !== "Completed") {
+          return json({ error: "Completed service requests cannot be moved backwards." }, 409);
+        }
+
+        // Compare-and-set the current status to avoid overwriting a concurrent payment or admin update.
+        const { data, error } = await db.from("service_requests").update({ status: b.status })
+          .eq("id", id).eq("status", existing.status).select("id,status").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Service request status changed while you were updating it. Refresh and try again." }, 409);
         return json({ ok: true, request: data });
       }
     }
