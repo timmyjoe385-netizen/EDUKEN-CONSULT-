@@ -538,11 +538,17 @@ export default function PlatformHub({
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') void refreshNotifications();
     };
-    window.addEventListener('eduken-auth-changed', onAuthChanged);    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'eduken_auth_session') onAuthChanged();
+    };
+    window.addEventListener('eduken-auth-changed', onAuthChanged);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('eduken-wallet-updated', onWalletUpdated);
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       window.removeEventListener('eduken-auth-changed', onAuthChanged);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('eduken-wallet-updated', onWalletUpdated);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibilityChange);
