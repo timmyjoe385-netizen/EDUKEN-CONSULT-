@@ -96,3 +96,15 @@ test("EDUKEN AI uses the authenticated API client and rejects stale student resp
   assert.match(handler, /accountId !== \(auth\.getUser\(\)\?\.id \|\| ''\)/);
   assert.doesNotMatch(handler, /fetch\('\/api\/ai-assistant'/);
 });
+
+
+test("account changes close the previous private workspace and clear its AI conversation", () => {
+  const start = hub.indexOf("if (accountId && dashboardAccountId.current !== accountId)");
+  const end = hub.indexOf("// Establish the signed-in account independently", start);
+  const reset = hub.slice(start, end);
+  assert.match(reset, /setOpen\(''\)/);
+  assert.match(reset, /setNotificationFilter\('all'\)/);
+  assert.match(reset, /setAiQuestion\(''\)/);
+  assert.match(reset, /setAiAnswer\(''\)/);
+  assert.match(reset, /setAiSources\(\[\]\)/);
+});
