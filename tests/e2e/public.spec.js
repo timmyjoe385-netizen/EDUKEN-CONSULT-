@@ -930,7 +930,7 @@ test('service request route validates before inserting into the database', async
   expect(source).toContain('isAllowedServiceRequestStatus(b.status)');
 });
 
-test('admin service request status changes are guarded and payment-confirmed status is read-only', async () => {
+test('admin service request status changes are guarded and paid requests follow fulfilment-only transitions', async () => {
   const handler = readFileSync('supabase/functions/eduken-api/index.ts', 'utf8');
   const adminStart = handler.indexOf('const adminRequests = path.match(');
   const adminEnd = handler.indexOf('if (path === "/api/admin/payments" && req.method === "GET")', adminStart);
@@ -939,29 +939,32 @@ test('admin service request status changes are guarded and payment-confirmed sta
 
   const adminRoute = handler.slice(adminStart, adminEnd);
   const requireAdminAt = adminRoute.indexOf('await requireAdmin(req)');
-  const listAt = adminRoute.indexOf('db.from("service_requests").select');
   const statusValidationAt = adminRoute.indexOf('isAllowedServiceRequestStatus(b.status)');
-  const paidGuardAt = adminRoute.indexOf('existing.status === "Paid"');
-  const paidWriteGuardAt = adminRoute.indexOf('.neq("status", "Paid")');
+  const paymentLookupAt = adminRoute.indexOf('db.from("payments")');
+  const paidTransitionGuardAt = adminRoute.indexOf('paymentConfirmed && !["In Progress", "Completed"].includes(b.status)');
+  const completedGuardAt = adminRoute.indexOf('existing.status === "Completed"');
   const updateAt = adminRoute.indexOf('.update({ status: b.status })');
+  const compareAndSetAt = adminRoute.indexOf('.eq("status", existing.status)', updateAt);
   expect(requireAdminAt).toBeGreaterThanOrEqual(0);
-  expect(listAt).toBeGreaterThan(requireAdminAt);
   expect(statusValidationAt).toBeGreaterThan(requireAdminAt);
-  expect(paidGuardAt).toBeGreaterThan(statusValidationAt);
-  expect(updateAt).toBeGreaterThan(paidGuardAt);
-  expect(paidWriteGuardAt).toBeGreaterThan(updateAt);
-  expect(adminRoute.slice(updateAt, updateAt + 80)).toContain('.update({ status: b.status })');
-  expect(adminRoute).toContain('Payment-confirmed service requests cannot be changed through the status manager.');
-  expect(adminRoute).toContain('return json({ error: "Service request status could not be updated." }, 409);');
+  expect(paymentLookupAt).toBeGreaterThan(statusValidationAt);
+  expect(paidTransitionGuardAt).toBeGreaterThan(paymentLookupAt);
+  expect(completedGuardAt).toBeGreaterThan(paidTransitionGuardAt);
+  expect(updateAt).toBeGreaterThan(completedGuardAt);
+  expect(compareAndSetAt).toBeGreaterThan(updateAt);
+  expect(adminRoute).toContain('A payment-confirmed request can only move to In Progress or Completed.');
+  expect(adminRoute).toContain('Completed service requests cannot be moved backwards.');
+  expect(adminRoute).toContain('status changed while you were updating it');
 
   const validator = readFileSync('supabase/functions/eduken-api/service-request-validation.mjs', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
-  expect(validator).toContain('"Completed",\n  "Cancelled"');
+  expect(validator).toContain('"Completed",\\n  "Cancelled"');
   expect(validator).not.toContain('"Paid"');
-  expect(app).toContain('disabled={item.status === \'Paid\'}');
-  expect(app).toContain('{item.status === \'Paid\' && <option value="Paid" disabled>Paid (payment confirmed)</option>}');
+  expect(app).toContain("disabled={item.status === 'Completed'}");
+  expect(app).toContain("item.status !== 'Paid' && !['In Progress', 'Completed'].includes(item.status)");
+  expect(app).toContain('<option>In Progress</option><option>Completed</option>');
 });
- 
+
 test('authenticated payment initialization uses saved quantity and refuses already-paid requests', async () => {
   const source = readFileSync('supabase/functions/eduken-api/index.ts', 'utf8');
   const routeStart = source.indexOf('if (path === "/api/payments/initialize" && req.method === "POST")');
