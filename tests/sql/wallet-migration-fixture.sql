@@ -38,6 +38,8 @@ create table auth.users (
 );
 
 -- Minimal auth.uid() stub for the disposable PostgreSQL test environment.
+grant usage on schema auth to authenticated, anon, service_role;
+
 create or replace function auth.uid()
 returns uuid
 language sql
