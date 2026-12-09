@@ -185,6 +185,7 @@ export default function PlatformHub({
       walletRequestId.current += 1;
       setWallet(null);
       setWalletTransactions([]);
+      setWalletLoading(false);
       return;
     }
     setWalletLoading(true);
@@ -427,6 +428,11 @@ export default function PlatformHub({
       setStudentUsername('');
       setWallet(null);
       setWalletTransactions([]);
+      setWalletLoading(false);
+      setWalletDepositKey('');
+      setWalletAction(false);
+      setWalletTransferInfo(null);
+      setWalletTransferKey('');
       return;
     }
 
@@ -439,6 +445,8 @@ export default function PlatformHub({
       setStudentUsername('');
       setWallet(null);
       setWalletTransactions([]);
+      setWalletLoading(false);
+      setWalletDepositKey('');
       setWalletMessage('');
       setWalletTransferInfo(null);
       setWalletTransferKey('');
