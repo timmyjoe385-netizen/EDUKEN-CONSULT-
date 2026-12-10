@@ -79,18 +79,47 @@ export default function StudentCertificates() {
     setLoading(true);
     setError("");
     try {
-      const [profileResult, certificateResult, noticeResult, championResult] = await Promise.all([
+      // These panels are independent. A temporary notification or champions
+      // endpoint failure must not hide an otherwise available certificate.
+      const [profileResult, certificateResult, noticeResult, championResult] = await Promise.allSettled([
         api.get("/api/cbt/student-profile"),
         api.get("/api/cbt/certificates"),
         api.get("/api/cbt/notifications"),
         api.get("/api/cbt/weekly-champions"),
       ]);
-      setProfile(profileResult.data?.profile || null);
-      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);
-      setNotices(Array.isArray(noticeResult.data?.notifications) ? noticeResult.data.notifications : []);
-      setChampions(Array.isArray(championResult.data?.champions) ? championResult.data.champions : []);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your certificate records could not be loaded.");
+
+      const coreFailures: string[] = [];
+      const optionalFailures: string[] = [];
+
+      if (profileResult.status === "fulfilled") {
+        setProfile(profileResult.value.data?.profile || null);
+      } else {
+        coreFailures.push("student profile");
+      }
+
+      if (certificateResult.status === "fulfilled") {
+        setAwards(Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : []);
+      } else {
+        coreFailures.push("certificate records");
+      }
+
+      if (noticeResult.status === "fulfilled") {
+        setNotices(Array.isArray(noticeResult.value.data?.notifications) ? noticeResult.value.data.notifications : []);
+      } else {
+        optionalFailures.push("recognition notifications");
+      }
+
+      if (championResult.status === "fulfilled") {
+        setChampions(Array.isArray(championResult.value.data?.champions) ? championResult.value.data.champions : []);
+      } else {
+        optionalFailures.push("weekly champions");
+      }
+
+      if (coreFailures.length) {
+        setError("Could not load " + coreFailures.join(" and ") + ". Please refresh and try again.");
+      } else if (optionalFailures.length) {
+        setError("Your certificate records are available, but " + optionalFailures.join(" and ") + " could not be loaded. Please refresh to try again.");
+      }
     } finally {
       setLoading(false);
     }
