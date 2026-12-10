@@ -286,7 +286,7 @@ export default function StudentExperience() {
     return [...staticPages, ...services, ...opportunities, ...admissions, ...updates, ...faqs, ...guides];
   }, [publishedContent]);
   const matchingSearchResults = useMemo(() => {
-    const terms = search.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
     return searchResults.map(result => ({ result, text: [result.title, result.summary, result.category].join(' ').toLowerCase() }))
       .filter(entry => terms.every(term => entry.text.includes(term)))
