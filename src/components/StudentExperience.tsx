@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Award, BookOpen, BriefcaseBusiness, CheckCircle2,
   ChevronRight, CircleHelp, Clock3, Compass, GraduationCap, Headphones,
-  Home, Menu, MessageCircle, Newspaper, Search, Sparkles, X
+  Home, Newspaper, Search, Sparkles, X
 } from 'lucide-react';
 import './StudentExperience.css';
 
@@ -144,14 +144,12 @@ export default function StudentExperience() {
   const [view, setView] = useState<View>('welcome');
   const [tourStep, setTourStep] = useState(0);
   const [guideKey, setGuideKey] = useState<GuideKey>('epin');
-  const [tourOffered, setTourOffered] = useState(false);
 
   useEffect(() => {
     let timer: number | undefined;
     try {
       if (!window.localStorage.getItem(SEEN_KEY)) {
         timer = window.setTimeout(() => {
-          setTourOffered(true);
           setView('welcome');
           setOpen(true);
         }, 1400);
@@ -175,7 +173,6 @@ export default function StudentExperience() {
 
   const markSeen = () => {
     try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* continue without persistence */ }
-    setTourOffered(true);
   };
 
   const closeGuide = () => {
