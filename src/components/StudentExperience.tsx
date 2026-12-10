@@ -223,6 +223,7 @@ export default function StudentExperience() {
 
       <button
         type="button"
+        id="student-guide"
         className="eduken-guide-launcher"
         aria-haspopup="dialog"
         aria-expanded={open}
