@@ -10,8 +10,9 @@
 - A public weekly Top 3 announcement is also published on EDUKEN.
 - Students confirm their full certificate name before their first certificate.
 - Public leaderboard and public announcement continue to use CBT username/display name, not private real name.
-- Certificate design is the user's supplied landscape reference: premium forest green, gold and white; EDUKEN CONSULT branding; EDUKEN CBT medal; large Certificate of Achievement heading; script-style student name; rank banner; trophy/laurel; competition dates and score; verification QR; signature and unique certificate ID.
+- Certificate design is the user's supplied landscape reference: premium forest green, gold and white; EDUKEN CONSULT branding; EDUKEN CBT medal; large Certificate of Achievement heading; script-style student name; rank banner; trophy/laurel; competition dates (no score printed); verification QR; signature and unique certificate ID.
 - Admin must approve the weekly Top 3 before certificates or winner announcements are issued.
+- Certificate artwork must not display marks, percentages or scores; those remain in private student results and admin review.
 - Certificates stay in the student's My Achievements area and can be downloaded/shared.
 
 ## Existing foundation to reuse
