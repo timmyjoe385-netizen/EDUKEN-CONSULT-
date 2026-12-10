@@ -148,7 +148,7 @@ export default function StudentExperience() {
   useEffect(() => {
     let timer: number | undefined;
     try {
-      if (!window.localStorage.getItem(SEEN_KEY)) {
+      if (window.location.pathname === '/' && !window.localStorage.getItem(SEEN_KEY)) {
         timer = window.setTimeout(() => {
           setView('welcome');
           setOpen(true);

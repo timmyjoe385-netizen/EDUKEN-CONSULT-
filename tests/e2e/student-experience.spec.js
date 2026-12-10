@@ -61,3 +61,13 @@ test('student assistant explains how to find account-scoped service request hist
   await dialog.getByRole('link', { name: 'Open My EDUKEN' }).click();
   await expect(page).toHaveURL(/\/my-eduken$/);
 });
+
+test('direct service-page visitors are not interrupted by the first-visit tour', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => window.localStorage.removeItem('eduken-student-experience-tour-v1'));
+  await mockPublicContent(page);
+  await page.goto('/services');
+  await page.waitForTimeout(1700);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Open EDUKEN Student Assistant' })).toBeVisible();
+});
