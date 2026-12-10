@@ -5,6 +5,9 @@ import {
   Laptop, MessageCircle, Search, Sparkles, X,
 } from 'lucide-react';
 import './StudentExperience.css';
+import { api } from '../lib/api';
+
+type SearchResult = { id: string; title: string; summary: string; category: string; href: string; action: string; expired?: boolean; guideId?: string };
 
 type GuideTopic = {
   id: string;
@@ -113,6 +116,21 @@ const topics: GuideTopic[] = [
   },
 ];
 
+const cleanText = (value: unknown) => String(value ?? '').trim();
+const isPublishedRecord = (item: Record<string, any>) => {
+  const value = item.is_published ?? item.isPublished ?? item.published ?? item.status;
+  return value === true || String(value).toLowerCase() === 'true' || String(value) === '1' || String(value).toUpperCase() === 'PUBLISHED';
+};
+const isPastDeadline = (value: unknown) => {
+  const raw = cleanText(value);
+  if (!raw) return false;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return false;
+  parsed.setHours(23, 59, 59, 999);
+  return parsed.getTime() < Date.now();
+};
+const makeContentSlug = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
 const tourSteps = [
   {
     title: 'Start from the homepage',
@@ -147,6 +165,24 @@ export default function StudentExperience() {
   const [tourIndex, setTourIndex] = useState(0);
   const [search, setSearch] = useState('');
   const [welcome, setWelcome] = useState(false);
+  const [publishedContent, setPublishedContent] = useState<{ services: any[]; opportunities: any[]; admissions: any[]; updates: any[] }>({ services: [], opportunities: [], admissions: [], updates: [] });
+  const [contentLoading, setContentLoading] = useState(true);
+  const [contentLoadFailed, setContentLoadFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/public-content').then((response: any) => {
+      if (!active) return;
+      const data = response?.data || {};
+      setPublishedContent({
+        services: (Array.isArray(data.services) ? data.services : []).filter(isPublishedRecord),
+        opportunities: (Array.isArray(data.opportunities) ? data.opportunities : []).filter(isPublishedRecord),
+        admissions: (Array.isArray(data.admissions) ? data.admissions : []).filter(isPublishedRecord),
+        updates: (Array.isArray(data.updates) ? data.updates : []).filter(isPublishedRecord),
+      });
+    }).catch(() => { if (active) setContentLoadFailed(true); }).finally(() => { if (active) setContentLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try {
@@ -205,6 +241,53 @@ export default function StudentExperience() {
     setSelected('');
     markSeen();
   };
+
+  const searchResults = useMemo<SearchResult[]>(() => {
+    const staticPages: SearchResult[] = [
+      { id: 'page-services', title: 'JAMB Services', summary: 'Explore registration support, e-PIN options and other available services.', category: 'Services', href: '/services', action: 'Open services' },
+      { id: 'page-cbt', title: 'CBT Practice', summary: 'Practise UTME subjects, take mock tests and review your performance.', category: 'Learning', href: '/cbt', action: 'Start CBT' },
+      { id: 'page-admissions', title: 'Admissions', summary: 'Find admission guidance, school requirements and screening updates.', category: 'Admissions', href: '/admissions', action: 'Explore admissions' },
+      { id: 'page-scholarships', title: 'Scholarships & Grants', summary: 'Explore funding opportunities, bursaries and fellowships.', category: 'Opportunities', href: '/scholarships', action: 'View scholarships' },
+      { id: 'page-jobs', title: 'Jobs & Internships', summary: 'Find career openings, internships and graduate opportunities.', category: 'Opportunities', href: '/jobs-internships', action: 'View jobs' },
+      { id: 'page-opportunities', title: 'All Opportunities', summary: 'Browse scholarships, grants, jobs, internships and other openings.', category: 'Opportunities', href: '/opportunities', action: 'Browse opportunities' },
+      { id: 'page-newsroom', title: 'Educational Updates', summary: 'Read JAMB announcements, education news and published notices.', category: 'Updates', href: '/newsroom', action: 'Read updates' },
+      { id: 'page-schools', title: 'School Updates', summary: 'Check university, polytechnic, college and institution notices.', category: 'Updates', href: '/school-updates', action: 'Read school updates' },
+      { id: 'page-account', title: 'My EDUKEN', summary: 'Sign in to manage your account, requests and student activity.', category: 'Account', href: '/my-eduken', action: 'Open My EDUKEN' },
+    ];
+    const services: SearchResult[] = publishedContent.services.filter(item => {
+      const name = cleanText(item.name || item.title);
+      return name && !item.is_test_only && !item.is_test_service && !/test only|synthetic service/i.test(name);
+    }).map(item => {
+      const name = cleanText(item.name || item.title);
+      const unavailable = item.is_available === false || String(item.is_available).toLowerCase() === 'false';
+      const id = cleanText(item.id || name);
+      return { id: 'service-' + id, title: name, summary: cleanText(item.description || item.requirements || item.category) || 'EDUKEN service. Open to review the details and requirements.', category: 'Service', href: unavailable ? '/services#available-services' : `/services?requestService=${encodeURIComponent(id)}#service-${encodeURIComponent(name)}`, action: unavailable ? 'Currently unavailable' : 'Open service' };
+    });
+    const opportunities: SearchResult[] = publishedContent.opportunities.filter(item => cleanText(item.title)).map(item => {
+      const title = cleanText(item.title);
+      const expired = isPastDeadline(item.deadline);
+      const slug = cleanText(item.slug) || makeContentSlug(title || cleanText(item.id));
+      return { id: 'opportunity-' + cleanText(item.id || slug), title, summary: [cleanText(item.category), cleanText(item.description), cleanText(item.eligibility), item.deadline ? 'Deadline: ' + cleanText(item.deadline) : ''].filter(Boolean).join(' · ') || 'Published EDUKEN opportunity.', category: expired ? 'Expired opportunity' : cleanText(item.category) || 'Opportunity', href: `/opportunities#opportunity/${encodeURIComponent(slug)}`, action: expired ? 'View expired listing' : 'View opportunity', expired };
+    });
+    const admissions: SearchResult[] = publishedContent.admissions.filter(item => cleanText(item.school || item.title)).map(item => {
+      const title = cleanText(item.school || item.title);
+      const expired = isPastDeadline(item.deadline);
+      return { id: 'admission-' + cleanText(item.id || title), title, summary: [cleanText(item.course || item.programme), cleanText(item.type || item.category), cleanText(item.details || item.description || item.content), item.deadline ? 'Deadline: ' + cleanText(item.deadline) : ''].filter(Boolean).join(' · ') || 'Published admission information.', category: expired ? 'Past deadline' : 'Admission', href: `/admissions#admission/${encodeURIComponent(cleanText(item.id))}`, action: 'Read admission details', expired };
+    });
+    const updates: SearchResult[] = publishedContent.updates.filter(item => cleanText(item.title)).map(item => ({
+      id: 'update-' + cleanText(item.id || item.title), title: cleanText(item.title), summary: [cleanText(item.category), cleanText(item.body || item.content || item.description), cleanText(item.date || item.published_at)].filter(Boolean).join(' · ') || 'Published EDUKEN update.', category: 'Update', href: `/newsroom#update/${encodeURIComponent(cleanText(item.id))}`, action: 'Read update',
+    }));
+    const guides: SearchResult[] = topics.map(topic => ({ id: 'guide-' + topic.id, title: topic.title, summary: topic.summary, category: 'Help guide', href: '#', action: 'Read guide', guideId: topic.id }));
+    return [...staticPages, ...services, ...opportunities, ...admissions, ...updates, ...guides];
+  }, [publishedContent]);
+  const matchingSearchResults = useMemo(() => {
+    const terms = search.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    return searchResults.map(result => ({ result, text: [result.title, result.summary, result.category].join(' ').toLowerCase() }))
+      .filter(entry => terms.every(term => entry.text.includes(term)))
+      .sort((a, b) => Number(b.result.title.toLowerCase().startsWith(search.trim().toLowerCase())) - Number(a.result.title.toLowerCase().startsWith(search.trim().toLowerCase())))
+      .slice(0, 12).map(entry => entry.result);
+  }, [search, searchResults]);
 
   const activeTopic = topics.find(topic => topic.id === selected);
   const activeTour = tourSteps[tourIndex];
@@ -283,7 +366,7 @@ export default function StudentExperience() {
               <div className="eduken-guide-intro">
                 <span className="eduken-guide-kicker">HOW CAN WE HELP YOU TODAY?</span>
                 <h3>Let’s get you to the right place.</h3>
-                <p>Choose what you want to do and follow the instructions.</p>
+                <p>Search published EDUKEN services, opportunities, updates and step-by-step help.</p>
               </div>
               <button type="button" className="eduken-guide-tour-card" onClick={startTour}>
                 <span><Sparkles size={19} /></span>
@@ -292,10 +375,17 @@ export default function StudentExperience() {
               </button>
               <label className="eduken-guide-search">
                 <Search size={17} />
-                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search for help…" aria-label="Search help topics" />
+                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search services, updates, opportunities or help…" aria-label="Search all EDUKEN services and information" />
               </label>
               <div className="eduken-guide-topic-list">
-                {filteredTopics.map(topic => {
+                {search.trim() ? matchingSearchResults.map(result => {
+                  if (result.guideId) {
+                    const topic = topics.find(item => item.id === result.guideId);
+                    const Icon = topic?.icon || CircleHelp;
+                    return <button type="button" key={result.id} onClick={() => { setSelected(result.guideId || ''); setSearch(''); }}><span className="eduken-guide-topic-icon"><Icon size={19} /></span><span><strong>{result.title}</strong><small>{result.summary}</small></span><ChevronRight size={17} /></button>;
+                  }
+                  return <a className="eduken-guide-result" key={result.id} href={result.href}><span className="eduken-guide-result-copy"><strong>{result.title}</strong><small>{result.category}{result.expired ? ' · Deadline has passed' : ''} — {result.summary}</small></span><span className="eduken-guide-result-action">{result.action} <ArrowRight size={13} /></span></a>;
+                }) : filteredTopics.map(topic => {
                   const Icon = topic.icon;
                   return (
                     <button type="button" key={topic.id} onClick={() => { setSelected(topic.id); setSearch(''); }}>
@@ -305,7 +395,8 @@ export default function StudentExperience() {
                     </button>
                   );
                 })}
-                {filteredTopics.length === 0 ? <p className="eduken-guide-no-results">No matching guide found. Try another word or contact EDUKEN support.</p> : null}
+                {search.trim() && matchingSearchResults.length === 0 ? <p className="eduken-guide-no-results">{contentLoading ? 'Loading published EDUKEN information…' : 'No matching published information or help guide found. Try another word, browse the service pages, or contact EDUKEN support.'}</p> : null}
+                {search.trim() && contentLoadFailed ? <p className="eduken-guide-no-results">Live content could not be loaded. You can still open the main service pages or contact EDUKEN for help.</p> : null}
               </div>
               <a className="eduken-guide-support" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer"><MessageCircle size={17} /> Still need help? Contact EDUKEN <ArrowRight size={14} /></a>
             </div>
