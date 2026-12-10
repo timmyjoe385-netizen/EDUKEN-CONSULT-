@@ -150,6 +150,8 @@ export default function StudentExperience() {
     try {
       if (window.location.pathname === '/' && !window.localStorage.getItem(SEEN_KEY)) {
         timer = window.setTimeout(() => {
+          // Do not stack the first-visit tour over the existing browser-notification invitation.
+          if (document.querySelector('[aria-label="Allow EDUKEN notifications"]')) return;
           setView('welcome');
           setOpen(true);
         }, 1400);

@@ -18,6 +18,7 @@ test('first-visit tour is optional, persistent and available again from Student 
   assert.match(guide, /Take the quick tour/);
   assert.match(guide, /Not now/);
   assert.match(guide, /Open EDUKEN Student Assistant/);
+  assert.match(guide, /Allow EDUKEN notifications/);
 });
 
 test('JAMB e-PIN guidance checks availability and protects sensitive information', () => {
