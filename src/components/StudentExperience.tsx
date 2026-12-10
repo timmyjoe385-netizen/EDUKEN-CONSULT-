@@ -165,7 +165,10 @@ export default function StudentExperience() {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeGuide();
+      if (event.key === 'Escape') {
+        try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* guide remains available */ }
+        setOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
