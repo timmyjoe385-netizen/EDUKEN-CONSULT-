@@ -6,6 +6,7 @@ import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
 import BrowserPushInvitation from './components/BrowserPushInvitation';
+import StudentExperience from './components/StudentExperience';
 import {
   ArrowRight,
   BookOpen,
@@ -278,6 +279,7 @@ function App() {
   const sharedPublicNavigation = (
     <>
       <BrowserPushInvitation />
+      <StudentExperience />
       <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
@@ -3132,6 +3134,7 @@ function App() {
               { title: 'School Updates', description: 'Keep up with institutions and admission notices.', href: '/school-updates', icon: GraduationCap, tone: 'mint' },
               { title: 'Internships & Jobs', description: 'Explore work experience and career opportunities.', href: '/jobs-internships', icon: BriefcaseBusiness, tone: 'green' },
               { title: 'Educational Consultation', description: 'Get guidance when you need personal support.', href: '#contact', icon: MessageCircle, tone: 'mint' },
+              { title: 'Student Assistant', description: 'Get step-by-step help using EDUKEN CONSULT.', href: '#student-guide', icon: Sparkles, tone: 'green' },
               { title: 'Skills & Training', description: 'Find learning programmes and skills opportunities.', href: '/opportunities', icon: Laptop, tone: 'green' },
               { title: 'More Services', description: 'Explore other approved EDUKEN services.', href: '/services', icon: Plus, tone: 'mint' },
             ].map(card => {
@@ -3141,7 +3144,7 @@ function App() {
                   className={card.title === 'More Services' ? 'discovery-card discovery-card--wide' : 'discovery-card'}
                   href={card.href}
                   key={card.title}
-                  onClick={() => { if ('filter' in card && card.filter) setOppFilter(card.filter); if ('updateFilter' in card && card.updateFilter) setUpdateFilter(card.updateFilter); }}
+                  onClick={() => { if (card.title === 'Student Assistant') window.dispatchEvent(new CustomEvent('eduken-open-student-guide')); if ('filter' in card && card.filter) setOppFilter(card.filter); if ('updateFilter' in card && card.updateFilter) setUpdateFilter(card.updateFilter); }}
                 >
                   <span className={'discovery-card__icon discovery-card__icon--' + card.tone}><Icon size={21} strokeWidth={2} /></span>
                   <span className="discovery-card__copy">
@@ -3763,7 +3766,7 @@ function App() {
           </div>
         </section>
 
-        <section className="faq section">
+        <section id="faq" className="faq section">
           <div className="section-head">
             <div>
               <span className="kicker">FAQ</span>
