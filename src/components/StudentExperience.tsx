@@ -277,7 +277,7 @@ export default function StudentExperience() {
     const updates: SearchResult[] = publishedContent.updates.filter(item => cleanText(item.title)).map(item => ({
       id: 'update-' + cleanText(item.id || item.title), title: cleanText(item.title), summary: [cleanText(item.category), cleanText(item.body || item.content || item.description), cleanText(item.date || item.published_at)].filter(Boolean).join(' · ') || 'Published EDUKEN update.', category: 'Update', href: `/newsroom#update/${encodeURIComponent(cleanText(item.id))}`, action: 'Read update',
     }));
-    const guides: SearchResult[] = topics.map(topic => ({ id: 'guide-' + topic.id, title: topic.title, summary: topic.summary, category: 'Help guide', href: '#', action: 'Read guide', guideId: topic.id }));
+    const guides: SearchResult[] = topics.map(topic => ({ id: 'guide-' + topic.id, title: topic.title, summary: [topic.summary, ...topic.steps].join(' '), category: 'Help guide', href: '#', action: 'Read guide', guideId: topic.id }));
     return [...staticPages, ...services, ...opportunities, ...admissions, ...updates, ...guides];
   }, [publishedContent]);
   const matchingSearchResults = useMemo(() => {
