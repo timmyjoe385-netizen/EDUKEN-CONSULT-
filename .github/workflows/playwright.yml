@@ -38,7 +38,7 @@ jobs:
       - name: Type-check Supabase Edge Function
         run: deno check --node-modules-dir=auto supabase/functions/eduken-api/index.ts
       - name: Install Chromium for Playwright
-        run: npx playwright install chromium --with-deps
+        run: npx playwright install chromium
       - name: Test API input validation
         run: npm run test:validation
       - name: Verify real CBT API against isolated Supabase
