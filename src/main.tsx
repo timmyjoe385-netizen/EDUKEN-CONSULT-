@@ -1,11 +1,11 @@
-import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
+import { Component, StrictMode, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import AggregateCalculator from './AggregateCalculator';
 import './index.css';
 import './public-copy-visibility.css';
-import './aggregate.css';
 import './platform-upgrade.css';
+
+const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 
 class RootErrorBoundary extends Component<
   { children: ReactNode },
@@ -96,7 +96,11 @@ if (isAggregateCalculator) {
 createRoot(document.getElementById('root')!).render(
   <RootErrorBoundary>
     <StrictMode>
-      {isAggregateCalculator ? <AggregateCalculator /> : <App />}
+      {isAggregateCalculator ? (
+        <Suspense fallback={<main role="status" style={{ minHeight: '100vh', display: 'grid', placeContent: 'center', padding: 24, color: '#53605a' }}>Loading aggregate calculator…</main>}>
+          <AggregateCalculator />
+        </Suspense>
+      ) : <App />}
     </StrictMode>
   </RootErrorBoundary>
 );
