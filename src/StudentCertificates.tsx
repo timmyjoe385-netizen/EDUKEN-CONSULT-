@@ -187,7 +187,7 @@ export default function StudentCertificates() {
 
     const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const weekAndScore = "Week: " + startDate + "  |  " + endDate + "   |   Score: " + selected.percentage + "%";
+    const weekAndScore = "Competition period: " + startDate + " – " + endDate;
     text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
 
     ctx.drawImage(qr, 29, 850, 126, 126);
