@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Award, BookOpen, BriefcaseBusiness, CheckCircle2,
   ChevronRight, CircleHelp, Clock3, Compass, GraduationCap, Headphones,
-  Home, Newspaper, Search, Sparkles, X
+  Home, Newspaper, Search, Sparkles, UserRound, X
 } from 'lucide-react';
 import './StudentExperience.css';
 
 type View = 'welcome' | 'tour' | 'assistant' | 'guide';
-type GuideKey = 'epin' | 'requests' | 'cbt' | 'admissions' | 'opportunities' | 'newsroom';
+type GuideKey = 'account' | 'epin' | 'requests' | 'cbt' | 'admissions' | 'opportunities' | 'newsroom';
 
 const SEEN_KEY = 'eduken-student-experience-tour-v1';
 const SUPPORT_URL = 'https://wa.me/2348129811733';
@@ -48,6 +48,19 @@ const tourSteps = [
 ];
 
 const guides: Record<GuideKey, { title: string; intro: string; steps: string[]; note: string; href: string; action: string }> = {
+  account: {
+    title: 'Create or access your student account',
+    intro: 'Your My EDUKEN workspace keeps your service requests and account-linked documents together.',
+    steps: [
+      'Open My EDUKEN from the website menu or homepage.',
+      'Choose Continue with Google and select the Google account you want to use with EDUKEN.',
+      'Complete any student profile or CBT username setup requested on the screen.',
+      'Use the same Google account on future visits to find your service requests, progress and documents.',
+    ],
+    note: 'Never send your Google password or one-time verification code to anyone. Sign in only through the Google sign-in window on EDUKEN.',
+    href: '/my-eduken',
+    action: 'Open My EDUKEN',
+  },
   epin: {
     title: 'Request a JAMB e-PIN',
     intro: 'Use the JAMB Services page to check the correct e-PIN option and submit a request when it is available.',
@@ -131,6 +144,7 @@ const guides: Record<GuideKey, { title: string; intro: string; steps: string[]; 
 };
 
 const assistantOptions: Array<{ key: GuideKey; title: string; description: string; icon: React.ElementType }> = [
+  { key: 'account', title: 'Create or access my account', description: 'Sign in and find your student workspace.', icon: UserRound },
   { key: 'epin', title: 'Purchase a JAMB e-PIN', description: 'Check the service and submit a request.', icon: GraduationCap },
   { key: 'requests', title: 'Track my service request', description: 'See where your submitted request stands.', icon: Clock3 },
   { key: 'cbt', title: 'Practise with CBT', description: 'Find and start a practice session.', icon: BookOpen },

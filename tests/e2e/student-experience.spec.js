@@ -60,6 +60,10 @@ test('student assistant explains how to find account-scoped service request hist
 
   await page.getByRole('button', { name: 'Open EDUKEN Student Assistant' }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: /Create or access my account/ }).click();
+  await expect(dialog).toContainText('Choose Continue with Google');
+  await expect(dialog).toContainText('Never send your Google password');
+  await dialog.getByRole('button', { name: /All help topics/ }).click();
   await dialog.getByRole('button', { name: /Track my service request/ }).click();
   await expect(dialog).toContainText('Sign in with the same Google account');
   await expect(dialog).toContainText('find the Service Requests area');
