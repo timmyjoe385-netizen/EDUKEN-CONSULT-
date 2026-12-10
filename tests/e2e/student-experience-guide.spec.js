@@ -19,7 +19,7 @@ test('Student Assistant opens, guides a website tour and explains JAMB e-PIN req
 
   const helpSearch = dialog.locator('.eduken-guide-search input');
   await expect(helpSearch).toBeVisible();
-  await helpSearch.fill('e-PIN');
+  await helpSearch.fill('JAMB e-PIN');
   const epinGuide = dialog.getByRole('button', { name: /Purchase a JAMB e-PIN/i });
   await expect(epinGuide).toBeVisible();
   await epinGuide.click();
