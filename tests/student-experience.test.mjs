@@ -16,9 +16,11 @@ test('student experience is mounted in the shared public navigation', () => {
 test('first-visit tour is optional, persistent and available again from Student Help', () => {
   assert.match(guide, /eduken-student-experience-tour-v1/);
   assert.match(guide, /Take the quick tour/);
+  assert.match(guide, /Explore help topics/);
+  assert.match(guide, /Take the website tour again/);
   assert.match(guide, /Not now/);
   assert.match(guide, /Open EDUKEN Student Assistant/);
-  assert.match(guide, /Allow EDUKEN notifications/);
+  assert.doesNotMatch(guide, /window\.setTimeout/);
 });
 
 test('JAMB e-PIN guidance checks availability and protects sensitive information', () => {

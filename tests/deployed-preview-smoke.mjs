@@ -66,6 +66,7 @@ try {
 
   const helpButton = page.getByRole('button', { name: 'Open EDUKEN Student Assistant' });
   await helpButton.waitFor({ state: 'visible', timeout: 10000 });
+  await helpButton.click();
   const guideDialog = page.getByRole('dialog');
   await guideDialog.waitFor({ state: 'visible', timeout: 10000 });
   if (!(await guideDialog.innerText()).includes('Welcome. Let’s make EDUKEN easy to use.')) {

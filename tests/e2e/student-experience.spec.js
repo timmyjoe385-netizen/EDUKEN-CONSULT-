@@ -14,6 +14,9 @@ test('first-time student can complete the tour and open the JAMB e-PIN guide on 
   await mockPublicContent(page);
   await page.goto('/');
 
+  const helpButton = page.getByRole('button', { name: 'Open EDUKEN Student Assistant' });
+  await expect(helpButton).toBeVisible();
+  await helpButton.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 7000 });
   await expect(dialog).toContainText('Welcome. Let’s make EDUKEN easy to use.');

@@ -12,6 +12,11 @@ type GuideKey = 'account' | 'epin' | 'requests' | 'cbt' | 'admissions' | 'opport
 const SEEN_KEY = 'eduken-student-experience-tour-v1';
 const SUPPORT_URL = 'https://wa.me/2348129811733';
 
+const hasSeenTour = () => {
+  try { return Boolean(window.localStorage.getItem(SEEN_KEY)); }
+  catch { return true; }
+};
+
 const tourSteps = [
   {
     eyebrow: '01 · START HERE',
@@ -160,25 +165,6 @@ export default function StudentExperience() {
   const [guideKey, setGuideKey] = useState<GuideKey>('epin');
 
   useEffect(() => {
-    let timer: number | undefined;
-    try {
-      if (window.location.pathname === '/' && !window.localStorage.getItem(SEEN_KEY)) {
-        timer = window.setTimeout(() => {
-          // Do not stack the first-visit tour over the existing browser-notification invitation.
-          if (document.querySelector('[aria-label="Allow EDUKEN notifications"]')) return;
-          setView('welcome');
-          setOpen(true);
-        }, 1400);
-      }
-    } catch {
-      // The guide remains available from the floating Help button if storage is blocked.
-    }
-    return () => {
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -200,15 +186,13 @@ export default function StudentExperience() {
   };
 
   const openAssistant = () => {
-    markSeen();
-    setView('assistant');
+    setView(hasSeenTour() ? 'assistant' : 'welcome');
     setOpen(true);
   };
 
   useEffect(() => {
     const openFromNavigation = () => {
-      try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* guide remains available */ }
-      setView('assistant');
+      setView(hasSeenTour() ? 'assistant' : 'welcome');
       setOpen(true);
     };
     window.addEventListener('eduken:open-student-help', openFromNavigation);
@@ -261,6 +245,7 @@ export default function StudentExperience() {
                 <p>Take a quick tour to see where to find services, CBT practice, admission guidance and opportunities. You can open this guide again whenever you need help.</p>
                 <div className="eduken-student-help-welcome-actions">
                   <button type="button" className="eduken-student-help-primary" onClick={() => { markSeen(); setTourStep(0); setView('tour'); }}>Take the quick tour <ArrowRight size={16} /></button>
+                  <button type="button" className="eduken-student-help-secondary" onClick={() => { markSeen(); setView('assistant'); }}>Explore help topics</button>
                   <button type="button" className="eduken-student-help-secondary" onClick={closeGuide}>Not now</button>
                 </div>
               </div>
@@ -303,6 +288,7 @@ export default function StudentExperience() {
                   })}
                 </div>
                 <a className="eduken-student-help-contact" href={SUPPORT_URL} target="_blank" rel="noreferrer"><Headphones size={16} /> Still need help? Contact EDUKEN support</a>
+                <button type="button" className="eduken-student-help-tour-again" onClick={() => { setTourStep(0); setView('tour'); }}>Take the website tour again</button>
               </div>
             )}
 
