@@ -28,4 +28,12 @@ test('Student Assistant opens, guides a website tour and explains JAMB e-PIN req
   await expect(dialog).toContainText('JAMB profile code');
   await expect(dialog).toContainText('Never enter your NIN, password, OTP, or bank-card details');
   await expect(dialog.getByRole('link', { name: /Open JAMB Services/i })).toHaveAttribute('href', '/services#available-services');
+
+  await dialog.getByRole('button', { name: /All help topics/i }).click();
+  await helpSearch.fill('scholarship');
+  await expect(dialog.getByRole('link', { name: /Scholarships & Grants/i })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: /Scholarships & Grants/i })).toHaveAttribute('href', '/scholarships');
+  await helpSearch.fill('CBT');
+  await expect(dialog.getByRole('link', { name: /CBT Practice/i })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: /CBT Practice/i })).toHaveAttribute('href', '/cbt');
 });
