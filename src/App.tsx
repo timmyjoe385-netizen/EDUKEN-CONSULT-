@@ -211,7 +211,7 @@ function App() {
   });
 
   useEffect(() => {
-    const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const pages: Record<string, { title: string; description: string }> = {
       '/': { title: 'EDUKEN CONSULT — Education, Admissions & Opportunities', description: 'Find educational updates, admissions guidance, scholarships, jobs, internships, JAMB services and CBT practice with EDUKEN CONSULT.' },
       '/admissions': { title: 'Admission Guidance & Updates | EDUKEN CONSULT', description: 'Explore admission notices, screening updates and practical guidance for Nigerian students.' },
@@ -888,11 +888,14 @@ function App() {
     [content.opportunities]
   );
 
-  const featuredOpportunityIds = new Set(
-    content.opportunities
-      .filter(item => opportunityStatus(item) !== 'Closed' && (item.featured === true || String(item.featured).toLowerCase() === 'true'))
-      .slice(0, 4)
-      .map(item => String(item.id))
+  const featuredOpportunityIds = useMemo(
+    () => new Set(
+      content.opportunities
+        .filter(item => opportunityStatus(item) !== 'Closed' && (item.featured === true || String(item.featured).toLowerCase() === 'true'))
+        .slice(0, 4)
+        .map(item => String(item.id))
+    ),
+    [content.opportunities]
   );
 
   const filteredOpps = useMemo(
