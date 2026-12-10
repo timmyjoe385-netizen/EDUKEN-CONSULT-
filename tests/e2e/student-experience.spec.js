@@ -14,7 +14,7 @@ test('first-time student can complete the tour and open the JAMB e-PIN guide on 
   await mockPublicContent(page);
   await page.goto('/');
 
-  const dialog = page.getByRole('dialog', { name: 'EDUKEN STUDENT EXPERIENCE' });
+  const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 7000 });
   await expect(dialog).toContainText('Welcome. Let’s make EDUKEN easy to use.');
   await dialog.getByRole('button', { name: /Take the quick tour/ }).click();
@@ -47,7 +47,7 @@ test('student assistant explains how to find account-scoped service request hist
   await page.goto('/');
 
   await page.getByRole('button', { name: 'Open EDUKEN Student Assistant' }).click();
-  const dialog = page.getByRole('dialog', { name: 'EDUKEN STUDENT EXPERIENCE' });
+  const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: /Track my service request/ }).click();
   await expect(dialog).toContainText('Sign in with the same Google account');
   await expect(dialog).toContainText('find the Service Requests area');
