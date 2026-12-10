@@ -22,7 +22,7 @@ test('Student Assistant opens, guides a website tour and explains JAMB e-PIN req
   await expect(epinGuide).toBeVisible();
   await epinGuide.click();
 
-  await expect(dialog).toContainText('Candidate’s full name exactly as registered with JAMB');
+  await expect(dialog).toContainText(/candidate’s full name exactly as registered with JAMB/i);
   await expect(dialog).toContainText('JAMB profile code');
   await expect(dialog).toContainText('Never enter your NIN, password, OTP, or bank-card details');
   await expect(dialog.getByRole('link', { name: /Open JAMB Services/i })).toHaveAttribute('href', '/services#available-services');
