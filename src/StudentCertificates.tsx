@@ -8,12 +8,13 @@ type CertificateProfile = {
   certificate_name_confirmed_at?: string | null;
 };
 type StudentNotice = { id: string; title: string; message: string; target_path: string; is_read: boolean; created_at: string };
-type PublicChampion = { username_snapshot: string; week_start: string; week_end: string; award_rank: number; score: number; total: number; percentage: number };
+type PublicChampion = { username_snapshot: string; week_start: string; week_end: string; award_rank: number; recognition_label?: string | null; score: number; total: number; percentage: number };
 type CertificateAward = {
   certificate_id: string;
   week_start: string;
   week_end: string;
   award_rank: number;
+  recognition_label?: string | null;
   score: number;
   total: number;
   percentage: number;
@@ -22,6 +23,7 @@ type CertificateAward = {
 };
 
 const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMPION" : rank === 2 ? "2ND PLACE — FIRST RUNNER-UP" : "3RD PLACE — SECOND RUNNER-UP";
+const awardLabel = (rank: number, recognitionLabel?: string | null) => recognitionLabel?.trim() || rankLabel(rank);
 
 function loadCertificateImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -180,11 +182,12 @@ export default function StudentCertificates() {
 
     const recipient = profile?.certificate_name?.trim() || "Student";
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
-    text(rankLabel(selected.award_rank), 785, 620, fitText(rankLabel(selected.award_rank), 780, 36, 22, "Georgia", "bold "), "#fff8e3");
+    const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
+    text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
 
     const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const weekAndScore = "Week: " + startDate + "  |  " + endDate + "   |   Score: " + selected.percentage + "%";
+    const weekAndScore = "Competition period: " + startDate + " – " + endDate;
     text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
 
     ctx.drawImage(qr, 29, 850, 126, 126);
@@ -278,7 +281,7 @@ export default function StudentCertificates() {
           <h3>EDUKEN Weekly CBT Champions</h3>
           {champions.map(champion => <div key={champion.week_start + "-" + champion.award_rank}>
             <strong>{["🥇","🥈","🥉"][champion.award_rank - 1]} {champion.username_snapshot}</strong>
-            <span>{champion.award_rank === 1 ? "1st Place" : champion.award_rank === 2 ? "2nd Place" : "3rd Place"} · {Number(champion.percentage).toFixed(2)}%</span>
+            <span>{awardLabel(champion.award_rank, champion.recognition_label)} · {Number(champion.percentage).toFixed(2)}%</span>
             <small>{champion.week_start} – {champion.week_end}</small>
           </div>)}
         </div>
@@ -293,7 +296,7 @@ export default function StudentCertificates() {
             <article className="student-certificate-card" key={award.certificate_id}>
               <div className="student-certificate-medal" aria-hidden="true">{award.award_rank === 1 ? "🥇" : award.award_rank === 2 ? "🥈" : "🥉"}</div>
               <div className="student-certificate-info">
-                <strong>{rankLabel(award.award_rank)}</strong>
+                <strong>{awardLabel(award.award_rank, award.recognition_label)}</strong>
                 <span>{new Date(award.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(award.week_end + "T00:00:00").toLocaleDateString("en-NG")}</span>
                 <small>{award.score}/{award.total} · {Number(award.percentage).toFixed(2)}% · {award.certificate_id}</small>
               </div>
