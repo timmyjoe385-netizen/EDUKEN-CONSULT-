@@ -55,20 +55,20 @@ jobs:
           VITE_SUPABASE_URL: https://wpktzogarfqrgkirzdpy.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_1M8EMlYF_U0hpVvtWurNSg_pO_ZwUSB
           VITE_ENABLE_TEST_WRITES: 'true'
-      - name: Deploy isolated preview Worker
-        run: npx wrangler deploy --env preview
+      - name: Deploy isolated preview Worker for this pull request
+        run: npx wrangler deploy --env preview --name eduken-consult-pr-${{ github.event.pull_request.number }}-preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 6c2433e899d3005cdf82b8eaa98de61f
       - name: Smoke-test real CBT preview in Chromium
         env:
-          CBT_PREVIEW_URL: https://eduken-consult-preview.timmyjoe385.workers.dev/cbt
+          CBT_PREVIEW_URL: https://eduken-consult-pr-${{ github.event.pull_request.number }}-preview.timmyjoe385.workers.dev/cbt
         run: |
           npx playwright install chromium
           node tests/cbt-preview-smoke.mjs
       - name: Verify deployed public preview in mobile Chromium
         env:
-          EDUKEN_PREVIEW_URL: https://eduken-consult-preview.timmyjoe385.workers.dev/
+          EDUKEN_PREVIEW_URL: https://eduken-consult-pr-${{ github.event.pull_request.number }}-preview.timmyjoe385.workers.dev/
           GITHUB_SHA: ${{ github.sha }}
         run: node tests/deployed-preview-smoke.mjs
       - name: Upload deployed-preview mobile screenshot

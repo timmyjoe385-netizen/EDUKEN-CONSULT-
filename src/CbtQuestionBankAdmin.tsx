@@ -103,94 +103,6 @@ export default function CbtQuestionBankAdmin() {
     try { const rows=parseCsv(await file.text()); setFilename(file.name); setBatchRows(rows); setShowImport(true); }
     catch(e) { setError(e instanceof Error ? e.message : 'Could not read CSV.'); }
   };
-  const bulkPublishNewSubjects = async () => {
-    const targetSubjects = new Set(['Christian Religious Studies','Commerce','Principles of Accounts']);
-    const preparedBatch = importHistory.find((batch:any) => batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150);
-    if (filter !== 'all' || !preparedBatch?.id) {
-      setError('Bulk publication stopped: refresh import history and confirm the prepared 150-question batch imported successfully.');
-      return;
-    }
-    let targets: Question[] = [];
-    try {
-      const result = await api.get('/api/admin/cbt/questions?import_batch_id=' + encodeURIComponent(preparedBatch.id));
-      targets = (result.data?.items || []).filter((q:Question) => q.id && q.import_batch_id === preparedBatch.id && targetSubjects.has(q.subject));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load the exact imported batch. No publication was attempted.');
-      return;
-    }
-    if (targets.length !== 150) {
-      setError(`Bulk publication stopped: the exact import batch contains ${targets.length} eligible questions after batch-ID verification; exactly 150 are required. No publication was attempted.`);
-      return;
-    }
-    const subjectCounts = targets.reduce((counts: Record<string, number>, q) => {
-      counts[q.subject] = (counts[q.subject] || 0) + 1;
-      return counts;
-    }, {});
-    const incorrectSubjects = ['Christian Religious Studies','Commerce','Principles of Accounts']
-      .filter(subject => subjectCounts[subject] !== 50);
-    if (incorrectSubjects.length) {
-      setError('Bulk publication stopped: each of the three subjects must contain exactly 50 questions in this import batch. Actual counts: ' +
-        ['Christian Religious Studies','Commerce','Principles of Accounts'].map(subject => subject + ': ' + (subjectCounts[subject] || 0)).join(', ') +
-        '. No publication was attempted.');
-      return;
-    }
-    const statusCounts = targets.reduce((counts: Record<string, number>, q) => {
-      counts[q.status] = (counts[q.status] || 0) + 1;
-      return counts;
-    }, {});
-    const alreadyPublished = statusCounts.published || 0;
-    if (alreadyPublished === 150) {
-      setMessage('No action needed: all 150 questions in this batch are already published. Nothing was changed.');
-      return;
-    }
-    const statusSummary = ['draft','reviewed','approved','published','unpublished']
-      .filter(status => statusCounts[status])
-      .map(status => `${status}: ${statusCounts[status]}`)
-      .join(' · ');
-    const confirmation = [
-      'HIGH-IMPACT ACTION: publish the exact imported batch of 150 questions?',
-      '',
-      'Christian Religious Studies: 50',
-      'Commerce: 50',
-      'Principles of Accounts: 50',
-      '',
-      `Current states: ${statusSummary || 'none'}`,
-      '',
-      'This action advances eligible questions through review, approval and publication. Published questions become available to students. Importing drafts does NOT do this.',
-    ].join('\n');
-    if (!window.confirm(confirmation)) return;
-    if (window.prompt('To confirm publication, type exactly: PUBLISH 150') !== 'PUBLISH 150') {
-      setMessage('Publication cancelled. No questions were changed.');
-      return;
-    }
-    setBulkPublishing(true); setError(''); setMessage('');
-    const nextStages = { draft: ['reviewed','approved','published'], reviewed: ['approved','published'], approved: ['published'], published: [], unpublished: ['reviewed','approved','published'] } as const;
-    let completed = 0;
-    try {
-      for (let i = 0; i < targets.length; i += 5) {
-        const group = targets.slice(i, i + 5);
-        const results = await Promise.allSettled(group.map(async q => {
-          const stages = nextStages[q.status as keyof typeof nextStages];
-          if (!stages) throw new Error('Unexpected question status for ' + q.id);
-          for (const nextStatus of stages) {
-            await api.put('/api/admin/cbt/questions/' + q.id, { ...q, status: nextStatus });
-          }
-        }));
-        completed += results.filter(result => result.status === 'fulfilled').length;
-        const failed = results.findIndex(result => result.status === 'rejected');
-        if (failed !== -1) {
-          const reason = results[failed].status === 'rejected' ? results[failed].reason : null;
-          throw new Error(`Bulk publication paused after processing ${completed} of 150 questions in this run. ${reason instanceof Error ? reason.message : 'One or more server requests failed.'} Refresh the question bank and retry; completed stages will be preserved.`);
-        }
-      }
-      setMessage('All 150 new-subject questions have passed through the protected review workflow and are published.');
-    } catch(e) {
-      setError(e instanceof Error ? e.message : 'Bulk publication stopped. Refresh the question bank and inspect statuses before retrying.');
-    } finally {
-      setBulkPublishing(false);
-      await load();
-    }
-  };
   const runImport = async () => {
     if (!batchRows?.length) return;
     setImporting(true); setError('');
@@ -200,52 +112,58 @@ export default function CbtQuestionBankAdmin() {
     } catch(e) { setError(e instanceof Error ? e.message : 'Import failed.'); }
     finally { setImporting(false); }
   };
-  const importPrepared150 = async () => {
-    if (!usesIsolatedTestBackend) {
-      setError('Prepared batch import is disabled outside the isolated test preview. No import was attempted.');
+  const PREPARED_120_FILENAME = 'EDUKEN-2026-12-08-CRS-Commerce-POA-120.csv';
+  const isOfficialProduction = window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev';
+  const canImportPrepared120 = usesIsolatedTestBackend || isOfficialProduction;
+  const prepared120AlreadyAttempted = importHistory.some((batch:any) =>
+    batch.filename === PREPARED_120_FILENAME && batch.status === 'completed'
+  );
+  const importPrepared120 = async () => {
+    if (!canImportPrepared120 || (isOfficialProduction && usesIsolatedTestBackend)) {
+      setError('Prepared 120-question import is available only in the isolated preview or the official EDUKEN production admin. No import was attempted.');
       return;
     }
-    if (!window.confirm('Import the prepared 150 CRS, Commerce and Principles of Accounts questions into this isolated preview database as drafts? Nothing will be published or sent to the live site.')) return;
+    if (prepared120AlreadyAttempted) {
+      setError('This exact 120-question batch already has a completed import record. Refresh import history and inspect its report; no duplicate attempt was made.');
+      return;
+    }
+    const destination = usesIsolatedTestBackend ? 'the isolated preview database' : 'the LIVE EDUKEN database';
+    if (!window.confirm('Import exactly 120 corrected CRS, Commerce and Principles of Accounts questions into ' + destination + ' as DRAFTS only?\n\nChristian Religious Studies: 40\nCommerce: 40\nPrinciples of Accounts: 40\n\nNothing will be published to students.')) return;
     setImporting(true); setError(''); setMessage(''); setImportResult(null);
     try {
-      const response = await fetch('/cbt/eduken-next-150-new-subjects.csv', { cache: 'no-store' });
-      if (!response.ok) throw new Error('The prepared question file could not be loaded. Refresh the preview and try again.');
+      const response = await fetch('/cbt/eduken-next-120-crs-commerce-poa.csv', { cache: 'no-store' });
+      if (!response.ok) throw new Error('The corrected 120-question file could not be loaded. No import was completed.');
       const rows = parseCsv(await response.text());
-      const counts = rows.reduce((acc: Record<string, number>, row: any) => { const subject = String(row.subject || ''); acc[subject] = (acc[subject] || 0) + 1; return acc; }, {});
-      if (rows.length !== 150 || counts['Christian Religious Studies'] !== 50 || counts['Commerce'] !== 50 || counts['Principles of Accounts'] !== 50) throw new Error('Safety check stopped the import: the prepared file must contain exactly 50 questions for each of the three subjects.');
-      const result = await api.post('/api/admin/cbt/import', { filename: 'EDUKEN-next-150-new-subjects.csv', sourceLabel: 'EDUKEN prepared question batch', rows });
-      setImportResult(result.data);
-      setMessage('Prepared batch import completed. Questions remain drafts; nothing was published.');
-      await load(); await loadImportHistory();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Prepared batch import failed.'); }
-    finally { setImporting(false); }
-  };
-  const PRODUCTION_PREPARED_BATCH_FILENAME = 'EDUKEN-2026-12-07-CRS-Commerce-POA-150.csv';
-  const importPrepared150ToProduction = async () => {
-    if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' || usesIsolatedTestBackend) {
-      setError('Live import is available only on the official production site. No import was attempted.');
-      return;
-    }
-    if (importHistory.some((batch:any) => batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)) {
-      setError('This exact 150-question batch is already recorded in production. No duplicate import was attempted.');
-      return;
-    }
-    if (!window.confirm('Import the next 150 CRS, Commerce and Principles of Accounts questions into the LIVE EDUKEN database as DRAFTS only? They will NOT appear to students until separately reviewed, approved and published.')) return;
-    setImporting(true); setError(''); setMessage(''); setImportResult(null);
-    try {
-      const response = await fetch('/cbt/eduken-next-150-new-subjects.csv', { cache: 'no-store' });
-      if (!response.ok) throw new Error('The prepared question file could not be loaded. No import was completed.');
-      const rows = parseCsv(await response.text());
-      const counts = rows.reduce((acc: Record<string, number>, row: any) => { const subject = String(row.subject || ''); acc[subject] = (acc[subject] || 0) + 1; return acc; }, {});
-      if (rows.length !== 150 || counts['Christian Religious Studies'] !== 50 || counts['Commerce'] !== 50 || counts['Principles of Accounts'] !== 50) {
-        throw new Error('Safety check stopped the import: the prepared file must contain exactly 50 questions for each of the three subjects.');
+      const counts = rows.reduce((acc: Record<string, number>, row:any) => {
+        const subject = String(row.subject || '');
+        acc[subject] = (acc[subject] || 0) + 1;
+        return acc;
+      }, {});
+      const expectedSubjects = ['Christian Religious Studies','Commerce','Principles of Accounts'];
+      const wrongSubjects = Object.keys(counts).filter(subject => !expectedSubjects.includes(subject));
+      if (rows.length !== 120 || wrongSubjects.length || expectedSubjects.some(subject => counts[subject] !== 40)) {
+        throw new Error('Safety check stopped the import. The file must contain exactly 40 CRS, 40 Commerce and 40 Principles of Accounts questions (120 total).');
       }
-      const result = await api.post('/api/admin/cbt/import', { filename: PRODUCTION_PREPARED_BATCH_FILENAME, sourceLabel: 'EDUKEN prepared 2026-12-07 next 150 — production admin import', rows });
+      if (rows.some((row:any) => row.source_type !== 'original' || !row.question_text || !row.explanation)) {
+        throw new Error('Safety check stopped the import: every row must contain an original question and an explanation.');
+      }
+      const result = await api.post('/api/admin/cbt/import', {
+        filename: PREPARED_120_FILENAME,
+        sourceLabel: usesIsolatedTestBackend ? 'EDUKEN corrected 120-question batch — isolated preview' : 'EDUKEN corrected 120-question batch — production admin',
+        rows
+      });
       setImportResult(result.data);
-      setMessage('Production import completed. The 150 questions are saved as drafts only; they are not yet visible to students.');
-      await load(); await loadImportHistory();
-    } catch (e) { setError(e instanceof Error ? e.message : 'Production import failed.'); }
-    finally { setImporting(false); }
+      const inserted = Number(result.data?.inserted || 0);
+      const duplicates = Number(result.data?.duplicates || 0);
+      const invalid = Number(result.data?.invalid || 0);
+      setMessage('Import report: ' + inserted + ' inserted as drafts · ' + duplicates + ' duplicates · ' + invalid + ' invalid. No questions were published.');
+      await load();
+      await loadImportHistory();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Prepared 120-question import failed.');
+    } finally {
+      setImporting(false);
+    }
   };
   const downloadTemplate = () => {
     const csv='exam_type,subject,topic,subtopic,question_text,option_A,option_B,option_C,option_D,correct_option,explanation,difficulty,source_type,source_name,source_year,provenance_notes,licensing_notes\nJAMB,Use of English,Grammar,Nouns,"Which word is a noun?",quickly,happiness,blue,run,B,"Happiness names a state.",easy,original,,,,';
@@ -253,13 +171,9 @@ export default function CbtQuestionBankAdmin() {
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || bulkPublishing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
-    <div className="system-settings-panel" style={{marginTop:18,borderLeft:'4px solid var(--warning, #b7791f)'}}>
-      <div className="analytics-toolbar"><div><h3>Separate publication action</h3><p>CSV imports are saved as drafts. They do not publish automatically. Publishing is a separate, high-impact action that makes questions available to students.</p></div></div>
-      <div className="analytics-controls"><button className="secondary" onClick={()=>void bulkPublishNewSubjects()} disabled={bulkPublishing || loading || loadingImports || filter !== 'all' || !importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><ShieldCheck size={16}/>{bulkPublishing?'Publishing 150 questions…':'Review publication of 150-question batch'}</button><small>Requires a batch summary, a confirmation dialog and typing PUBLISH 150. If all 150 are already published, no action is taken.</small></div>
-    </div>
     <div className="analytics-toolbar"><div className="analytics-controls"><label>Review state <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All states</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></label><label><Search size={15}/> Search <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Question, subject or topic"/></label></div><span>{visible.length} shown</span></div>
     {form ? <div className="system-settings-panel" style={{marginBottom:18}}><div className="analytics-toolbar"><h3>{form.id?'Edit question':'Create question'}</h3><button className="secondary" onClick={()=>setForm(null)}><X size={16}/> Close</button></div>
       <div className="admin-form-grid">

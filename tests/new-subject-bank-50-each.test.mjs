@@ -81,11 +81,15 @@ test("no exact or high-threshold near-duplicate stems occur within a subject",()
   }
 });
 
-test("production prepared-import control uses the exact live hostname in both visibility and click guards", async () => {
+test("corrected 120-question import is restricted to the isolated preview or exact official production origin", async () => {
   const component = await readFile(new URL("../src/CbtQuestionBankAdmin.tsx", import.meta.url), "utf8");
   const productionHost = "https://eduken-consult.timmyjoe385.workers.dev";
-  assert.ok(component.includes("window.location.origin === '" + productionHost + "'"), "production import button must be visible on the official production origin");
-  assert.ok(component.includes("window.location.origin !== '" + productionHost + "'"), "production import handler must reject every other origin");
-  assert.ok(!component.includes("eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
+  assert.ok(component.includes("window.location.origin === '" + productionHost + "'"), "official production origin must be matched exactly");
+  assert.ok(component.includes("const canImportPrepared120 = usesIsolatedTestBackend || isOfficialProduction"), "120-question import must be limited to isolated preview or official production");
+  assert.ok(component.includes("if (!canImportPrepared120 || (isOfficialProduction && usesIsolatedTestBackend))"), "120-question import handler must enforce the origin/backend safety guard");
+  assert.ok(component.includes("Import corrected 120 drafts"), "corrected 120-question import control must remain");
+  assert.ok(!component.includes("Import next 150 to live bank"), "obsolete 150-question import control must be absent");
+  assert.ok(!component.includes("Review publication of 150-question batch"), "obsolete 150-question publication control must be absent");
+  assert.ok(!component.includes("https://eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
   assert.ok(component.includes("usesIsolatedTestBackend"), "isolated-backend safety guard must remain active");
 });
