@@ -29,7 +29,7 @@ test('JAMB e-PIN guidance checks availability and protects sensitive information
   assert.match(guide, /Continue with Google/);
   assert.match(guide, /Never send your Google password or one-time verification code/);
   assert.match(guide, /Never share your NIN, password, OTP or bank-card details/);
-  assert.match(guide, /If a secure checkout page opens, verify the service and amount before paying there/);
+  assert.match(guide, /If EDUKEN’s secure checkout opens, verify the service and amount/);
   assert.match(guide, /do not submit a request or make a payment/);
 });
 
