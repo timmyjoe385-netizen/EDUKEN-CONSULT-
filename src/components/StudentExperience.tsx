@@ -67,8 +67,8 @@ const guides: Record<GuideKey, { title: string; intro: string; steps: string[]; 
     steps: [
       'Open JAMB Services and find the correct option: UTME without mock, UTME with mock, or Direct Entry.',
       'Check that the option is marked Available and read the current price and requirements before continuing.',
-      'Sign in with Google if requested. Complete the form using the candidate’s full name exactly as registered with JAMB and the JAMB profile code.',
-      'Submit the request. If a secure checkout page opens, verify the service and amount before paying there. If no checkout opens, keep your request reference and wait for EDUKEN to contact you.',
+      'Sign in with Google if requested. Enter your contact name and WhatsApp number (email is optional), then enter the candidate’s full name exactly as registered with JAMB and the JAMB profile code.',
+      'Submit the request. If EDUKEN’s secure checkout opens, verify the service and amount, enter a receipt email if requested, and complete payment using the provider shown. If no checkout opens, keep your request reference and wait for EDUKEN to contact you.',
     ],
     note: 'If the e-PIN option is marked unavailable, do not submit a request or make a payment. Contact EDUKEN for confirmation. Never share your NIN, password, OTP or bank-card details in a service request.',
     href: '/services',

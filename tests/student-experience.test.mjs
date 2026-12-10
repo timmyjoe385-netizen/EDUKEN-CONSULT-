@@ -24,6 +24,8 @@ test('first-visit tour is optional, persistent and available again from Student 
 test('JAMB e-PIN guidance checks availability and protects sensitive information', () => {
   assert.match(guide, /marked Available/);
   assert.match(guide, /candidate’s full name exactly as registered with JAMB/);
+  assert.match(guide, /WhatsApp number \(email is optional\)/);
+  assert.match(guide, /enter a receipt email if requested/);
   assert.match(guide, /Continue with Google/);
   assert.match(guide, /Never send your Google password or one-time verification code/);
   assert.match(guide, /Never share your NIN, password, OTP or bank-card details/);
