@@ -254,7 +254,7 @@ export default function StudentExperience() {
       { id: 'page-newsroom', title: 'Educational Updates', summary: 'Read JAMB announcements, education news and published notices.', category: 'Updates', href: '/newsroom', action: 'Read updates' },
       { id: 'page-schools', title: 'School Updates', summary: 'Check university, polytechnic, college and institution notices.', category: 'Updates', href: '/school-updates', action: 'Read school updates' },
       { id: 'page-account', title: 'My EDUKEN', summary: 'Sign in to manage your account, requests and student activity.', category: 'Account', href: '/my-eduken', action: 'Open My EDUKEN' },
-      { id: 'page-faq', title: 'Frequently Asked Questions', summary: 'Find answers about EDUKEN services, payments, accounts and student support.', category: 'Help', href: '/#faq', action: 'Read FAQs' },
+      { id: 'page-faq', title: 'Frequently Asked Questions', summary: 'Find answers in the EDUKEN FAQ: services, payments, accounts and student support.', category: 'Help', href: '/#faq', action: 'Read FAQs' },
     ];
     const services: SearchResult[] = publishedContent.services.filter(item => {
       const name = cleanText(item.name || item.title);
