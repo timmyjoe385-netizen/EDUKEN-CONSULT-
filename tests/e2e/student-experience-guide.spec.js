@@ -1,0 +1,29 @@
+import { test, expect } from '@playwright/test';
+
+test('Student Assistant opens, guides a website tour and explains JAMB e-PIN requests', async ({ page }) => {
+  await page.goto('/');
+  const launcher = page.locator('.eduken-guide-launcher');
+  await expect(launcher).toBeVisible();
+
+  await launcher.click();
+  const dialog = page.getByRole('dialog', { name: 'Student Assistant' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Let’s get you to the right place.');
+
+  await dialog.getByRole('button', { name: /Take a 60-second website tour/i }).click();
+  await expect(dialog).toContainText('YOUR QUICK WEBSITE TOUR · 1 OF 4');
+  await expect(dialog).toContainText('Start from the homepage');
+  await dialog.getByRole('button', { name: /^Next/i }).click();
+  await expect(dialog).toContainText('Choose the service you need');
+  await dialog.getByRole('button', { name: /Back to Student Assistant/i }).click();
+
+  await dialog.getByRole('textbox', { name: /Search for help/i }).fill('e-PIN');
+  const epinGuide = dialog.getByRole('button', { name: /Purchase a JAMB e-PIN/i });
+  await expect(epinGuide).toBeVisible();
+  await epinGuide.click();
+
+  await expect(dialog).toContainText('Candidate’s full name exactly as registered with JAMB');
+  await expect(dialog).toContainText('JAMB profile code');
+  await expect(dialog).toContainText('Never enter your NIN, password, OTP, or bank-card details');
+  await expect(dialog.getByRole('link', { name: /Open JAMB Services/i })).toHaveAttribute('href', '/services#available-services');
+});
