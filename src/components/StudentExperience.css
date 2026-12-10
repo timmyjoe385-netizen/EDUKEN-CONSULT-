@@ -161,6 +161,7 @@
 .eduken-student-help-option small { color: #68786e; font-size: 11px; line-height: 1.4; }
 .eduken-student-help-option > svg:last-child { color: #789084; }
 .eduken-student-help-contact { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: #176044; font-size: 12px; font-weight: 750; text-decoration: none; }
+.eduken-student-help-tour-again { display: block; margin-top: 13px; padding: 0; border: 0; background: transparent; color: #176044; font: inherit; font-size: 12px; font-weight: 750; text-decoration: underline; cursor: pointer; }
 .eduken-student-help-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 15px; padding: 0; border: 0; background: none; color: #287052; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
 .eduken-student-help-steps { display: grid; gap: 13px; margin: 18px 0; padding: 0; list-style: none; }
 .eduken-student-help-steps li { display: flex; align-items: flex-start; gap: 11px; }
