@@ -2297,7 +2297,7 @@ test('dedicated EDUKEN Services page shows only configured services and permits 
 });
 
 
-test('educational updates can be filtered by their published subject category', async ({ page }) => {
+test('homepage shows a short update preview while Newsroom owns full category filtering', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
       status: 200,
@@ -2308,6 +2308,8 @@ test('educational updates can be filtered by their published subject category', 
         updates: [
           { id: 'updates-jamb-fixture', title: 'JAMB Registration Update Fixture', category: 'JAMB & Examinations', body: 'A test-only examination update.', is_published: true },
           { id: 'updates-scholarship-fixture', title: 'Scholarship Announcement Fixture', category: 'Scholarships', body: 'A test-only scholarship update.', is_published: true },
+          { id: 'updates-admission-fixture', title: 'Admission Screening Fixture', category: 'Admissions', body: 'A test-only admission update.', is_published: true },
+          { id: 'updates-extra-fixture', title: 'Fourth Update Fixture', category: 'Educational News', body: 'This item belongs on the full Newsroom page.', is_published: true },
         ],
         faqs: [],
         services: [],
@@ -2315,21 +2317,24 @@ test('educational updates can be filtered by their published subject category', 
     }),
   );
 
-  await page.goto('/#updates', { waitUntil: 'domcontentloaded' });
-  const updatesSection = page.locator('#updates');
-  const updateFilters = updatesSection.getByRole('group', { name: 'Filter educational updates' });
-  await expect(updateFilters.getByRole('button', { name: 'All updates' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(updatesSection.getByRole('heading', { name: 'JAMB Registration Update Fixture' })).toBeVisible();
-  await expect(updatesSection.getByRole('heading', { name: 'Scholarship Announcement Fixture' })).toBeVisible();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const homepagePreview = page.locator('.newsroom-preview');
+  await expect(homepagePreview.getByRole('heading', { name: 'What changed recently.' })).toBeVisible();
+  await expect(homepagePreview.locator('.newsroom-card')).toHaveCount(3);
+  await expect(homepagePreview.getByRole('heading', { name: 'JAMB Registration Update Fixture' })).toBeVisible();
+  await expect(homepagePreview.getByRole('heading', { name: 'Fourth Update Fixture' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Filter educational updates' })).toHaveCount(0);
 
-  await updateFilters.getByRole('button', { name: 'JAMB & Examinations' }).click();
-  await expect(updateFilters.getByRole('button', { name: 'JAMB & Examinations' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(updatesSection.getByRole('heading', { name: 'JAMB Registration Update Fixture' })).toBeVisible();
-  await expect(updatesSection.getByRole('heading', { name: 'Scholarship Announcement Fixture' })).toHaveCount(0);
+  await homepagePreview.getByRole('link', { name: /View all updates/i }).click();
+  await expect(page).toHaveURL(/\/newsroom$/);
+  const newsroomFilters = page.getByRole('group', { name: 'Filter newsroom categories' });
+  await expect(newsroomFilters.getByRole('button', { name: 'All updates' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Fourth Update Fixture' })).toBeVisible();
 
-  await updateFilters.getByRole('button', { name: 'Scholarships' }).click();
-  await expect(updatesSection.getByRole('heading', { name: 'Scholarship Announcement Fixture' })).toBeVisible();
-  await expect(updatesSection.getByRole('heading', { name: 'JAMB Registration Update Fixture' })).toHaveCount(0);
+  await newsroomFilters.getByRole('button', { name: 'JAMB & Examinations' }).click();
+  await expect(newsroomFilters.getByRole('button', { name: 'JAMB & Examinations' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'JAMB Registration Update Fixture' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scholarship Announcement Fixture' })).toHaveCount(0);
 });
 
 
@@ -2426,6 +2431,25 @@ test('dedicated Newsroom page supports topic search and category filters', async
   await expect(page.getByRole('heading', { name: 'Stay informed. Stay ahead.' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Search newsroom' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Filter newsroom categories' })).toBeVisible();
+});
+
+test('homepage update shortcuts open the dedicated Newsroom page', async ({ page }) => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).not.toContain('href="#updates"');
+  expect(app).not.toContain('href="/#updates"');
+  expect(app).not.toContain('id="updates"');
+  expect(app).toContain('href="/newsroom">Updates</a>');
+  expect(app).toContain('<a href="/newsroom" className="mobile-bottom-nav__item">');
+  expect(app).toContain("window.location.assign('/newsroom#update/' + encodeURIComponent(String(result.item.id)))");
+  expect(app).toContain("href={'/newsroom#update/' + encodeURIComponent(String(x.id))}");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const updatesShortcut = page.locator('.mobile-bottom-nav a[href="/newsroom"]');
+  await expect(updatesShortcut).toBeVisible();
+  await updatesShortcut.click();
+  await expect(page).toHaveURL(/\/newsroom$/);
+  await expect(page.getByRole('heading', { name: 'Stay informed. Stay ahead.' })).toBeVisible();
 });
 
 
