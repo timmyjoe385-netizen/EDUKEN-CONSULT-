@@ -6,6 +6,7 @@ import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
 import BrowserPushInvitation from './components/BrowserPushInvitation';
+import StudentExperience from './components/StudentExperience';
 import {
   ArrowRight,
   BookOpen,
@@ -278,6 +279,7 @@ function App() {
   const sharedPublicNavigation = (
     <>
       <BrowserPushInvitation />
+      <StudentExperience />
       <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
