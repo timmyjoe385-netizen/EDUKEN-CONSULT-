@@ -36,4 +36,6 @@ test('Student Assistant opens, guides a website tour and explains JAMB e-PIN req
   await helpSearch.fill('CBT');
   await expect(dialog.getByRole('link', { name: /CBT Practice/i })).toBeVisible();
   await expect(dialog.getByRole('link', { name: /CBT Practice/i })).toHaveAttribute('href', '/cbt');
+  await helpSearch.fill('FAQ');
+  await expect(dialog.getByRole('link', { name: /Frequently Asked Questions/i })).toHaveAttribute('href', '/#faq');
 });
