@@ -22,6 +22,7 @@ test('JAMB e-PIN guidance checks availability and protects sensitive information
   assert.match(guide, /marked Available/);
   assert.match(guide, /candidate’s full name exactly as registered with JAMB/);
   assert.match(guide, /Never share your NIN, password, OTP or bank-card details/);
+  assert.match(guide, /If a secure checkout page opens, verify the service and amount before paying there/);
   assert.match(guide, /do not submit a request or make a payment/);
 });
 
