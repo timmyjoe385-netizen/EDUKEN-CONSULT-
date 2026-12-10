@@ -64,6 +64,26 @@ try {
     throw new Error(`The expected EDUKEN homepage hero is not visibly rendered: ${JSON.stringify(rendered)}`);
   }
 
+  const helpButton = page.getByRole('button', { name: 'Open EDUKEN Student Assistant' });
+  await helpButton.waitFor({ state: 'visible', timeout: 10000 });
+  await helpButton.click();
+  const guideDialog = page.getByRole('dialog');
+  await guideDialog.waitFor({ state: 'visible', timeout: 10000 });
+  if (!(await guideDialog.innerText()).includes('Welcome. Let’s make EDUKEN easy to use.')) {
+    throw new Error('The first-visit student tour did not display its welcome step.');
+  }
+  await guideDialog.getByRole('button', { name: /Take the quick tour/ }).click();
+  await guideDialog.getByRole('heading', { name: 'Your EDUKEN homepage' }).waitFor({ state: 'visible' });
+  await guideDialog.getByRole('button', { name: 'Close student guide' }).click();
+  await helpButton.click();
+  await guideDialog.getByRole('button', { name: /Purchase a JAMB e-PIN/ }).click();
+  await guideDialog.getByRole('heading', { name: 'Request a JAMB e-PIN' }).waitFor({ state: 'visible' });
+  const epinGuideText = await guideDialog.innerText();
+  if (!epinGuideText.includes('marked unavailable') || !epinGuideText.includes('Never share your NIN')) {
+    throw new Error('The deployed JAMB e-PIN guide is missing its availability or data-safety guidance.');
+  }
+  await guideDialog.getByRole('button', { name: 'Close student guide' }).click();
+
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/deployed-preview-mobile-success.png', fullPage: true });
   console.log('Deployed preview rendered the approved EDUKEN CONSULT welcome hero in mobile Chromium.');
