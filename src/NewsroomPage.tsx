@@ -12,6 +12,16 @@ const patterns: Record<string, RegExp> = {
   'Jobs & Internships': /job|internship|career|vacanc|employment|trainee/,
   'Educational News': /education|announcement|update|news|learning|student/,
 };
+const categoryAliases: Record<string, string[]> = {
+  'JAMB & Examinations': ['jamb examinations', 'jamb news', 'examinations'],
+  Admissions: ['admission', 'admissions'],
+  Scholarships: ['scholarships', 'scholarship', 'grants'],
+  'Universities & Institutions': ['universities institutions', 'university updates', 'institution updates'],
+  'Jobs & Internships': ['jobs careers', 'jobs internships', 'jobs', 'careers'],
+  'Educational News': ['educational news', 'education news'],
+};
+const normalizeCategory = (value: unknown) => String(value || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+
 export default function NewsroomPage({ updates, loading }: { updates: Item[]; loading: boolean }) {
   const [query,setQuery]=useState('');
   const [category,setCategory]=useState('All updates');
@@ -29,7 +39,11 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
     const published = item.is_published ?? item.isPublished ?? item.published;
     if (published === false || String(published).toLowerCase() === 'false' || String(published) === '0' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
     const text=[item.category,item.title,item.body,item.content].map(x=>String(x||'')).join(' ').toLowerCase();
-    if(category!=='All updates' && !(patterns[category]?.test(text))) return false;
+    if (category !== 'All updates') {
+      const rawCategory = normalizeCategory(item.category);
+      const aliases = (categoryAliases[category] || []).map(normalizeCategory);
+      if (rawCategory ? !aliases.includes(rawCategory) : !(patterns[category]?.test(text))) return false;
+    }
     return !query.trim() || text.includes(query.trim().toLowerCase());
   }),[updates,category,query]);
   return <main className="newsroom-page">
@@ -51,7 +65,7 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
           <RichContent text={item.body||item.content||'Open the official source for more information.'} title={item.title} className="rich-content update-rich-content" />
           <div className="update-card__signals">
             {item.verified?<span className="verified-pill inline-pill"><CheckCircle2 size={14}/> Verified by EDUKEN</span>:item.sourceUrl?<span className="source-pill inline-pill">Source available</span>:null}
-            {item.sourceUrl?<a href={item.sourceUrl} target="_blank" rel="noreferrer">View source <ArrowRight size={14}/></a>:<span className="update-card__source">Source link not provided</span>}
+            {item.sourceUrl && /^https?:\/\//i.test(String(item.sourceUrl).trim()) ? <a href={item.sourceUrl} target="_blank" rel="noreferrer">View source <ArrowRight size={14}/></a> : <span className="update-card__source">Source link not provided</span>}
           </div>
         </article>)}
       </div>

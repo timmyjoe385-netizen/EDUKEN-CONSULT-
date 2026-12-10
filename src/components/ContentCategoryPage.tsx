@@ -15,6 +15,32 @@ const pageConfig: Record<Category, { title: string; kicker: string; intro: strin
 };
 
 const clean = (value: unknown) => String(value ?? '').trim();
+
+// Only publish absolute web URLs from database records. A malformed value such as
+// "www. Example. Com" must never become a broken same-site route.
+const safeExternalUrl = (value: unknown) => {
+  const raw = clean(value);
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+};
+
+const categoryMatches = (rawCategory: unknown, expected: 'jamb-news' | 'education-news' | 'school-updates', searchable: string) => {
+  const raw = clean(rawCategory).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+  const aliases: Record<string, string[]> = {
+    'jamb-news': ['jamb examinations', 'jamb news', 'examinations'],
+    'education-news': ['educational news', 'education news'],
+    'school-updates': ['school updates', 'school institution updates', 'universities institutions', 'university updates'],
+  };
+  if (raw) return (aliases[expected] || []).includes(raw);
+  if (expected === 'jamb-news') return /jamb|utme|exam|post[- ]?utme|waec|neco|nabteb/.test(searchable);
+  if (expected === 'school-updates') return /universit|institution|polytechnic|college|school|campus/.test(searchable);
+  return /education|announcement|learning|student/.test(searchable) && !/jamb|utme/.test(searchable);
+};
 const isPlaceholder = (item: Item) => {
   const title = clean(item.title || item.school).toLowerCase();
   const school = clean(item.school || '').toLowerCase();
@@ -68,9 +94,9 @@ export default function ContentCategoryPage({ category, opportunities, admission
   const updateMatches = (item: Item) => {
     if (isPlaceholder(item)) return false;
     const searchable = [item.category, item.title, item.body, item.content].map(clean).join(' ').toLowerCase();
-    if (key === 'jamb-news') return /jamb|utme|exam|post[- ]?utme|waec|neco|nabteb/.test(searchable);
-    if (key === 'education-news') return /education|announcement|update|news|learning|student/.test(searchable) && !/jamb|utme/.test(searchable);
-    if (key === 'school-updates') return /universit|institution|polytechnic|college|school|campus/.test(searchable);
+    if (key === 'jamb-news' || key === 'education-news' || key === 'school-updates') {
+      return categoryMatches(item.category, key, searchable);
+    }
     return false;
   };
   const opportunityMatches = (item: Item) => {
@@ -89,9 +115,9 @@ export default function ContentCategoryPage({ category, opportunities, admission
   });
   const opportunityItems = opportunities.filter(item => !isPlaceholder(item) && opportunityMatches(item));
   const items: Array<{ id: string; title: string; category: string; body: string; date: string; link: string; label: string; verified: boolean; kind: string }> = [
-    ...updateItems.map(item => ({ id: 'update-' + item.id, title: clean(item.title) || 'Education update', category: clean(item.category) || 'EDUKEN Update', body: clean(item.body || item.content || item.description), date: clean(item.date || item.published_at), link: clean(item.link || item.url), label: 'Read announcement', verified: Boolean(item.verified), kind: 'update' })),
-    ...admissionItems.map(item => ({ id: 'admission-' + item.id, title: clean(item.school || item.title) || 'Admission update', category: clean(item.type) || 'Admission', body: [clean(item.course), clean(item.details || item.description || item.content)].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: clean(item.link || item.application_url), label: 'View admission details', verified: Boolean(item.verified), kind: 'admission' })),
-    ...opportunityItems.map(item => ({ id: 'opportunity-' + item.id, title: clean(item.title) || 'Opportunity', category: clean(item.category) || 'Opportunity', body: [clean(item.description), clean(item.eligibility) ? 'Eligibility: ' + clean(item.eligibility) : ''].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: clean(item.sourceUrl || item.link || item.application_url), label: 'View official details', verified: Boolean(item.verified), kind: 'opportunity' })),
+    ...updateItems.map(item => ({ id: 'update-' + item.id, title: clean(item.title) || 'Education update', category: clean(item.category) || 'EDUKEN Update', body: clean(item.body || item.content || item.description), date: clean(item.date || item.published_at), link: safeExternalUrl(item.link || item.url), label: 'Read announcement', verified: Boolean(item.verified), kind: 'update' })),
+    ...admissionItems.map(item => ({ id: 'admission-' + item.id, title: clean(item.school || item.title) || 'Admission update', category: clean(item.type) || 'Admission', body: [clean(item.course), clean(item.details || item.description || item.content)].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: safeExternalUrl(item.link || item.application_url), label: 'View admission details', verified: Boolean(item.verified), kind: 'admission' })),
+    ...opportunityItems.map(item => ({ id: 'opportunity-' + item.id, title: clean(item.title) || 'Opportunity', category: clean(item.category) || 'Opportunity', body: [clean(item.description), clean(item.eligibility) ? 'Eligibility: ' + clean(item.eligibility) : ''].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: safeExternalUrl(item.sourceUrl || item.link || item.application_url), label: 'View official details', verified: Boolean(item.verified), kind: 'opportunity' })),
   ];
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const visibleItems = items.filter(item => !normalizedSearch || [item.title, item.category, item.body].join(' ').toLowerCase().includes(normalizedSearch));
