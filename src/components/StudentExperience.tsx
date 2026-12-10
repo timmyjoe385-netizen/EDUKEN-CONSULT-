@@ -165,7 +165,7 @@ export default function StudentExperience() {
   const [tourIndex, setTourIndex] = useState(0);
   const [search, setSearch] = useState('');
   const [welcome, setWelcome] = useState(false);
-  const [publishedContent, setPublishedContent] = useState<{ services: any[]; opportunities: any[]; admissions: any[]; updates: any[] }>({ services: [], opportunities: [], admissions: [], updates: [] });
+  const [publishedContent, setPublishedContent] = useState<{ services: any[]; opportunities: any[]; admissions: any[]; updates: any[]; faqs: any[] }>({ services: [], opportunities: [], admissions: [], updates: [], faqs: [] });
   const [contentLoading, setContentLoading] = useState(true);
   const [contentLoadFailed, setContentLoadFailed] = useState(false);
 
@@ -179,6 +179,7 @@ export default function StudentExperience() {
         opportunities: (Array.isArray(data.opportunities) ? data.opportunities : []).filter(isPublishedRecord),
         admissions: (Array.isArray(data.admissions) ? data.admissions : []).filter(isPublishedRecord),
         updates: (Array.isArray(data.updates) ? data.updates : []).filter(isPublishedRecord),
+        faqs: (Array.isArray(data.faqs) ? data.faqs : []).filter(isPublishedRecord),
       });
     }).catch(() => { if (active) setContentLoadFailed(true); }).finally(() => { if (active) setContentLoading(false); });
     return () => { active = false; };
@@ -253,13 +254,14 @@ export default function StudentExperience() {
       { id: 'page-newsroom', title: 'Educational Updates', summary: 'Read JAMB announcements, education news and published notices.', category: 'Updates', href: '/newsroom', action: 'Read updates' },
       { id: 'page-schools', title: 'School Updates', summary: 'Check university, polytechnic, college and institution notices.', category: 'Updates', href: '/school-updates', action: 'Read school updates' },
       { id: 'page-account', title: 'My EDUKEN', summary: 'Sign in to manage your account, requests and student activity.', category: 'Account', href: '/my-eduken', action: 'Open My EDUKEN' },
+      { id: 'page-faq', title: 'Frequently Asked Questions', summary: 'Find answers about EDUKEN services, payments, accounts and student support.', category: 'Help', href: '/#faq', action: 'Read FAQs' },
     ];
     const services: SearchResult[] = publishedContent.services.filter(item => {
       const name = cleanText(item.name || item.title);
       return name && !item.is_test_only && !item.is_test_service && !/test only|synthetic service/i.test(name);
     }).map(item => {
       const name = cleanText(item.name || item.title);
-      const unavailable = item.is_available === false || String(item.is_available).toLowerCase() === 'false';
+      const unavailable = item.is_available === false || String(item.is_available).toLowerCase() === 'false' || String(item.is_available) === '0';
       const id = cleanText(item.id || name);
       return { id: 'service-' + id, title: name, summary: cleanText(item.description || item.requirements || item.category) || 'EDUKEN service. Open to review the details and requirements.', category: 'Service', href: unavailable ? '/services#available-services' : `/services?requestService=${encodeURIComponent(id)}#service-${encodeURIComponent(name)}`, action: unavailable ? 'Currently unavailable' : 'Open service' };
     });
@@ -274,11 +276,14 @@ export default function StudentExperience() {
       const expired = isPastDeadline(item.deadline);
       return { id: 'admission-' + cleanText(item.id || title), title, summary: [cleanText(item.course || item.programme), cleanText(item.type || item.category), cleanText(item.details || item.description || item.content), item.deadline ? 'Deadline: ' + cleanText(item.deadline) : ''].filter(Boolean).join(' · ') || 'Published admission information.', category: expired ? 'Past deadline' : 'Admission', href: `/admissions#admission/${encodeURIComponent(cleanText(item.id))}`, action: 'Read admission details', expired };
     });
+    const faqs: SearchResult[] = publishedContent.faqs.filter(item => cleanText(item.question)).map(item => ({
+      id: 'faq-' + cleanText(item.id || item.question), title: cleanText(item.question), summary: [cleanText(item.category), cleanText(item.answer)].filter(Boolean).join(' · ') || 'Published EDUKEN frequently asked question.', category: 'FAQ', href: '/#faq', action: 'Read answer',
+    }));
     const updates: SearchResult[] = publishedContent.updates.filter(item => cleanText(item.title)).map(item => ({
       id: 'update-' + cleanText(item.id || item.title), title: cleanText(item.title), summary: [cleanText(item.category), cleanText(item.body || item.content || item.description), cleanText(item.date || item.published_at)].filter(Boolean).join(' · ') || 'Published EDUKEN update.', category: 'Update', href: `/newsroom#update/${encodeURIComponent(cleanText(item.id))}`, action: 'Read update',
     }));
     const guides: SearchResult[] = topics.map(topic => ({ id: 'guide-' + topic.id, title: topic.title, summary: [topic.summary, ...topic.steps].join(' '), category: 'Help guide', href: '#', action: 'Read guide', guideId: topic.id }));
-    return [...staticPages, ...services, ...opportunities, ...admissions, ...updates, ...guides];
+    return [...staticPages, ...services, ...opportunities, ...admissions, ...updates, ...faqs, ...guides];
   }, [publishedContent]);
   const matchingSearchResults = useMemo(() => {
     const terms = search.trim().toLowerCase().split(/\\s+/).filter(Boolean);
