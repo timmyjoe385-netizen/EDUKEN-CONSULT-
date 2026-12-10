@@ -10,7 +10,6 @@ async function mockPublicContent(page) {
 
 test('first-time student can complete the tour and open the JAMB e-PIN guide on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => window.localStorage.removeItem('eduken-student-experience-tour-v1'));
   await mockPublicContent(page);
   await page.goto('/');
 
@@ -76,7 +75,6 @@ test('student assistant explains how to find account-scoped service request hist
 
 test('direct service-page visitors are not interrupted by the first-visit tour', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => window.localStorage.removeItem('eduken-student-experience-tour-v1'));
   await mockPublicContent(page);
   await page.goto('/services');
   await page.waitForTimeout(1700);
