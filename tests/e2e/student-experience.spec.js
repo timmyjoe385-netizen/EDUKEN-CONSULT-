@@ -40,7 +40,6 @@ test('first-time student can complete the tour and open the JAMB e-PIN guide on 
   await expect(dialog).toContainText('Never share your NIN, password, OTP or bank-card details');
   await dialog.getByRole('link', { name: 'Open JAMB Services' }).click();
   await expect(page).toHaveURL(/\/services$/);
-  const helpButton = page.getByRole('button', { name: 'Open EDUKEN Student Assistant' });
   await expect(helpButton).toBeVisible();
   const helpBox = await helpButton.boundingBox();
   const bottomNavBox = await page.locator('.mobile-bottom-nav').boundingBox();
