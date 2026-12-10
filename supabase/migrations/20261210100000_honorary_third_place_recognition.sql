@@ -15,8 +15,7 @@ begin
   update public.cbt_weekly_awards
   set award_rank = 3,
       recognition_label = 'HONORARY 3RD PLACE — SPECIAL RECOGNITION',
-      status = 'issued',
-      issued_at = coalesce(issued_at, now())
+      status = 'approved'
   where id = target_award
     and username_snapshot = 'Sobiyedarasimijustus'
     and certificate_name_snapshot = 'Darasimi sobiye'
@@ -42,7 +41,7 @@ begin
 
   update public.cbt_student_notifications
   set title = 'EDUKEN Special Recognition — Honorary 3rd Place',
-      message = 'Congratulations, Darasimi! EDUKEN has recognised your 48/180 CBT result with an honorary 3rd-place award. Your certificate is now available in My Achievements & Certificates.'
+      message = 'Congratulations, Darasimi! EDUKEN has recognised your 48/180 CBT result with an honorary 3rd-place award. Your honorary recognition is being added to My Achievements & Certificates. Open your EDUKEN student dashboard to view and download your certificate.'
   where related_award_id = target_award
     and notification_type = 'weekly_award';
 
