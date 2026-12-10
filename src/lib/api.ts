@@ -156,7 +156,7 @@ const request = async (
     headers.set('Authorization', 'Bearer ' + session.access_token);
   let response: Response;
   try {
-    response = await fetchWithTimeout(API_BASE + path, { ...options, headers });
+    response = await fetchWithTimeout(API_BASE + path, { ...options, headers, ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}) });
   } catch (error) {
     // GET requests are idempotent. Retry once after a brief pause for transient
     // mobile-network failures; never automatically replay a POST/PUT/DELETE.
@@ -331,7 +331,7 @@ const workerRequest = async (path: string): Promise<any> => {
   const session = await validSession();
   const headers = new Headers({ 'Content-Type': 'application/json' });
   if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
-  const response = await fetch(path, { headers, cache: 'no-store' });
+  const response = await fetchWithTimeout(path, { headers, cache: 'no-store' });
   const text = await response.text();
   let data: any = {};
   try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
