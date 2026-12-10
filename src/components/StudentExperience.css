@@ -223,3 +223,23 @@
   .eduken-guide-panel { animation: none; }
   .eduken-guide-launcher { transition: none; }
 }
+
+.eduken-guide-topic-list > a.eduken-guide-result {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 11px 8px;
+  border: 0;
+  border-bottom: 1px solid #edf1ed;
+  border-radius: 8px;
+  background: transparent;
+  color: #284235;
+  text-align: left;
+  text-decoration: none;
+}
+.eduken-guide-topic-list > a.eduken-guide-result:hover { background: #f3f8f4; }
+.eduken-guide-result-copy { display: grid; gap: 4px; min-width: 0; }
+.eduken-guide-result-copy strong { color: #214b37; font-size: 12px; }
+.eduken-guide-result-copy small { color: #748078; font-size: 10px; line-height: 1.5; }
+.eduken-guide-result-action { display: inline-flex; align-items: center; gap: 5px; color: #246244; font-size: 10px; font-weight: 900; }
+.eduken-guide-result:focus-visible { outline: 3px solid #a8d5b6; outline-offset: 2px; }
