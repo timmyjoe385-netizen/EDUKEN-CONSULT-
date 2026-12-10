@@ -9,6 +9,8 @@ const css = readFileSync(new URL('../src/components/StudentExperience.css', impo
 test('student experience is mounted in the shared public navigation', () => {
   assert.match(app, /import StudentExperience from '\.\/components\/StudentExperience'/);
   assert.match(app, /<BrowserPushInvitation \/>\s*<StudentExperience \/>/);
+  assert.match(app, /Student Help/);
+  assert.match(guide, /eduken:open-student-help/);
 });
 
 test('first-visit tour is optional, persistent and available again from Student Help', () => {

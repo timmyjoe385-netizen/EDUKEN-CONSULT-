@@ -189,6 +189,16 @@ export default function StudentExperience() {
     setOpen(true);
   };
 
+  useEffect(() => {
+    const openFromNavigation = () => {
+      try { window.localStorage.setItem(SEEN_KEY, '1'); } catch { /* guide remains available */ }
+      setView('assistant');
+      setOpen(true);
+    };
+    window.addEventListener('eduken:open-student-help', openFromNavigation);
+    return () => window.removeEventListener('eduken:open-student-help', openFromNavigation);
+  }, []);
+
   const selectGuide = (key: GuideKey) => {
     setGuideKey(key);
     setView('guide');

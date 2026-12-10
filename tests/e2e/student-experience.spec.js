@@ -44,6 +44,12 @@ test('first-time student can complete the tour and open the JAMB e-PIN guide on 
   expect(helpBox).not.toBeNull();
   expect(bottomNavBox).not.toBeNull();
   expect(helpBox.y + helpBox.height).toBeLessThan(bottomNavBox.y);
+
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  const mobileNavigation = page.getByRole('navigation', { name: 'Mobile main navigation' });
+  await mobileNavigation.getByRole('link', { name: /Student Help/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('What would you like to do?');
+  await page.getByRole('button', { name: 'Close student guide' }).click();
 });
 
 test('student assistant explains how to find account-scoped service request history', async ({ page }) => {

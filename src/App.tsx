@@ -310,6 +310,7 @@ function App() {
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
+        <a href="/#student-help" onClick={event => { event.preventDefault(); setMenu(false); window.dispatchEvent(new Event('eduken:open-student-help')); }}><MessageCircle size={19} /><span><strong>Student Help</strong><small>Step-by-step website guidance.</small></span></a>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
       </nav>
       <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
