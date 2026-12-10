@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import RichContent from './RichContent';
+import { formatPublicDate, isDeadlinePassed, matchesUpdateCategory, opportunityKind, safeExternalUrl } from '../lib/public-content';
 
 type Item = Record<string, any> & { id: string };
 type Category = 'jamb-news' | 'admissions' | 'scholarships' | 'education-news' | 'school-updates' | 'jobs-internships' | 'opportunities';
@@ -33,15 +34,7 @@ const isPlaceholder = (item: Item) => {
   return genericAdmissionPlaceholder || /will appear here|will be published here/.test(title) ||
     /use the eduken admin dashboard to publish clear, useful updates|verified opportunities will appear here/.test(body);
 };
-const isExpired = (value: unknown) => {
-  const raw = clean(value);
-  if (!raw) return false;
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return false;
-  const deadline = new Date(parsed);
-  deadline.setHours(23, 59, 59, 999);
-  return deadline.getTime() < Date.now();
-};
+const isExpired = (value: unknown) => isDeadlinePassed(value);
 
 export default function ContentCategoryPage({ category, opportunities, admissions, updates, loading }: {
   category: string; opportunities: Item[]; admissions: Item[]; updates: Item[]; loading: boolean;
@@ -67,18 +60,19 @@ export default function ContentCategoryPage({ category, opportunities, admission
 
   const updateMatches = (item: Item) => {
     if (isPlaceholder(item)) return false;
-    const searchable = [item.category, item.title, item.body, item.content].map(clean).join(' ').toLowerCase();
-    if (key === 'jamb-news') return /jamb|utme|exam|post[- ]?utme|waec|neco|nabteb/.test(searchable);
-    if (key === 'education-news') return /education|announcement|update|news|learning|student/.test(searchable) && !/jamb|utme/.test(searchable);
-    if (key === 'school-updates') return /universit|institution|polytechnic|college|school|campus/.test(searchable);
+    if (key === 'jamb-news') return matchesUpdateCategory(item, 'JAMB & Examinations');
+    if (key === 'education-news') return matchesUpdateCategory(item, 'Educational News');
+    if (key === 'school-updates') return matchesUpdateCategory(item, 'Universities & Institutions');
+    if (key === 'scholarships') return matchesUpdateCategory(item, 'Scholarships');
+    if (key === 'jobs-internships') return matchesUpdateCategory(item, 'Jobs & Internships');
     return false;
   };
   const opportunityMatches = (item: Item) => {
     if (isExpired(item.deadline)) return false;
-    const categoryText = clean(item.category + ' ' + item.title + ' ' + item.description).toLowerCase();
-    if (key === 'scholarships') return /scholarship|grant|fellowship|bursary|funding/.test(categoryText);
-    if (key === 'jobs-internships') return /job|internship|career|vacanc|employment|trainee/.test(categoryText);
-    return key === 'opportunities';
+    const kind = opportunityKind(item);
+    if (key === 'scholarships') return kind === 'scholarship' || kind === 'grant' || kind === 'fellowship';
+    if (key === 'jobs-internships') return kind === 'job' || kind === 'internship' || kind === 'remote';
+    return key === 'opportunities' && kind !== null;
   };
   const updateItems = updates.filter(updateMatches);
   const admissionItems = admissions.filter(item => {
@@ -89,16 +83,17 @@ export default function ContentCategoryPage({ category, opportunities, admission
   });
   const opportunityItems = opportunities.filter(item => !isPlaceholder(item) && opportunityMatches(item));
   const items: Array<{ id: string; title: string; category: string; body: string; date: string; link: string; label: string; verified: boolean; kind: string }> = [
-    ...updateItems.map(item => ({ id: 'update-' + item.id, title: clean(item.title) || 'Education update', category: clean(item.category) || 'EDUKEN Update', body: clean(item.body || item.content || item.description), date: clean(item.date || item.published_at), link: clean(item.link || item.url), label: 'Read announcement', verified: Boolean(item.verified), kind: 'update' })),
-    ...admissionItems.map(item => ({ id: 'admission-' + item.id, title: clean(item.school || item.title) || 'Admission update', category: clean(item.type) || 'Admission', body: [clean(item.course), clean(item.details || item.description || item.content)].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: clean(item.link || item.application_url), label: 'View admission details', verified: Boolean(item.verified), kind: 'admission' })),
-    ...opportunityItems.map(item => ({ id: 'opportunity-' + item.id, title: clean(item.title) || 'Opportunity', category: clean(item.category) || 'Opportunity', body: [clean(item.description), clean(item.eligibility) ? 'Eligibility: ' + clean(item.eligibility) : ''].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: clean(item.sourceUrl || item.link || item.application_url), label: 'View official details', verified: Boolean(item.verified), kind: 'opportunity' })),
+    ...updateItems.map(item => ({ id: 'update-' + item.id, title: clean(item.title) || 'Education update', category: clean(item.category) || 'EDUKEN Update', body: clean(item.body || item.content || item.description), date: clean(item.date || item.published_at), link: safeExternalUrl(item.link || item.url), label: 'Read announcement', verified: Boolean(item.verified), kind: 'update' })),
+    ...admissionItems.map(item => ({ id: 'admission-' + item.id, title: clean(item.school || item.title) || 'Admission update', category: clean(item.type) || 'Admission', body: [clean(item.course), clean(item.details || item.description || item.content)].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: safeExternalUrl(item.link || item.application_url || item.sourceUrl || item.official_source), label: 'View admission details', verified: Boolean(item.verified), kind: 'admission' })),
+    ...opportunityItems.map(item => ({ id: 'opportunity-' + item.id, title: clean(item.title) || 'Opportunity', category: clean(item.category) || 'Opportunity', body: [clean(item.description), clean(item.eligibility) ? 'Eligibility: ' + clean(item.eligibility) : ''].filter(Boolean).join('\n\n'), date: clean(item.deadline), link: safeExternalUrl(item.sourceUrl || item.link || item.application_url), label: 'View official details', verified: Boolean(item.verified), kind: 'opportunity' })),
   ];
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const visibleItems = items.filter(item => !normalizedSearch || [item.title, item.category, item.body].join(' ').toLowerCase().includes(normalizedSearch));
+  const archivedAdmissions = visibleItems.filter(item => item.kind === 'admission' && isExpired(item.date));
+  const currentItems = visibleItems.filter(item => !archivedAdmissions.includes(item));
   const dateLabel = (value: string) => {
     if (!value) return '';
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatPublicDate(value) || value;
   };
 
   return <main id={key === 'admissions' ? 'admissions' : key === 'education-news' ? 'updates' : key === 'opportunities' ? 'opportunities' : undefined} className="content-category-page">
@@ -124,7 +119,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
       <p className="content-category-page__count" role="status" aria-live="polite">{loading ? 'Loading published information…' : visibleItems.length + ' published item(s)'}</p>
       {loading ? <div className="content-category-page__empty">Please wait while published information loads.</div> :
         visibleItems.length === 0 ? <div className="content-category-page__empty">{normalizedSearch ? 'No matching information found. Try another search.' : 'There are no matching published items in this section yet. Please check back later as EDUKEN publishes verified updates.'}</div> :
-        <div className="content-category-page__grid">{visibleItems.map(item => <article className="content-category-card" id={item.kind === 'admission' ? item.id : undefined} key={item.id}>
+        <div className="content-category-page__grid">{currentItems.map(item => <article className="content-category-card" id={item.kind === 'admission' ? item.id : undefined} key={item.id}>
           <div className="content-category-card__meta"><span>{item.category}</span>{item.date ? <span>{item.kind === 'admission' ? 'Deadline: ' : 'Date: '}{dateLabel(item.date)}</span> : null}</div>
           {item.verified ? <span className="verified-pill"><span aria-hidden="true">✓</span> Verified by EDUKEN</span> : null}
           <h2>{item.title}</h2>
@@ -147,6 +142,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
           ) : null}
           {item.link && expandedItemId !== item.id ? <a href={item.link} target="_blank" rel="noopener noreferrer">{item.label} <span aria-hidden="true">↗</span></a> : null}
         </article>)}</div>}
+      {archivedAdmissions.length > 0 ? <section className="content-category-page__archive" aria-labelledby="past-admissions-title"><header><span className="kicker">REFERENCE ONLY</span><h2 id="past-admissions-title">Past admission notices</h2><p>These notices have passed their listed deadlines. They remain available for reference and are not open applications.</p></header><div className="content-category-page__grid">{archivedAdmissions.map(item => <article className="content-category-card content-category-card--archived" id={item.id} key={item.id}><div className="content-category-card__meta"><span>{item.category}</span><span>Deadline: {dateLabel(item.date)}</span></div><span className="opportunity-status opportunity-status--closed">Past deadline</span><h2>{item.title}</h2>{item.body ? <RichContent text={item.body.length > 700 ? item.body.slice(0, 697) + '…' : item.body} title={item.title} className="rich-content content-category-card__preview" /> : <p>Open the notice for its original details.</p>}{item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer">View original notice <span aria-hidden="true">↗</span></a> : null}</article>)}</div></section> : null}
       <a className="content-category-page__back" href="/">← Back to EDUKEN homepage</a>
     </div>
   </main>;
