@@ -3614,7 +3614,7 @@ Deno.serve(async (req) => {
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
+        .select("certificate_id,week_start,week_end,award_rank,recognition_label,score,total,percentage,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
       if (error) throw error;
       if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
@@ -3679,7 +3679,7 @@ Deno.serve(async (req) => {
 
     if (path === "/api/cbt/weekly-champions" && req.method === "GET") {
       const { data, error } = await db.from("cbt_public_recognition_announcements")
-        .select("username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at")
+        .select("username_snapshot,week_start,week_end,award_rank,recognition_label,score,total,percentage,published_at")
         .eq("is_published", true).order("week_start", { ascending: false })
         .order("award_rank", { ascending: true }).limit(30);
       if (error) throw error;
@@ -3689,7 +3689,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
+        .select("certificate_id,week_start,week_end,award_rank,recognition_label,score,total,percentage,status,issued_at,created_at")
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
