@@ -3766,7 +3766,7 @@ function App() {
           </div>
         </section>
 
-        <section className="faq section">
+        <section id="faq" className="faq section">
           <div className="section-head">
             <div>
               <span className="kicker">FAQ</span>
