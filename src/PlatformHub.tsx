@@ -15,16 +15,6 @@ import {
 } from 'lucide-react';
 
 type Item = Record<string, any> & { id: string };
-const TOPICS = [
-  'Scholarships',
-  'Jobs',
-  'Internships',
-  'Admissions',
-  'Grants',
-  'Fellowships',
-  'Competitions',
-  'Remote Jobs',
-];
 const makeOpportunitySlug = (item: Item) =>
   item.slug ||
   String(item.title || item.id || '')
@@ -123,7 +113,6 @@ export default function PlatformHub({
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
   const [notificationError, setNotificationError] = useState('');
-  const [topics, setTopics] = useState<string[]>([]);
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
@@ -403,25 +392,7 @@ export default function PlatformHub({
     }
   };
 
-  const toggleTopic = async (topic: string) => {
-    // The cached profile can briefly be empty while secondary dashboard reads
-    // are loading. The persisted Google session is the source of truth here.
-    if (!auth.isGoogleSignedIn()) {
-      await signIn();
-      return;
-    }
-    const accountId = auth.getUser()?.id || '';
-    try {
-      const active = topics.includes(topic);
-      await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
-      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-      await refresh();
-    } catch (error) {
-      setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
-    }
-  };
-
-  const refresh = async () => {
+remove inactive topic toggle  const refresh = async () => {
     const requestId = ++dashboardRequestId.current;
     const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
@@ -434,7 +405,6 @@ export default function PlatformHub({
       setTracker([]);
       setAlerts([]);
       setNotificationError('');
-      setTopics([]);
       setUser(null);
       setStudentUsername('');
       setWallet(null);
@@ -517,11 +487,10 @@ export default function PlatformHub({
       }
     }
 
-    const [saves, apps, notices, topicData, studentProfile] = await Promise.allSettled([
+    const [saves, apps, notices, studentProfile] = await Promise.allSettled([
       api.get('/api/user/saved'),
       api.get('/api/user/tracker'),
       api.get('/api/user/notifications'),
-      api.get('/api/user/topics'),
       api.get('/api/cbt/student-profile'),
     ]);
     if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
@@ -533,7 +502,6 @@ export default function PlatformHub({
     } else {
       setNotificationError('Your notifications could not be loaded. Please try again.');
     }
-    if (topicData.status === 'fulfilled') setTopics(topicData.value.data.topics || []);
     if (studentProfile.status === 'fulfilled') setStudentUsername(studentProfile.value.data?.profile?.username || '');
     void refreshWallet();
     api.post('/api/user/reminders/check', {}).catch(() => undefined);
@@ -1250,16 +1218,10 @@ export default function PlatformHub({
             )) : <div className="eduken-alerts-empty"><span>🔔</span><strong>You're all caught up</strong><p>No notifications in this category right now. New EDUKEN updates will appear here.</p></div>}
           </div>
           <details className="eduken-alerts-settings">
-            <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
+            <summary><span>⚙️ Notification settings</span><small>Browser and email alerts</small></summary>
             <div className="eduken-alerts-settings-content">
-              <p className="eduken-alerts-push-card">Your in-app inbox receives published EDUKEN updates automatically. Browser push alerts are sent when you allow notifications in your browser and a post is published with push alerts enabled. Topic choices below are separate from the automatic in-app inbox.</p>
-              <h4>Topics you follow</h4>
-              {TOPICS.map(topic => {
-                const enabled = topics.includes(topic);
-                return <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
-                  <span className="topic-switch-label">{topic}</span><span className="topic-switch-state"><span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span><b>{enabled ? 'ON' : 'OFF'}</b></span>
-                </button>;
-              })}
+              <p className="eduken-alerts-push-card">Your in-app inbox receives published EDUKEN updates automatically. Browser push alerts are sent when you allow notifications in your browser and a post is published with push alerts enabled. Email alerts are a separate opt-in service.</p>
+              <a className="secondary" href="/#email-alerts">Choose email alert categories</a>
             </div>
           </details>
         </Drawer>
