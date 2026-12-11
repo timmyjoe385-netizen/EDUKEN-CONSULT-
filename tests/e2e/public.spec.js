@@ -1252,13 +1252,13 @@ test('public catalogue queries select only reviewed public fields', () => {
     handler.indexOf('async function scoped('),
   );
   expect(publicContent).toContain(
-    'db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply")',
+    'db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply")',
   );
   expect(publicContent).toContain(
-    'db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent")',
+    'db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent")',
   );
   expect(publicContent).toContain(
-    'db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent")',
+    'db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent")',
   );
   expect(publicContent).toContain(
     'db.from("faqs").select("id, question, answer, category, created_at, updated_at")',
@@ -1681,8 +1681,8 @@ test('admissions and updates expose persisted opportunity-style admin controls',
       expect(fields, `${table} form should include ${field}`).toContain(`'${field}'`);
     }
   }
-  expect(handler).toContain('db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent")');
-  expect(handler).toContain('db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent")');
+  expect(handler).toContain('db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent")');
+  expect(handler).toContain('db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent")');
   // Public cards need persisted verification/feature flags, but notification preferences stay private.
   expect(handler).not.toContain('notify_on_publish, verified');
   expect(handler).toContain('if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined)');
