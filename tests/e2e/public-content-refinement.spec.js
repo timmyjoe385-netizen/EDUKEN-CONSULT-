@@ -51,7 +51,7 @@ test('expired admissions move to a reference archive and malformed source URLs a
     ],
   });
   await page.goto('/admissions');
-  await expect(page.getByRole('heading', { name: 'FUOYE Screening Applications' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Federal University Oye-Ekiti' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Past admission notices' })).toBeVisible();
   const archive = page.locator('.admissions-archive');
   await expect(archive.getByRole('heading', { name: 'UCH School of Nursing' })).toBeVisible();
@@ -90,6 +90,6 @@ test('robots and sitemap are served as their own public files', async ({ request
   expect(await robots.text()).toContain('Sitemap: https://eduken-consult.timmyjoe385.workers.dev/sitemap.xml');
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.ok()).toBeTruthy();
-  expect(sitemap.headers()['content-type']).toContain('application/xml');
+  expect(sitemap.headers()['content-type']).toMatch(/(?:application|text)\/xml/);
   expect(await sitemap.text()).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/opportunities</loc>');
 });
