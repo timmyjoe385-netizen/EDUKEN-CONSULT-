@@ -5,6 +5,7 @@ import './eduken-readability.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
+import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/public-content';
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import {
@@ -54,6 +55,12 @@ const isPublicJambCatalogueService = (service: any) => {
   if (!isJambCatalogueService(service)) return false;
   const name = String(service?.name || '').trim();
   return !(service?.is_test_only === true || String(service?.is_test_only).toLowerCase() === 'true' || service?.is_test_service === true || /\btest\s*only\b|synthetic service/i.test(name));
+};
+
+const serviceActionLabel = (service: Item, available: boolean, hasPrice: boolean) => {
+  if (!available) return 'Currently unavailable';
+  if (/e-pin/i.test(String(service?.name || '')) && hasPrice) return 'Start e-PIN order';
+  return hasPrice ? 'Request this service' : 'Enquire about this service';
 };
 
 const WA = 'https://wa.me/2348129811733';
@@ -202,6 +209,45 @@ function App() {
       return 'light';
     }
   });
+
+  useEffect(() => {
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    const pages: Record<string, { title: string; description: string }> = {
+      '/': { title: 'EDUKEN CONSULT — Education, Admissions & Opportunities', description: 'Find educational updates, admissions guidance, scholarships, jobs, internships, JAMB services and CBT practice with EDUKEN CONSULT.' },
+      '/admissions': { title: 'Admission Guidance & Updates | EDUKEN CONSULT', description: 'Explore admission notices, screening updates and practical guidance for Nigerian students.' },
+      '/opportunities': { title: 'Scholarships, Jobs & Opportunities | EDUKEN CONSULT', description: 'Discover published scholarships, grants, jobs, internships and fellowships for students and graduates.' },
+      '/scholarships': { title: 'Scholarships & Grants | EDUKEN CONSULT', description: 'Explore scholarships, grants, bursaries and fellowships published for students and graduates.' },
+      '/jobs-internships': { title: 'Internships & Jobs | EDUKEN CONSULT', description: 'Find job openings, internships, graduate roles and career opportunities.' },
+      '/school-updates': { title: 'School & Institution Updates | EDUKEN CONSULT', description: 'Read notices and announcements from universities, polytechnics, colleges and other institutions.' },
+      '/education-news': { title: 'Educational News & Updates | EDUKEN CONSULT', description: 'Stay informed with educational news and important student-focused announcements.' },
+      '/jamb-news': { title: 'JAMB & UTME Updates | EDUKEN CONSULT', description: 'Follow JAMB, UTME, examination and registration updates for candidates.' },
+      '/newsroom': { title: 'EDUKEN Newsroom — Education Updates | EDUKEN CONSULT', description: 'Read education updates, admission notices and student-focused news published by EDUKEN CONSULT.' },
+      '/services': { title: 'JAMB & Educational Services | EDUKEN CONSULT', description: 'Explore JAMB registration support, document services and educational guidance from EDUKEN CONSULT.' },
+      '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
+      '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
+      '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
+    };
+    const meta = pages[path] || pages['/'];
+    document.title = meta.title;
+    const setMeta = (name: string, content: string, property = false) => {
+      const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) { element = document.createElement('meta'); if (property) element.setAttribute('property', name); else element.name = name; document.head.appendChild(element); }
+      element.content = content;
+    };
+    const canonicalUrl = new URL(path === '/' ? '/' : path, window.location.origin).toString();
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
+    canonical.href = canonicalUrl;
+    setMeta('description', meta.description);
+    setMeta('og:title', meta.title, true);
+    setMeta('og:description', meta.description, true);
+    setMeta('og:url', canonicalUrl, true);
+    setMeta('og:type', 'website', true);
+    setMeta('twitter:card', 'summary');
+    setMeta('twitter:title', meta.title);
+    setMeta('twitter:description', meta.description);
+  }, []);
 
   useEffect(() => {
     if (customerSignInRequest > 0) {
@@ -495,8 +541,8 @@ function App() {
           verified: normalizeFlag(item.verified ?? item.is_verified ?? item.isVerified),
           featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
           urgent: normalizeFlag(item.urgent ?? item.is_urgent ?? item.isUrgent),
-          sourceUrl: item.sourceUrl ?? item.source_url ?? item.official_source ?? '',
-          link: item.link ?? item.application_url ?? '',
+          sourceUrl: safeExternalUrl(item.sourceUrl ?? item.source_url ?? item.official_source ?? ''),
+          link: safeExternalUrl(item.link ?? item.application_url ?? ''),
           status: normalizePublished(item) ? 'PUBLISHED' : 'DRAFT',
         })),
         admissions: (live.admissions || []).map((item: Item) => ({
@@ -505,8 +551,8 @@ function App() {
           course: item.course ?? item.programme ?? '',
           type: item.type ?? item.category ?? '',
           details: item.details ?? item.description ?? item.content ?? '',
-          link: item.link ?? item.application_url ?? '',
-          sourceUrl: item.sourceUrl ?? item.source_url ?? item.official_source ?? '',
+          link: safeExternalUrl(item.link ?? item.application_url ?? ''),
+          sourceUrl: safeExternalUrl(item.sourceUrl ?? item.source_url ?? item.official_source ?? ''),
           verified: normalizeFlag(item.verified ?? item.is_verified ?? item.isVerified),
           slug: item.slug ?? '',
           featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
@@ -842,10 +888,20 @@ function App() {
     [content.opportunities]
   );
 
+  const featuredOpportunityIds = useMemo(
+    () => new Set(
+      content.opportunities
+        .filter(item => opportunityStatus(item) !== 'Closed' && (item.featured === true || String(item.featured).toLowerCase() === 'true'))
+        .slice(0, 4)
+        .map(item => String(item.id))
+    ),
+    [content.opportunities]
+  );
+
   const filteredOpps = useMemo(
     () =>
       content.opportunities.filter(o => {
-        if (isPlaceholderOpportunity(o) || opportunityStatus(o) === 'Closed') return false;
+        if (isPlaceholderOpportunity(o) || opportunityStatus(o) === 'Closed' || featuredOpportunityIds.has(String(o.id))) return false;
         const category = String(o.category || '').trim().toLowerCase();
         const filter = oppFilter.toLowerCase();
         const categoryMatches = oppFilter === 'All' ||
@@ -860,26 +916,11 @@ function App() {
           [o.title, o.description, o.content, o.category, o.eligibility, o.benefits]
             .some(value => String(value || '').toLowerCase().includes(search.toLowerCase()));
       }),
-    [content.opportunities, oppFilter, search]
+    [content.opportunities, oppFilter, search, featuredOpportunityIds]
   );
 
   const visibleUpdates = useMemo(
-    () => content.updates.filter(item => {
-      if (isPlaceholderUpdate(item)) return false;
-      if (updateFilter === 'All updates') return true;
-      const searchable = [item.category, item.title, item.body, item.content]
-        .map(value => String(value || '').toLowerCase())
-        .join(' ');
-      const filters: Record<string, RegExp> = {
-        'JAMB & Examinations': /jamb|exam|utme|post[- ]?utme|waec|neco|nabteb/,
-        Admissions: /admission|screening|matriculation|acceptance/,
-        Scholarships: /scholarship|grant|fellowship|bursary|funding/,
-        'Universities & Institutions': /universit|institution|polytechnic|college|school/,
-        'Jobs & Internships': /job|internship|career|vacanc|employment|trainee/,
-        'Educational News': /education|announcement|update|news|learning|student/,
-      };
-      return filters[updateFilter]?.test(searchable) ?? false;
-    }),
+    () => content.updates.filter(item => !isPlaceholderUpdate(item) && matchesUpdateCategory(item, updateFilter)),
     [content.updates, updateFilter]
   );
 
@@ -913,6 +954,7 @@ function App() {
     () =>
       content.admissions.filter(a =>
         !isPlaceholderAdmission(a) &&
+        !isExpiredOpportunity({ deadline: a.deadline } as Item) &&
         ((a.school || '') + (a.course || '') + (a.type || ''))
           .toLowerCase()
           .includes(search.toLowerCase())
@@ -957,6 +999,7 @@ function App() {
         }))
         .filter(
           x =>
+            !featuredOpportunityIds.has(String(x.item.id)) &&
             opportunityStatus(x.item) !== 'Closed' &&
             Number.isFinite(x.time) &&
             x.time > Date.now() &&
@@ -1102,7 +1145,7 @@ function App() {
             ...item,
             status: published ? 'PUBLISHED' : 'DRAFT',
             body: item.body ?? item.content ?? '',
-            sourceUrl: item.sourceUrl ?? item.source_url ?? '',
+            sourceUrl: safeExternalUrl(item.sourceUrl ?? item.source_url ?? ''),
             verified: normalizeFlag(item.verified ?? item.is_verified ?? item.isVerified),
             slug: item.slug ?? '',
             featured: normalizeFlag(item.featured ?? item.is_featured ?? item.isFeatured),
@@ -2937,7 +2980,7 @@ function App() {
                         <span>{available ? 'Available' : 'Currently unavailable'}</span>
                       </div>
                       <button type="button" className="primary" disabled={!available} onClick={() => { if (!auth.isGoogleSignedIn()) { setServicesCustomerSignInMessage(''); setServicesCustomerSignInOpen(true); return; } setSelectedService(service); setServiceForm({}); }}>
-                        {!available ? 'Currently unavailable' : hasPrice ? 'Request this service' : 'Enquire about this service'} <ArrowRight size={15} />
+                        {serviceActionLabel(service, available, hasPrice)} <ArrowRight size={15} />
                       </button>
                     </article>
                   );
@@ -3264,7 +3307,7 @@ function App() {
                       <span className="verified-pill"><ShieldCheck size={18} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span>
                     ) : null}
                   </div>
-                  <small>{x.date || 'EDUKEN Update'}</small>
+                  <small>{formatPublicDate(x.date) || 'EDUKEN Update'}</small>
                   <h3>{x.title}</h3>
                   <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
                   {x.sourceUrl ? (
@@ -3571,7 +3614,7 @@ function App() {
                       {hasPrice ? <span className="jamb-service-price__unit">per candidate</span> : null}
                     </div>
                     <button type="button" className="primary jamb-service-request" disabled={!available} onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInRequest(current => current + 1); return; } setSelectedService(service); setServiceForm({}); }}>
-                      {!available ? 'Currently unavailable' : hasPrice ? 'Request this service' : 'Enquire about this service'}
+                      {serviceActionLabel(service, available, hasPrice)}
                       {available ? <ArrowRight size={16} aria-hidden="true" /> : null}
                     </button>
                   </div>
@@ -3989,7 +4032,7 @@ function App() {
               </label>
               <p>Please do not submit passwords, bank details or sensitive identity documents.</p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button type="submit" className="primary" disabled={serviceSubmitting}>{serviceSubmitting ? 'Sending request…' : 'Send service request'}</button>
+                <button type="submit" className="primary" disabled={serviceSubmitting}>{serviceSubmitting ? 'Processing…' : isJambCatalogueService(selectedService) && /e-pin/i.test(String(selectedService.name || '')) ? 'Continue to secure checkout' : 'Send service request'}</button>
                 <button type="button" className="secondary" disabled={serviceSubmitting} onClick={() => setSelectedService(null)}>Cancel</button>
               </div>
             </form>

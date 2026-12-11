@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search, ShieldCheck } from 'lucide-react';
+import { formatPublicDate, isDeadlinePassed, safeExternalUrl } from './lib/public-content';
 
 type Admission = Record<string, any> & { id: string };
 
@@ -15,16 +16,33 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
     });
   }, [loading, admissions]);
 
-  const visibleAdmissions = useMemo(() => {
+  const publishedAdmissions = useMemo(() => admissions.filter(item => {
+    const published = item.is_published ?? item.isPublished ?? item.published;
+    return published !== false && String(published).toLowerCase() !== 'false' && String(published) !== '0' && String(item.status || '').toUpperCase() !== 'DRAFT';
+  }), [admissions]);
+  const activeAdmissions = useMemo(() => publishedAdmissions.filter(item => !isDeadlinePassed(item.deadline)), [publishedAdmissions]);
+  const archivedAdmissions = useMemo(() => publishedAdmissions.filter(item => isDeadlinePassed(item.deadline)), [publishedAdmissions]);
+  const filterAdmissions = (items: Admission[]) => {
     const term = query.trim().toLowerCase();
-    return admissions.filter(item => {
-      const published = item.is_published ?? item.isPublished ?? item.published;
-      if (published === false || String(published).toLowerCase() === 'false' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
-      if (!term) return true;
-      return [item.school, item.course, item.type, item.status, item.details]
-        .some(value => String(value || '').toLowerCase().includes(term));
-    });
-  }, [admissions, query]);
+    return items.filter(item => !term || [item.school, item.course, item.type, item.status, item.details, item.description].some(value => String(value || '').toLowerCase().includes(term)));
+  };
+  const visibleAdmissions = filterAdmissions(activeAdmissions);
+  const visibleArchivedAdmissions = filterAdmissions(archivedAdmissions);
+  const renderAdmissionCard = (item: Admission, archived = false) => {
+    const destination = safeExternalUrl(item.link || item.application_url || item.sourceUrl || item.official_source);
+    return <article className={archived ? 'admission-card admission-card--archived' : 'admission-card'} id={'admission-' + item.id} key={item.id}>
+      <div className="admission-top">
+        <span>{item.type || 'Admission'}</span>
+        {archived ? <span className="opportunity-status opportunity-status--closed">Past deadline</span> : item.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}
+      </div>
+      <h3>{item.school || item.title || 'Admission update'}</h3>
+      <p>{item.course || item.programme || 'Course details not specified'}</p>
+      {item.details || item.description ? <p>{item.details || item.description}</p> : null}
+      <div className="line" />
+      <small>Deadline: {item.deadline ? formatPublicDate(item.deadline) : 'Not specified — confirm with the institution'}</small>
+      {destination ? <a className="primary" href={destination} target="_blank" rel="noopener noreferrer">{archived ? 'View original notice' : 'View details'} <ArrowRight size={14} /></a> : <span className="admission-no-link">{archived ? 'Original link not available.' : 'Contact the institution to confirm current details.'}</span>}
+    </article>;
+  };
 
   return (
     <main className="admissions-page">
@@ -48,25 +66,11 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
         </label>
         <div className="admission-grid">
           {loading ? <p>Loading published admissions…</p> : visibleAdmissions.length === 0 ? (
-            <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🎓</span><h3>{query ? 'No matching admission updates' : 'New admission updates are on the way'}</h3><p>{query ? 'Try a different school, course or admission type.' : 'We are preparing this section. In the meantime, explore admission guidance or contact our team for help.'}</p><div className="hub-empty-actions"><a className="primary" href="/services">Explore guidance <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div>
-          ) : visibleAdmissions.map(item => (
-            <article className="admission-card" id={'admission-' + item.id} key={item.id}>
-              <div className="admission-top">
-                <span>{item.type || 'Admission'}</span>
-                {item.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}
-              </div>
-              <h3>{item.school || item.title || 'Admission update'}</h3>
-              <p>{item.course || item.programme || 'Course details not specified'}</p>
-              {item.details ? <p>{item.details}</p> : null}
-              <div className="line" />
-              <small>Deadline: {item.deadline || 'Not specified — confirm with the institution'}</small>
-              {item.link || item.sourceUrl ? (
-                <a className="primary" href={item.link || item.sourceUrl} target="_blank" rel="noreferrer">View official details <ArrowRight size={14} /></a>
-              ) : <span className="admission-no-link">Contact the institution to confirm current details.</span>}
-            </article>
-          ))}
+            <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🎓</span><h3>{query ? 'No matching admission updates' : visibleArchivedAdmissions.length ? 'No current admission notices' : 'New admission updates are on the way'}</h3><p>{query ? 'Try a different school, course or admission type.' : visibleArchivedAdmissions.length ? 'Current application notices will appear here when available. Past notices are kept in the reference archive below.' : 'We are preparing this section. In the meantime, explore admission guidance or contact our team for help.'}</p><div className="hub-empty-actions"><a className="primary" href="/services">Explore guidance <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div>
+          ) : visibleAdmissions.map(item => renderAdmissionCard(item))}
         </div>
       </section>
+      {visibleArchivedAdmissions.length > 0 ? <section className="section admissions-archive" aria-labelledby="admissions-archive-title"><div className="section-head"><div><span className="kicker">REFERENCE ONLY</span><h2 id="admissions-archive-title">Past admission notices</h2></div><p>These notices have passed their listed deadlines. They remain available for reference and are not open applications.</p></div><div className="admission-grid">{visibleArchivedAdmissions.map(item => renderAdmissionCard(item, true))}</div></section> : null}
     </main>
   );
 }

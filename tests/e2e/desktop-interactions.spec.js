@@ -16,7 +16,7 @@ const fixture = {
   admissions: [],
   updates: [{
     id: 'newsroom-layout-fixture',
-    title: 'One Click Scholarship Fixture',
+    title: 'Newsroom Layout Fixture',
     category: 'Education News',
     body: 'A newsroom layout fixture for verification and source metadata.',
     date: '25 November 2026',
@@ -159,7 +159,7 @@ test('mobile Dashboard and footer service links point to existing destinations',
 test('newsroom verification and source labels wrap without overlap at desktop widths', async ({ page }) => {
   await mockPublicContent(page);
   await page.goto('/newsroom', { waitUntil: 'domcontentloaded' });
-  const card = page.locator('.update-card').filter({ hasText: 'One Click Scholarship Fixture' });
+  const card = page.locator('.update-card').filter({ hasText: 'Newsroom Layout Fixture' });
   await expect(card).toBeVisible();
   for (const width of [900, 1280]) {
     await page.setViewportSize({ width, height: 900 });

@@ -392,7 +392,7 @@ test('admission deep links scroll directly to the matching published admission p
           course: 'Linguistics',
           type: 'Undergraduate admission',
           details: 'A safe test-only admission post.',
-          deadline: '31 October 2026',
+          deadline: '31 January 2027',
           is_published: true,
         }],
         updates: [],
@@ -410,7 +410,7 @@ test('admission deep links scroll directly to the matching published admission p
   await expect(card).toBeVisible();
   await expect(card).toContainText('Playwright Admission Deep Link Check');
   await expect(card).toContainText('Linguistics');
-  await expect(card).toContainText('31 October 2026');
+  await expect(card).toContainText('31 January 2027');
   await expect(page).toHaveURL(/#admission\/admission-deep-link-check$/);
 });
 
@@ -1732,7 +1732,7 @@ test('JAMB service request dialog opens without a blank-screen runtime error', a
     has: page.getByRole('heading', { name: 'JAMB e-PIN (UTME Without Mock)' }),
   });
   await expect(serviceCard).toBeVisible();
-  await serviceCard.getByRole('button', { name: /Request this service/i }).click();
+  await serviceCard.getByRole('button', { name: /Start e-PIN order/i }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to EDUKEN' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
