@@ -256,9 +256,23 @@ function isAllowedContentImageUrl(value: unknown) {
     const supabaseOrigin = new URL(url).origin;
     return candidate.origin === supabaseOrigin &&
       candidate.pathname.startsWith("/storage/v1/object/public/eduken-content-images/posts/") &&
-      /\\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
+      /\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
   } catch {
     return false;
+  }
+}
+
+async function removeStoredContentImage(imageUrl: unknown) {
+  if (!isAllowedContentImageUrl(imageUrl)) return;
+  try {
+    const parsed = new URL(String(imageUrl));
+    const prefix = "/storage/v1/object/public/eduken-content-images/";
+    const objectPath = decodeURIComponent(parsed.pathname.slice(prefix.length));
+    if (!objectPath.startsWith("posts/") || objectPath.includes("..") || objectPath.includes(String.fromCharCode(92))) return;
+    const { error } = await db.storage.from("eduken-content-images").remove([objectPath]);
+    if (error) console.warn("Could not clean up replaced EDUKEN content image.", error.message);
+  } catch (error) {
+    console.warn("Could not clean up replaced EDUKEN content image.", error);
   }
 }
 
@@ -3977,6 +3991,9 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url)) {
+          return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
+        }
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
@@ -3995,7 +4012,7 @@ Deno.serve(async (req) => {
         let previousEditorialItem: any = null;
         if (table === "admissions" || table === "updates") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published")
+            .select("is_published,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4004,7 +4021,7 @@ Deno.serve(async (req) => {
         }
         if (table === "opportunities") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published,notify_on_publish,verified,official_source,deadline,category")
+            .select("is_published,notify_on_publish,verified,official_source,deadline,category,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4016,6 +4033,8 @@ Deno.serve(async (req) => {
         const { data, error } = await db.from(table).update(b).eq("id", id).select().maybeSingle();
         if (error) throw error;
         if (!data) return json({ error: "Record not found." }, 404);
+        const previousImageUrl = table === "opportunities" ? previousOpportunity?.image_url : previousEditorialItem?.image_url;
+        if (previousImageUrl && previousImageUrl !== data.image_url) await removeStoredContentImage(previousImageUrl);
         let warnings: string[] = [];
         if (table === "opportunities") {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [];
@@ -4053,8 +4072,15 @@ Deno.serve(async (req) => {
         return json({ ok: true, ...(warnings.length ? { warnings } : {}) });
       }
       if (req.method === "DELETE" && id) {
+        let previousImageUrl: unknown = null;
+        if (table === "opportunities" || table === "admissions" || table === "updates") {
+          const { data: existing, error: readError } = await db.from(table).select("image_url").eq("id", id).maybeSingle();
+          if (readError) throw readError;
+          previousImageUrl = existing?.image_url ?? null;
+        }
         const { error } = await db.from(table).delete().eq("id", id);
         if (error) throw error;
+        if (previousImageUrl) await removeStoredContentImage(previousImageUrl);
         return json({ ok: true });
       }
     }
