@@ -17,6 +17,7 @@ import {
   ChevronDown,
   GraduationCap,
   Home,
+  ImagePlus,
   Laptop,
   Newspaper,
   LogOut,
@@ -149,6 +150,9 @@ function App() {
   const [pendingEmailAction, setPendingEmailAction] = useState<{ type: 'verify' | 'unsubscribe'; token: string } | null>(null);
   const [emailActionSubmitting, setEmailActionSubmitting] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [contentImageFile, setContentImageFile] = useState<File | null>(null);
+  const [contentImagePreview, setContentImagePreview] = useState('');
+  const [contentImageError, setContentImageError] = useState('');
   const contentEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const serviceDeepLinkHandled = useRef(false);
 
@@ -1291,6 +1295,22 @@ function App() {
         if (!payload.description)
           payload.description = (payload.content || '').split(/\r?\n/)[0].slice(0, 180);
       }
+      if (['opportunities', 'admissions', 'updates'].includes(table) && contentImageFile) {
+        const prepared = await api.post('/api/admin/content-images/upload-url', {
+          filename: contentImageFile.name,
+          mimeType: contentImageFile.type,
+          fileSizeBytes: contentImageFile.size,
+        });
+        const uploadUrl = String(prepared.data?.uploadUrl || '');
+        const publicUrl = String(prepared.data?.publicUrl || '');
+        if (!uploadUrl.startsWith('https://') || !publicUrl.startsWith('https://')) throw new Error('The secure image upload service did not return valid URLs.');
+        const uploaded = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentImageFile.type, 'x-upsert': 'false' }, body: contentImageFile });
+        if (!uploaded.ok) throw new Error('The image upload failed. Your post has not been saved. Please try again.');
+        payload.imageUrl = publicUrl;
+        delete payload.image_url;
+      } else if (['opportunities', 'admissions', 'updates'].includes(table)) {
+        payload.imageUrl = form.imageUrl ?? form.image_url ?? null;
+      }
       const saveResponse = form.id
         ? await api.put('/api/admin/content/' + table + '/' + form.id, payload)
         : await api.post('/api/admin/content/' + table, payload);
@@ -1299,6 +1319,9 @@ function App() {
         : [];
 
       setForm({});
+      setContentImageFile(null);
+      setContentImagePreview('');
+      setContentImageError('');
       await loadAdmin(table);
       await loadContent();
 
@@ -1926,7 +1949,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {})}>
+                  <button className="primary" onClick={() => { setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {}); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2202,7 +2225,7 @@ function App() {
                               <Share2 size={14} /> Share on WhatsApp
                             </button>
                           )}
-                        <button onClick={() => setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item)}>Edit</button>
+                        <button onClick={() => { setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>Edit</button>
                         <button
                           className="danger"
                           onClick={() => setDeleteTarget({ item, table: adminTab })}
@@ -2215,6 +2238,40 @@ function App() {
                 </div>
                 <div className="admin-editor">
                   <h2>{form.id ? 'Edit item' : 'Create item'}</h2>
+                  {['opportunities', 'admissions', 'updates'].includes(adminTab) ? (
+                    <section className="admin-content-image" aria-label="Post image">
+                      <div className="admin-content-image__heading">
+                        <span><ImagePlus size={17} /> Featured image <small>Optional</small></span>
+                        <small>JPG, PNG, WebP or GIF · Up to 8 MB</small>
+                      </div>
+                      {(contentImagePreview || form.imageUrl || form.image_url) ? (
+                        <div className="admin-content-image__preview">
+                          <img src={contentImagePreview || form.imageUrl || form.image_url} alt="Preview of the image attached to this post" />
+                          <button type="button" className="secondary" onClick={() => { setContentImageFile(null); setContentImagePreview(''); setForm(current => ({ ...current, imageUrl: null, image_url: null })); setContentImageError(''); }}>Remove image</button>
+                        </div>
+                      ) : (
+                        <label className="admin-content-image__dropzone">
+                          <ImagePlus size={25} />
+                          <strong>Choose a photograph or graphic</strong>
+                          <span>Select an image from your phone or computer. It will appear on the public post.</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { setContentImageError('Choose a JPG, PNG, WebP or GIF image.'); event.target.value = ''; return; }
+                            if (file.size < 1 || file.size > 8 * 1024 * 1024) { setContentImageError('The image must be 8 MB or smaller.'); event.target.value = ''; return; }
+                            setContentImageFile(file); setContentImagePreview(URL.createObjectURL(file)); setContentImageError('');
+                          }} />
+                        </label>
+                      )}
+                      {contentImageError ? <p className="admin-content-image__error" role="alert">{contentImageError}</p> : null}
+                      {(contentImagePreview || form.imageUrl || form.image_url) ? <label className="admin-content-image__replace">Replace image <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
+                        const file = event.target.files?.[0]; if (!file) return;
+                        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { setContentImageError('Choose a JPG, PNG, WebP or GIF image.'); event.target.value = ''; return; }
+                        if (file.size < 1 || file.size > 8 * 1024 * 1024) { setContentImageError('The image must be 8 MB or smaller.'); event.target.value = ''; return; }
+                        setContentImageFile(file); setContentImagePreview(URL.createObjectURL(file)); setContentImageError('');
+                      }} /></label> : null}
+                    </section>
+                  ) : null}
                   {fields.map(field => {
                     const booleanFields = [
                       'verified',
