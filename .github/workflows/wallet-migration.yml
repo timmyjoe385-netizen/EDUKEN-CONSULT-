@@ -187,7 +187,7 @@ jobs:
           -e PGPASSWORD=postgres
           postgres:16
           psql -h 127.0.0.1 -U postgres -d eduken_wallet_test
-          -v ON_ERROR_STOP=1 -f /workspace/supabase/migrations/20261211120000_eduken_content_images.sql
+          -v ON_ERROR_STOP=1 -f /workspace/supabase/migrations/20261211160403_eduken_content_images.sql
       - name: Verify EDUKEN editorial image columns and bucket restrictions
         run: >-
           docker run --rm --network host
