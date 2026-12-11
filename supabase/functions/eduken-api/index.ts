@@ -3385,6 +3385,22 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/cbt/book/wounds-to-wings/url" && req.method === "GET") {
+      // The book is stored in a private bucket. Only verified Google-signed-in students
+      // may receive a short-lived URL; never expose a permanent public object URL.
+      await requireGoogleUser(req);
+      const { data, error } = await db.storage
+        .from("student-library")
+        .createSignedUrl("wounds-to-wings-2027.pdf", 600);
+      if (error) {
+        if (/not found|object not found/i.test(error.message || "")) {
+          return json({ error: "The Wounds to Wings reader is being prepared. Please check back shortly." }, 404);
+        }
+        throw error;
+      }
+      return json({ url: data.signedUrl, expiresIn: 600 });
+    }
+
     if (path === "/api/cbt/start" && req.method === "POST") {
       // Every CBT session requires a verified Google account with a claimed unique student username.
       const user = await requireGoogleUser(req);
