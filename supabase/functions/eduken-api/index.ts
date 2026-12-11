@@ -3385,6 +3385,40 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/admin/cbt/book/wounds-to-wings/upload" && req.method === "POST") {
+      // Keep the prescribed text in private Storage. Only an authenticated EDUKEN
+      // administrator can replace the single approved object.
+      await requireAdmin(req);
+      const contentType = req.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+        return json({ error: "Upload the PDF using the file picker." }, 415);
+      }
+      let form: FormData;
+      try { form = await req.formData(); }
+      catch { return json({ error: "The upload form could not be read. Please try again." }, 400); }
+      const file = form.get("file");
+      if (!(file instanceof File)) return json({ error: "Choose the Wounds to Wings PDF first." }, 400);
+      if (file.size < 8 || file.size > 20 * 1024 * 1024) {
+        return json({ error: "The PDF must be larger than 0 bytes and no more than 20 MB." }, 413);
+      }
+      if (file.type && file.type !== "application/pdf") {
+        return json({ error: "Only a PDF file is accepted." }, 415);
+      }
+      const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (new TextDecoder().decode(signature) !== "%PDF-") {
+        return json({ error: "The selected file does not have a valid PDF signature." }, 415);
+      }
+      const { error } = await db.storage
+        .from("student-library")
+        .upload("wounds-to-wings-2027.pdf", file, {
+          contentType: "application/pdf",
+          cacheControl: "3600",
+          upsert: true,
+        });
+      if (error) throw error;
+      return json({ uploaded: true, filename: "wounds-to-wings-2027.pdf", size: file.size });
+    }
+
     if (path === "/api/cbt/book/wounds-to-wings/url" && req.method === "GET") {
       // The book is stored in a private bucket. Only verified Google-signed-in students
       // may receive a short-lived URL; never expose a permanent public object URL.
