@@ -143,3 +143,27 @@
   .site .footer-main { grid-template-columns: minmax(0, 1fr) !important; }
   .site .footer-main > div:first-child { grid-column: auto; }
 }
+
+/* Mobile category filters: wrap chips onto additional lines instead of
+   clipping them beyond the visible viewport on narrow screens. */
+@media (max-width: 760px) {
+  .site .filters,
+  .site .filters.update-filters {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: visible !important;
+    gap: 8px !important;
+  }
+  .site .filters > button,
+  .site .filters.update-filters > button {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
