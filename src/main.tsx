@@ -6,6 +6,7 @@ import './index.css';
 import './public-copy-visibility.css';
 import './aggregate.css';
 import './platform-upgrade.css';
+import './mobile-readability.css';
 
 class RootErrorBoundary extends Component<
   { children: ReactNode },
