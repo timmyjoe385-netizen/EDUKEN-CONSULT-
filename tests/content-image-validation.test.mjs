@@ -26,3 +26,15 @@ test("enforces the 8 MB upload limit", () => {
   assert.equal(validateContentImageUpload({ filename: "notice.jpg", mimeType: "image/jpeg", fileSizeBytes: CONTENT_IMAGE_MAX_BYTES + 1 }).valid, false);
   assert.equal(validateContentImageUpload({ filename: "notice.jpg", mimeType: "image/jpeg", fileSizeBytes: 0 }).valid, false);
 });
+
+test("allows only public post images from EDUKEN's own image bucket", async () => {
+  const { isAllowedContentImageUrl } = await import("../supabase/functions/eduken-api/content-image-validation.mjs");
+  const base = "https://test-project.supabase.co";
+  assert.equal(isAllowedContentImageUrl(base + "/storage/v1/object/public/eduken-content-images/posts/abc123.jpg", base), true);
+  assert.equal(isAllowedContentImageUrl(base + "/storage/v1/object/public/eduken-content-images/posts/abc123.webp", base), true);
+  assert.equal(isAllowedContentImageUrl(base + "/storage/v1/object/public/other-bucket/posts/abc123.jpg", base), false);
+  assert.equal(isAllowedContentImageUrl("https://outside.example/posts/abc123.jpg", base), false);
+  assert.equal(isAllowedContentImageUrl(base + "/storage/v1/object/public/eduken-content-images/posts/abc123.svg", base), false);
+  assert.equal(isAllowedContentImageUrl("not-a-url", base), false);
+  assert.equal(isAllowedContentImageUrl(null, base), true);
+});
