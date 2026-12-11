@@ -5335,3 +5335,5 @@ html[data-theme="dark"] .eduken-alerts-push-card{background:#102f38;border-color
 .admin-content-image__replace { display:inline-flex !important; margin:10px 0 0 !important; padding:9px 12px; border:1px solid #cbdacf; border-radius:8px; background:#fff; color:#285e46 !important; font-size:11px !important; cursor:pointer; }
 .admin-content-image__error { margin:9px 0 0; color:#a43e3e; font-size:12px; }
 @media(max-width:620px) { .admin-content-image { padding:12px; } .admin-content-image__heading { align-items:flex-start; flex-direction:column; } .public-content-image { max-height:210px; } }
+
+.article-featured-image { display:block; width:min(980px,100%); max-height:520px; margin:28px auto 0; border-radius:18px; object-fit:contain; background:#edf3ee; }
