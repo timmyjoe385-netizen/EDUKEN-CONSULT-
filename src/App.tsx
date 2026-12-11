@@ -1964,7 +1964,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish, notifyBrowserPush: false } : {})}>
+                  <button className="primary" onClick={() => setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {})}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2278,7 +2278,7 @@ function App() {
                       String(form[field]).toLowerCase() === 'true' ||
                       String(form[field]) === '1';
                     const fieldLabel = field === 'notifyBrowserPush'
-                      ? 'Send optional browser push to subscribed students'
+                      ? 'Send browser push alerts when published'
                       : field
                         .replace(/_/g, ' ')
                         .replace(/([A-Z])/g, ' $1')

@@ -199,7 +199,7 @@ test("students do not see separate browser-push enable or disable controls in no
   const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(hub, /disableBrowserPush|PushSubscription\.optOut\(\)|Turn off browser notifications/);
   assert.doesNotMatch(hub, /Enable phone notifications/);
-  assert.match(hub, /Your EDUKEN inbox works automatically either way/);
+  assert.match(hub, /Your in-app inbox receives published EDUKEN updates automatically/);
 });
 
 
@@ -269,4 +269,45 @@ test("admin OAuth success closes the sign-in overlay before showing the dashboar
   assert.match(successTransition, /setAdminView\(true\)/);
   assert.match(successTransition, /setLoginOpen\(false\)/);
   assert.ok(successTransition.indexOf("setLoginOpen(false)") > successTransition.indexOf("setAdminView(true)"));
+});
+
+
+test("new opportunities, admissions and updates default to browser push while existing records remain unchanged", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /\['opportunities', 'admissions', 'updates'\]\.includes\(adminTab\)[\s\S]{0,220}notifyBrowserPush: true/);
+  const pushDefaults = readFileSync(new URL("../supabase/migrations/20261211090000_eduken_notifications_reliability.sql", import.meta.url), "utf8");
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(pushDefaults, new RegExp(`alter table public\\.${table}[\\s\\S]{0,180}alter column notify_browser_push set default true`, "i"));
+  }
+  assert.match(pushDefaults, /existing published rows are intentionally unchanged/i);
+});
+
+test("notification refresh and mark-as-read failures are visible and retryable", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const \[notificationError, setNotificationError\] = useState\(''\)/);
+  assert.match(hub, /setNotificationError\(error instanceof Error \? error\.message/);
+  assert.match(hub, /Notifications need attention/);
+  assert.match(hub, /Retry loading notifications/);
+  assert.match(hub, /const markRead = async \(id\?: string\): Promise<boolean>/);
+  assert.match(hub, /if \(!updated\) return;/);
+});
+
+
+test("notification settings do not expose inactive topic switches and link to the real email subscription form", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(hub, /TOPICS\.map|toggleTopic|api\.get\('\/api\/user\/topics'\)/);
+  assert.match(hub, /Email alerts are a separate opt-in service/);
+  assert.match(hub, /href="\/#email-alerts"/);
+});
+
+
+test("direct database publishing creates private in-app notifications without duplicating API fan-out", () => {
+  const fallback = readFileSync(new URL("../supabase/migrations/20261211093000_eduken_database_notification_fallback.sql", import.meta.url), "utf8");
+  assert.match(fallback, /current_setting\('request\.jwt\.claim\.role', true\) = 'service_role'/);
+  assert.match(fallback, /from auth\.users/);
+  assert.match(fallback, /on conflict \(user_id, source_key\) do nothing/i);
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(fallback, new RegExp(`create trigger ${table}_student_notification_fallback[\\s\\S]{0,220}on public\\.${table}`, "i"));
+  }
+  assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then[\s\S]{0,80}return new;/i);
 });

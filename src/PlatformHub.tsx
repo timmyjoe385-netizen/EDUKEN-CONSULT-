@@ -15,16 +15,6 @@ import {
 } from 'lucide-react';
 
 type Item = Record<string, any> & { id: string };
-const TOPICS = [
-  'Scholarships',
-  'Jobs',
-  'Internships',
-  'Admissions',
-  'Grants',
-  'Fellowships',
-  'Competitions',
-  'Remote Jobs',
-];
 const makeOpportunitySlug = (item: Item) =>
   item.slug ||
   String(item.title || item.id || '')
@@ -122,7 +112,7 @@ export default function PlatformHub({
   const [saved, setSaved] = useState<Item[]>([]);
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
-  const [topics, setTopics] = useState<string[]>([]);
+  const [notificationError, setNotificationError] = useState('');
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [open, setOpen] = useState('');
   const [query, setQuery] = useState('');
@@ -388,32 +378,17 @@ export default function PlatformHub({
     if (!auth.isGoogleSignedIn()) {
       notificationsRequestId.current += 1;
       setAlerts([]);
+      setNotificationError('');
       return;
     }
     try {
       const notices = await api.get('/api/user/notifications');
       if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-      setAlerts(notices.data.items || []);
-    } catch {
-      // Keep the existing inbox visible if a transient refresh fails.
-    }
-  };
-
-  const toggleTopic = async (topic: string) => {
-    // The cached profile can briefly be empty while secondary dashboard reads
-    // are loading. The persisted Google session is the source of truth here.
-    if (!auth.isGoogleSignedIn()) {
-      await signIn();
-      return;
-    }
-    const accountId = auth.getUser()?.id || '';
-    try {
-      const active = topics.includes(topic);
-      await api.post('/api/user/topics/' + (active ? 'unsubscribe' : 'subscribe'), { topic });
-      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-      await refresh();
+      setAlerts(Array.isArray(notices.data.items) ? notices.data.items : []);
+      setNotificationError('');
     } catch (error) {
-      setBrowserPushMessage(error instanceof Error ? error.message : 'Could not update this alert topic. Please try again.');
+      if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
+      setNotificationError(error instanceof Error ? error.message : 'Your notifications could not be loaded. Please try again.');
     }
   };
 
@@ -429,7 +404,7 @@ export default function PlatformHub({
       setSaved([]);
       setTracker([]);
       setAlerts([]);
-      setTopics([]);
+      setNotificationError('');
       setUser(null);
       setStudentUsername('');
       setWallet(null);
@@ -456,7 +431,7 @@ export default function PlatformHub({
       setSaved([]);
       setTracker([]);
       setAlerts([]);
-      setTopics([]);
+      setNotificationError('');
       setUser(null);
       setStudentUsername('');
       setWallet(null);
@@ -511,18 +486,21 @@ export default function PlatformHub({
       }
     }
 
-    const [saves, apps, notices, topicData, studentProfile] = await Promise.allSettled([
+    const [saves, apps, notices, studentProfile] = await Promise.allSettled([
       api.get('/api/user/saved'),
       api.get('/api/user/tracker'),
       api.get('/api/user/notifications'),
-      api.get('/api/user/topics'),
       api.get('/api/cbt/student-profile'),
     ]);
     if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
     if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
-    if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
-    if (topicData.status === 'fulfilled') setTopics(topicData.value.data.topics || []);
+    if (notices.status === 'fulfilled') {
+      setAlerts(Array.isArray(notices.value.data.items) ? notices.value.data.items : []);
+      setNotificationError('');
+    } else {
+      setNotificationError('Your notifications could not be loaded. Please try again.');
+    }
     if (studentProfile.status === 'fulfilled') setStudentUsername(studentProfile.value.data?.profile?.username || '');
     void refreshWallet();
     api.post('/api/user/reminders/check', {}).catch(() => undefined);
@@ -614,12 +592,20 @@ export default function PlatformHub({
     if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setOpen('tracker');
   };
 
-  const markRead = async (id?: string) => {
-    if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+  const markRead = async (id?: string): Promise<boolean> => {
+    if (!auth.isGoogleSignedIn()) { await signIn(); return false; }
     const accountId = auth.getUser()?.id || '';
-    await api.post('/api/user/notifications/read', id ? { id } : { all: true });
-    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-    await refresh();
+    try {
+      await api.post('/api/user/notifications/read', id ? { id } : { all: true });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return false;
+      await refreshNotifications();
+      return true;
+    } catch (error) {
+      if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) {
+        setNotificationError(error instanceof Error ? error.message : 'We could not update your notification. Please try again.');
+      }
+      return false;
+    }
   };
 
   const updateTracker = async (item: Item, status: string, notes: string) => {
@@ -1181,6 +1167,13 @@ export default function PlatformHub({
             <div><h3>Your notifications</h3><p>Updates selected for your EDUKEN account</p></div>
             <button type="button" className="eduken-alerts-mark" onClick={() => void markRead()} disabled={!alerts.some(item => !item.read)}><Check size={14} /> Mark all read</button>
           </div>
+          {notificationError ? (
+            <div className="analytics-error" role="alert" aria-live="assertive">
+              <b>Notifications need attention</b>
+              <p>{notificationError}</p>
+              <button type="button" className="secondary" onClick={() => void refreshNotifications()}>Retry loading notifications</button>
+            </div>
+          ) : null}
           <div className="eduken-alerts-filters" aria-label="Filter notifications">
             {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
               <button key={filter} type="button" className={notificationFilter === filter ? 'active' : ''} aria-pressed={notificationFilter === filter} onClick={() => setNotificationFilter(filter)}>
@@ -1207,7 +1200,8 @@ export default function PlatformHub({
               return category.includes(notificationFilter);
             }).map(item => (
               <button type="button" className={'eduken-alert-card ' + (item.read ? 'is-read' : 'is-unread')} key={item.id} onClick={() => {
-                void markRead(item.id).then(() => {
+                void markRead(item.id).then((updated) => {
+                  if (!updated) return;
                   const destination = typeof item.url === 'string' && item.url.startsWith('/') && !item.url.startsWith('//') ? item.url : '';
                   if (destination) window.location.assign(destination);
                 });
@@ -1223,16 +1217,10 @@ export default function PlatformHub({
             )) : <div className="eduken-alerts-empty"><span>🔔</span><strong>You're all caught up</strong><p>No notifications in this category right now. New EDUKEN updates will appear here.</p></div>}
           </div>
           <details className="eduken-alerts-settings">
-            <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
+            <summary><span>⚙️ Notification settings</span><small>Browser and email alerts</small></summary>
             <div className="eduken-alerts-settings-content">
-              <p className="eduken-alerts-push-card">Browser notifications are requested from the single Allow prompt at the top of the page. Your EDUKEN inbox works automatically either way.</p>
-              <h4>Topics you follow</h4>
-              {TOPICS.map(topic => {
-                const enabled = topics.includes(topic);
-                return <button type="button" role="switch" aria-checked={enabled} aria-label={topic + ' notifications'} className={'topic-row topic-switch-row ' + (enabled ? 'active' : '')} key={topic} onClick={() => void toggleTopic(topic)}>
-                  <span className="topic-switch-label">{topic}</span><span className="topic-switch-state"><span className="topic-switch-track" aria-hidden="true"><span className="topic-switch-thumb" /></span><b>{enabled ? 'ON' : 'OFF'}</b></span>
-                </button>;
-              })}
+              <p className="eduken-alerts-push-card">Your in-app inbox receives published EDUKEN updates automatically. Browser push alerts are sent when you allow notifications in your browser and a post is published with push alerts enabled. Email alerts are a separate opt-in service.</p>
+              <a className="secondary" href="/#email-alerts">Choose email alert categories</a>
             </div>
           </details>
         </Drawer>
