@@ -7,7 +7,7 @@ create or replace function public.create_eduken_content_notification_fallback()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, public, auth
 as $$
 declare
   v_item jsonb;
