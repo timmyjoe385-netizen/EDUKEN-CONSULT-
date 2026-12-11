@@ -39,3 +39,13 @@ The Supabase project previously used for isolated testing is named **EDUKEN Wall
 
 ## Safety and release status
 No question has been imported or published. No source PDF has been committed to GitHub or uploaded to the bucket. No production database change or deployment has been made. PR #287 remains draft and unmerged.
+
+
+## Answer-position balance and current workflow run — 11 December 2026
+- Rebalanced the correct-answer positions by moving each correct option text together with its answer key; answer explanations and correctness were not rewritten.
+- Re-audited all 16 CSVs: **100 rows**, 17 columns per row, non-empty options and valid keys; no structural errors.
+- Difficulty remains exactly **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
+- Correct-answer positions are now **A: 25, B: 25, C: 24, D: 26** — acceptably balanced.
+- The latest branch head at the time of this audit was `f00334d6a4c7cf0b7be9ba9bd7345428c61662d8`. Four workflows were found for this exact head: build, browser checks, wallet SQL integration and Cloudflare build/deploy were still running/pending when checked. Do not treat them as passed until completed.
+- Live production question-bank semantic comparison remains unavailable: the isolated `EDUKEN Wallet Test` project has no question-bank table, and production was not queried.
+- The PR remains draft and unmerged. No question import/publication, PDF upload, production DB change or production deployment has occurred.
