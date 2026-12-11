@@ -291,3 +291,11 @@ test("notification refresh and mark-as-read failures are visible and retryable",
   assert.match(hub, /const markRead = async \(id\?: string\): Promise<boolean>/);
   assert.match(hub, /if \(!updated\) return;/);
 });
+
+
+test("notification settings do not expose inactive topic switches and link to the real email subscription form", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(hub, /TOPICS\.map|toggleTopic|api\.get\('\/api\/user\/topics'\)/);
+  assert.match(hub, /Email alerts are a separate opt-in service/);
+  assert.match(hub, /href="\/#email-alerts"/);
+});
