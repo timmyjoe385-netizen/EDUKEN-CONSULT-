@@ -270,3 +270,24 @@ test("admin OAuth success closes the sign-in overlay before showing the dashboar
   assert.match(successTransition, /setLoginOpen\(false\)/);
   assert.ok(successTransition.indexOf("setLoginOpen(false)") > successTransition.indexOf("setAdminView(true)"));
 });
+
+
+test("new opportunities, admissions and updates default to browser push while existing records remain unchanged", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /\['opportunities', 'admissions', 'updates'\]\.includes\(adminTab\)[\s\S]{0,220}notifyBrowserPush: true/);
+  const pushDefaults = readFileSync(new URL("../supabase/migrations/20261211090000_eduken_notifications_reliability.sql", import.meta.url), "utf8");
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(pushDefaults, new RegExp(`alter table public\\.${table}[\\s\\S]{0,180}alter column notify_browser_push set default true`, "i"));
+  }
+  assert.match(pushDefaults, /existing published rows are intentionally unchanged/i);
+});
+
+test("notification refresh and mark-as-read failures are visible and retryable", () => {
+  const hub = readFileSync(new URL("../src/PlatformHub.tsx", import.meta.url), "utf8");
+  assert.match(hub, /const \[notificationError, setNotificationError\] = useState\(''\)/);
+  assert.match(hub, /setNotificationError\(error instanceof Error \? error\.message/);
+  assert.match(hub, /Notifications need attention/);
+  assert.match(hub, /Retry loading notifications/);
+  assert.match(hub, /const markRead = async \(id\?: string\): Promise<boolean>/);
+  assert.match(hub, /if \(!updated\) return;/);
+});
