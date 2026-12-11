@@ -23,3 +23,16 @@ export function validateContentImageUpload({ filename, mimeType, fileSizeBytes }
   }
   return { valid: true, extension };
 }
+
+export function isAllowedContentImageUrl(value, supabaseUrl) {
+  if (value === null || value === undefined || value === "") return true;
+  try {
+    const candidate = new URL(String(value));
+    const supabaseOrigin = new URL(String(supabaseUrl)).origin;
+    return candidate.origin === supabaseOrigin &&
+      candidate.pathname.startsWith("/storage/v1/object/public/eduken-content-images/posts/") &&
+      /\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
+  } catch {
+    return false;
+  }
+}
