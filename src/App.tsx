@@ -3238,6 +3238,7 @@ function App() {
             <div className="spotlight-grid">
               {featuredOpps.map(o => (
                 <article className="spotlight-card" key={o.id}>
+                  {o.image_url || o.imageUrl ? <img className="home-post-image" src={o.image_url || o.imageUrl} alt={o.title + " image"} loading="lazy" /> : null}
                   <div className="spotlight-top">
                     <span className="tag">{o.category || 'Opportunity'}</span>
                     <span className={'opportunity-status opportunity-status--' + opportunityStatus(o).toLowerCase().replace(/\s+/g, '-')}>{opportunityStatus(o)}</span>
@@ -3279,6 +3280,7 @@ function App() {
             <div className="spotlight-grid">
               {closingSoon.map(o => (
                 <article className="spotlight-card closing-card" key={o.id}>
+                  {o.image_url || o.imageUrl ? <img className="home-post-image" src={o.image_url || o.imageUrl} alt={o.title + " image"} loading="lazy" /> : null}
                   <div className="spotlight-top">
                     <span className="tag">{o.category || 'Opportunity'}</span>
                     <span className="deadline-pill">⏳ {o.deadline}</span>
@@ -3321,6 +3323,7 @@ function App() {
             <div className="newsroom-grid">
               {visibleUpdates.slice(0, 3).map(x => (
                 <article className="newsroom-card" key={x.id}>
+                  {x.image_url || x.imageUrl ? <img className="home-post-image" src={x.image_url || x.imageUrl} alt={x.title + " image"} loading="lazy" /> : null}
                   <div className="newsroom-top">
                     <span className="tag">{x.category || 'Update'}</span>
                     {x.verified ? (
@@ -3551,6 +3554,7 @@ function App() {
             ) : (
               filteredAdmissions.map(a => (
                 <article className="admission-card" id={'admission-' + a.id} key={a.id}>
+                  {a.image_url || a.imageUrl ? <img className="home-post-image" src={a.image_url || a.imageUrl} alt={a.school + " image"} loading="lazy" /> : null}
                   <div className="admission-top">
                     <span>{a.type || 'Admission'}</span>
                     {a.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}
