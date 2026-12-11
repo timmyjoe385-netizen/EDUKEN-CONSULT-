@@ -299,3 +299,15 @@ test("notification settings do not expose inactive topic switches and link to th
   assert.match(hub, /Email alerts are a separate opt-in service/);
   assert.match(hub, /href="\/#email-alerts"/);
 });
+
+
+test("direct database publishing creates private in-app notifications without duplicating API fan-out", () => {
+  const fallback = readFileSync(new URL("../supabase/migrations/20261211093000_eduken_database_notification_fallback.sql", import.meta.url), "utf8");
+  assert.match(fallback, /current_setting\('request\.jwt\.claim\.role', true\) = 'service_role'/);
+  assert.match(fallback, /from auth\.users/);
+  assert.match(fallback, /on conflict \(user_id, source_key\) do nothing/i);
+  for (const table of ["opportunities", "admissions", "updates"]) {
+    assert.match(fallback, new RegExp(`create trigger ${table}_student_notification_fallback[\\s\\S]{0,220}on public\\.${table}`, "i"));
+  }
+  assert.match(fallback, /if tg_op = 'UPDATE' and coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then return new;/i);
+});
