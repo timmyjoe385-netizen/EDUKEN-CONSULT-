@@ -3423,7 +3423,13 @@ Deno.serve(async (req) => {
       // Keep the source file private. Authenticated students receive temporary links
       // for in-browser reading and a download attachment; downloaded copies remain
       // on their own devices and can be read offline without an expiry.
-      await requireGoogleUser(req);
+      const user = await requireGoogleUser(req);
+      const { data: studentProfile, error: studentProfileError } = await db.from("cbt_student_profiles")
+        .select("username").eq("user_id", user.id).maybeSingle();
+      if (studentProfileError) throw studentProfileError;
+      if (!studentProfile?.username) {
+        return json({ error: "Complete your free EDUKEN student registration and create a CBT username to read or download this book." }, 403);
+      }
       const storage = db.storage.from("student-library");
       const [{ data: reader, error: readerError }, { data: download, error: downloadError }] = await Promise.all([
         storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400),
