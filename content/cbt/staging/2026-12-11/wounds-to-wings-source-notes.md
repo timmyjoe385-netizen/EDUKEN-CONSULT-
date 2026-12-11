@@ -137,3 +137,79 @@ The following details were checked against the original scanned page images, not
 - He searches for work at shops, cafés, hotels and small restaurants, but repeatedly hears that they are not hiring or already have staff.
 - As evening approaches, exhausted and hungry, Ade finds a building identified by a sign as “The Pathfinder Orphanage” and sits on a nearby bench to rest.
 - This is only the opening page of Chapter 5. The necklace incident, discovery of the white substance and subsequent events need further page-image checking before question drafting.
+
+
+## Manual page-image verification — continuation through the end of the supplied book
+
+The following is a source-navigation record from direct review of the remaining scanned pages. Printed page numbers are those shown on the book pages. Some passages are dense and OCR is imperfect; question writers must still check the cited page image before finalising any stem, option, answer or explanation.
+
+### Chapter 5 — Through the Milestone (printed pp. 31–36; scanned PDF pp. 32–37)
+- Printed p. 32: After leaving the Deji household, Ade finds the Pathfinder Orphanage. The name recalls his father's story of meeting Ade's mother at an orphanage. Ade understands the coincidence as a reason to turn his suffering into determination to help future generations.
+- Printed p. 32: Ade remembers that both his parents had been connected to the orphanage; his mother had been raised there and later visited during a university break when his father met her.
+- Printed pp. 32–33: Jerry, Ade's former secondary-school friend, finds him and offers him a lift. Jerry says he has changed and has money. Ade is taken to Jerry's home and meets Jerry's associates.
+- Printed pp. 33–34: Ade explains that Mrs Deji claimed to have found cocaine in his bag after her golden bracelet went missing. Jerry reveals that he and his associates engage in “strategic robbery” and tries to recruit Ade. Ade refuses, shocked by the weapons and the criminal lifestyle.
+- Printed p. 34: Jerry argues that he is doing it for his family and tries to make the robbery sound justified. Ade challenges him and says he will not join. Jerry's group becomes threatening; Ade leaves the encounter.
+- Printed pp. 35–36: Ade sits outside and uses his phone's recorder. He overhears a man identified as Dominic Otche reporting that the operation has been completed and that everyone has received payment. The driver calls him “the smart killer”; Dominic says he killed for their sake. The exchange later becomes important evidence.
+- Editorial caution: Do not conflate the earlier missing golden bracelet at the Deji home with the later criminal operation or the separate hotel murder trial. Keep the identities and events distinct.
+
+### Chapter 6 — Gratitude (printed pp. 37–40; scanned PDF pp. 38–41)
+- Printed p. 37: Ade wakes outside the hotel at about 6:30 a.m. The gateman questions him, checks his bag and learns that he is an orphan looking for somewhere to stay. The gateman shows compassion and lets him enter the compound.
+- Printed pp. 37–38: The gateman explains that appearances do not reveal character and shares a Yoruba saying about not rejecting everyone because some people are bad. Ade recognises the lesson from his father's advice.
+- Printed p. 38: The man introduces himself as Nagoma Maikasua, from Katsina State, and explains the meaning of his name in his culture. He asks Ade to tell his story and listens sympathetically.
+- Printed pp. 38–39: Nagoma says pain should not define a person; suffering may teach lessons, but hard work makes the difference. He reflects on gratitude and on the idea that events may have meaning beyond coincidence.
+- Printed p. 39: Nagoma explains that he is not merely a gateman; he is the driver to Mrs Bunmi Akintunde, the owner of the hotel. He describes how her mentorship changed his mindset and taught him to mind his own business and take responsibility for his future.
+- Printed pp. 39–40: Nagoma explains that Mrs Bunmi is facing an ongoing trial and that the hotel is quiet because of threats. He says he intends to attend her next court appearance and agrees that Ade may accompany him.
+- Printed p. 40: Nagoma offers Ade a place at his factory. He explains that wealth should not change a person's principles or standards and says he is not defined by the shoes he wears or the job he performs. He also says he is the driver, not the gateman, and recounts how Mrs Bunmi's mentorship changed his thinking.
+- Editorial caution: Nagoma's first appearance is as the person Ade assumes to be the gateman. He later clarifies his actual role as Mrs Bunmi's driver. Avoid presenting “gateman” as his established occupation.
+
+### Chapter 7 — The Verdict (printed pp. 41–44; scanned PDF pp. 42–45)
+- Printed p. 41: The chapter opens in court during the trial of Mrs Bunmi Akintunde, who is accused in connection with the death of Mrs Clara. Mrs Bunmi is presented as the defendant; Mr Dominic Otche is associated with the prosecution side.
+- Printed pp. 41–42: The prosecution questions Mrs Bunmi about the event and the drink. She says she did not drink the drink in question. Her lawyer responds that she does not drink alcohol and that the drink had been replaced. The courtroom exchanges include objections and rulings by the judge.
+- Printed pp. 42–43: The prosecution calls Miss Zani, a hotel room attendant who was present at the event and had offered help to the defendant. Nagoma recognises her and reacts with shock and disappointment.
+- Printed p. 43: Ade recognises Zani as connected to the earlier events he witnessed. He remembers Dominic and the conversation he recorded, and understands that Mrs Bunmi is being wrongly accused.
+- Printed pp. 43–44: Ade and Nagoma discuss the significance of Zani's appearance. The court proceedings continue, with testimony and questions about the events surrounding Mrs Clara's death. Check the page image before using any specific courtroom answer or sequence.
+- Editorial caution: The court trial involves Mrs Clara's death and the drink at the hotel. Do not describe the case as the golden-bracelet incident at the Deji home.
+
+### Chapter 8 — The Written Words (printed pp. 45–48; scanned PDF pp. 46–49)
+- Printed p. 45: After the testimony, the judge asks whether relatives or friends have anything to say. Ade stands and declares that Mrs Bunmi is innocent and asks permission to present evidence.
+- Printed pp. 45–46: Ade gives sworn testimony, recounts the earlier encounter involving Dominic and his associate, and presents the voice recording. The audio is played in court and changes the atmosphere; Dominic reacts with shame and anger.
+- Printed p. 46: Nagoma embraces Ade after the recording is heard. The judge delivers the verdict and the court records a victory for Mrs Bunmi.
+- Printed pp. 46–47: Mrs Bunmi expresses gratitude and asks about Ade's story and ambitions. Ade explains his experiences and his desire to become an ophthalmologist.
+- Printed pp. 47–48: Mrs Bunmi and her lawyer work to gather evidence and secure justice. The chapter reflects on courage, truth, corruption and the importance of speaking up. Ade's testimony and the recording are central to changing the case.
+- Editorial caution: The source passage directly supports that Ade presents the recording and that the verdict is a victory for Mrs Bunmi. Confirm the exact legal wording of the verdict on the page image before using “acquitted” as a keyed term.
+
+### Chapter 9 — The Four Letters of Love (printed pp. 49–54; scanned PDF pp. 50–55)
+- Printed p. 49: Ade accompanies Mrs Bunmi and others to a prison to extend love and care to inmates. The chapter discusses four aspects or “letters” of love, personal growth, character, and the value of giving.
+- Printed pp. 49–50: Ade's education and ambitions progress. He studies medicine and surgery and later becomes an ophthalmologist. The source describes his development and his commitment to helping people with eye conditions.
+- Printed pp. 50–51: Conversations address marriage preparation and the difference between being ready for marriage and merely wanting to marry. The discussion emphasises discipline, character, preparation and understanding.
+- Printed pp. 51–53: Nagoma discusses how a person's environment and associations influence behaviour and outlook. The examples include a garden and the way plants can be affected by the conditions around them. The text cautions against allowing negative surroundings to determine one's future.
+- Printed pp. 52–54: Ade encounters Simi again while she is selling on the street. He recognises her, calls her, and the two reconnect. The conversation reveals that Simi has continued to care about him and that their lives have taken different paths.
+- Printed p. 54: Simi is introduced to Mrs Bunmi and Nagoma. The meeting is emotional and the group welcomes her.
+- Editorial caution: The title's “four letters” should not be turned into a list of four concepts until the exact wording and labels on the opening pages have been checked individually. The chapter also includes separate discussions of marriage, character and environment; do not automatically treat those as the four letters.
+
+### Chapter 10 — The Cost of Freedom (printed pp. 55–60; scanned PDF pp. 56–61)
+- Printed p. 55: Ade and the group arrive at a prison. An officer directs them through the entrance and explains the security procedures. They are taken to the prison area where inmates are held.
+- Printed pp. 55–56: The visitors meet inmates, including Jimmy. The conversation turns to addiction, habits, personal responsibility and the possibility of changing one's life.
+- Printed pp. 56–57: Jimmy speaks about his addiction and the difficulty of stopping. Ade explains that addiction is not simply a matter of saying “I don't want to do it”; a person needs to understand the habit, change the environment and replace harmful routines with constructive ones.
+- Printed pp. 57–58: Ade explains how habits are formed and strengthened through repetition. The brain adapts to repeated behaviour; new routines require discipline and consistent practice. He encourages Jimmy to replace the harmful habit with a positive activity rather than merely trying to suppress it.
+- Printed pp. 58–59: The conversation continues about taking responsibility, being patient with change and building a different future. Ade encourages Jimmy to focus on what he can control and to keep practising better habits.
+- Printed p. 60: The chapter closes with the idea that freedom involves more than physical release; people must also free themselves from destructive habits and patterns.
+- Editorial caution: Do not oversimplify the book's discussion as saying addiction can be overcome by willpower alone. The text stresses environment, replacement routines, repeated practice and persistence.
+
+### Chapter 11 — Collision (printed pp. 61–65; scanned PDF pp. 62–66)
+- Printed p. 61: The chapter opens with Ade's mother-in-law, Mrs Deji, having retinal detachment. Ade, now an ophthalmologist, assesses her. The doctor explains that she has a complicated history of eye problems and that the condition has progressed.
+- Printed pp. 61–62: The text explains that Mrs Deji's sight has worsened and that she has been unable to see properly. Ade takes responsibility for arranging specialist care and a complex procedure to repair the retinal damage.
+- Printed p. 62: Ade asks Simi to keep the situation private. He explains that he is not acting out of revenge and that he wants to help because it is the right thing to do. He assembles a specialist team and prepares for surgery.
+- Printed pp. 62–63: The surgical team performs the procedure, including work to reattach the retina. The text describes the procedure and the team's coordinated efforts. The operation is successful.
+- Printed p. 63: Mrs Deji's recovery begins. She is moved to the recovery area, and the family waits for signs of restored vision. Simi and the others are emotionally overwhelmed.
+- Printed pp. 63–64: Mrs Deji gradually regains sight and recognises Ade. She apologises for the way she treated him and expresses remorse. Ade responds with forgiveness and compassion.
+- Printed p. 64: Ade reflects on the meaning of forgiveness and the second chance to correct past mistakes. He thanks the team and reconnects with the people around him.
+- Printed p. 64: Jimmy sends a message saying that he has remained consistent in building new habits and has a new person with a renewed sense of purpose. This closes the narrative with the theme of change.
+- Editorial correction confirmed from the page images: Mrs Deji is the person with retinal detachment and vision loss. Simi is not the patient.
+
+## End-of-source status and editorial limits
+- The supplied story pages end at printed p. 64; the remaining scanned pages contain the back-cover description and an unrelated UTME WhatsApp group invitation page.
+- The full 11-chapter plot has now been manually navigated through the supplied page images. The notes above are an editorial map, not a substitute for question-level evidence checking.
+- Before marking any Wounds to Wings item approved, record its exact printed page, confirm the stem and correct option against the image, ensure distractors are unambiguously wrong, and verify that the explanation does not introduce unsupported facts.
+- Preserve the book's own terminology and character names. Flag inconsistencies instead of silently correcting them.
+- No Wounds to Wings questions are yet certified by this source review. Drafting and review are the next separate stage.
