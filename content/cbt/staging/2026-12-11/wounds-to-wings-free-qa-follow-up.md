@@ -1,0 +1,66 @@
+# Wounds to Wings — free QA follow-up (11 December 2026)
+
+## Scope
+The staged Wounds to Wings Use of English set contains 100 original questions across 16 CSV files in PR #287. The uploaded 67-page scanned PDF was reopened for source checking. No paid browser automation was used. No production resources were changed.
+
+## Combined structural audit
+- **100 question rows** across 16 CSV files.
+- Every row has exactly **17 columns**, four non-empty answer options, a valid A–D answer key, an explanation and source/provenance/licensing metadata.
+- No exact duplicate question stems were found after case/punctuation normalisation.
+- Difficulty totals meet the approved blueprint exactly: **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
+- Correct-answer position totals after recent editorial revisions: **A: 30, B: 36, C: 19, D: 15**. This remains too uneven for a polished practice set and needs balancing while preserving the keyed correct answer.
+- This is a structural audit, not full editorial approval. Each answer/explanation and distractor still needs source-level review.
+
+## Semantic review — corrections made
+A manual comparison of the pilot and expansion set found several near-duplicate concepts that an exact-stem check cannot detect. Six overlapping expansion items were replaced with distinct source-based items covering:
+- money as a by-product of meaningful work and impact (printed pp. 7–8);
+- Picasso's example and developing one's own potential (printed pp. 9–10);
+- the father's regret about not spending enough time with his late wife (printed p. 9);
+- Jimmy's repeated negative self-talk and attention to the unwanted habit (printed p. 58);
+- Ade's reflection on unrealised potential among prisoners (printed p. 60);
+- Jimmy's 'Home Away' artwork and hope for a new beginning (printed pp. 56–57).
+
+The updated expansion file passed the combined 17-column parser. These changes preserve the 100-row total and the approved difficulty totals. A broader semantic comparison across all 100 items is still required.
+
+## Staged files
+Sixteen CSV files remain staged under `content/cbt/staging/2026-12-11/`, with 100 rows total. The 16 filenames are listed in the PR changed-files tab.
+
+## Environment and live-bank comparison limitation
+The Supabase project previously used for isolated testing is named **EDUKEN Wallet Test**. Its public schema contains service, wallet, admissions, notifications and CBT attempt/profile tables, but no live question-bank table. It is therefore not an appropriate source for comparing the 100 staged questions against the production Use of English question bank. Production was not queried or modified. The semantic duplicate check against the live bank remains unverified.
+
+## Required release work
+1. Finish a full editorial review of every correct answer and explanation against the printed source pages; inspect distractor plausibility and remove ambiguous items.
+2. Balance correct-answer positions to approximately 25 per option, moving each correct option together with its key and preserving answer meaning.
+3. Run semantic duplicate screening against the actual production Use of English question bank using an approved read-only/export path. Do not use the unrelated isolated wallet-test project as a substitute.
+4. Run the complete importer dry-run and inspect row counts/rejections before any import.
+5. Upload the authorised PDF to the isolated private bucket through the admin-only upload screen and test reader/download access with an authorised Google-authenticated student account and a logged-out account. The PDF has not been uploaded and this end-to-end test remains outstanding.
+6. Rerun final-head workflows and preview checks. Earlier green workflows on prior commits do not validate the latest head.
+7. Keep PR #287 draft until all release gates pass. Production merge/deploy requires separate explicit owner approval.
+
+## Safety and release status
+No question has been imported or published. No source PDF has been committed to GitHub or uploaded to the bucket. No production database change or deployment has been made. PR #287 remains draft and unmerged.
+
+
+## Answer-position balance and current workflow run — 11 December 2026
+- Rebalanced the correct-answer positions by moving each correct option text together with its answer key; answer explanations and correctness were not rewritten.
+- Re-audited all 16 CSVs: **100 rows**, 17 columns per row, non-empty options and valid keys; no structural errors.
+- Difficulty remains exactly **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
+- Correct-answer positions are now **A: 25, B: 25, C: 24, D: 26** — acceptably balanced.
+- The latest branch head at the time of this audit was `f00334d6a4c7cf0b7be9ba9bd7345428c61662d8`. Four workflows were found for this exact head: build, browser checks, wallet SQL integration and Cloudflare build/deploy were still running/pending when checked. Do not treat them as passed until completed.
+- Live production question-bank semantic comparison remains unavailable: the isolated `EDUKEN Wallet Test` project has no question-bank table, and production was not queried.
+- The PR remains draft and unmerged. No question import/publication, PDF upload, production DB change or production deployment has occurred.
+
+
+## Workflow completion detail — 11 December 2026
+- The workflow set associated with code head `f00334d6a4c7cf0b7be9ba9bd7345428c61662d8` has now completed:
+  - Website build: **passed**.
+  - Validation/security regression tests: **passed**.
+  - Wallet/CBT SQL integration on disposable PostgreSQL: **passed**.
+  - Isolated preview Worker deployment: **passed**.
+  - Real CBT preview Chromium smoke test: **passed**.
+  - Public preview mobile Chromium smoke test: **passed**.
+  - Production deployment job: **skipped**.
+  - Separate public website Playwright workflow: **cancelled during dependency installation**; its remaining test steps were skipped. This is not a passing browser test.
+- These results are for the code head above, not the later documentation-only head. No workflow runs were returned for documentation head `aec946bb6fac0f870bcb7dac511461eb03492439`.
+- Importer review: the existing admin import endpoint immediately creates a completed import batch and inserts eligible questions as **drafts**; it is not a dry-run endpoint. No import request was sent. A true no-write dry-run must be added or the importer must be exercised only in the isolated preview database with explicit admin access.
+- The source PDF is still absent from the private bucket, so signed reader/download links cannot yet be tested end-to-end.

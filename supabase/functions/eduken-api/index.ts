@@ -3348,6 +3348,23 @@ Deno.serve(async (req) => {
         seenInBatch.add(fingerprint);
         return true;
       });
+      // A dry run performs validation and read-only duplicate checks only. It
+      // deliberately returns before creating an import batch or writing questions.
+      if (body.dryRun === true) {
+        const duplicates = errors.filter(item => String(item.type).startsWith("duplicate")).length;
+        const invalid = errors.filter(item => item.type === "invalid").length;
+        return json({
+          dryRun: true,
+          filename: String(body.filename || "").trim().slice(0, 200),
+          totalRows: prepared.totalRows,
+          validRows: prepared.valid.length,
+          eligibleRows: candidates.length,
+          duplicates,
+          invalid,
+          errors,
+          writesPerformed: false,
+        });
+      }
       const { data: batch, error: batchError } = await db.from("cbt_question_imports").insert({
         filename: String(body.filename || "").trim().slice(0, 200),
         source_label: String(body.sourceLabel || "").trim().slice(0, 200),
@@ -3385,6 +3402,66 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/admin/cbt/book/wounds-to-wings/upload" && req.method === "POST") {
+      // Keep the prescribed text in private Storage. Only an authenticated EDUKEN
+      // administrator can replace the single approved object.
+      await requireAdmin(req);
+      const contentType = req.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+        return json({ error: "Upload the PDF using the file picker." }, 415);
+      }
+      let form: FormData;
+      try { form = await req.formData(); }
+      catch { return json({ error: "The upload form could not be read. Please try again." }, 400); }
+      const file = form.get("file");
+      if (!(file instanceof File)) return json({ error: "Choose the Wounds to Wings PDF first." }, 400);
+      if (file.size < 8 || file.size > 20 * 1024 * 1024) {
+        return json({ error: "The PDF must be larger than 0 bytes and no more than 20 MB." }, 413);
+      }
+      if (file.type && file.type !== "application/pdf") {
+        return json({ error: "Only a PDF file is accepted." }, 415);
+      }
+      const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (new TextDecoder().decode(signature) !== "%PDF-") {
+        return json({ error: "The selected file does not have a valid PDF signature." }, 415);
+      }
+      const { error } = await db.storage
+        .from("student-library")
+        .upload("wounds-to-wings-2027.pdf", file, {
+          contentType: "application/pdf",
+          cacheControl: "3600",
+          upsert: true,
+        });
+      if (error) throw error;
+      return json({ uploaded: true, filename: "wounds-to-wings-2027.pdf", size: file.size });
+    }
+
+    if (path === "/api/cbt/book/wounds-to-wings/url" && req.method === "GET") {
+      // Keep the source file private. Authenticated students receive temporary links
+      // for in-browser reading and a download attachment; downloaded copies remain
+      // on their own devices and can be read offline without an expiry.
+      const user = await requireGoogleUser(req);
+      const { data: studentProfile, error: studentProfileError } = await db.from("cbt_student_profiles")
+        .select("username").eq("user_id", user.id).maybeSingle();
+      if (studentProfileError) throw studentProfileError;
+      if (!studentProfile?.username) {
+        return json({ error: "Complete your free EDUKEN student registration and create a CBT username to read or download this book." }, 403);
+      }
+      const storage = db.storage.from("student-library");
+      const [{ data: reader, error: readerError }, { data: download, error: downloadError }] = await Promise.all([
+        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400),
+        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400, { download: true }),
+      ]);
+      const error = readerError || downloadError;
+      if (error) {
+        if (/not found|object not found/i.test(error.message || "")) {
+          return json({ error: "The Wounds to Wings reader is being prepared. Please check back shortly." }, 404);
+        }
+        throw error;
+      }
+      return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 86400 });
+    }
+
     if (path === "/api/cbt/start" && req.method === "POST") {
       // Every CBT session requires a verified Google account with a claimed unique student username.
       const user = await requireGoogleUser(req);
@@ -3399,6 +3476,7 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
       const subject = String(body.subject || "").trim().slice(0, 120);
+      const topic = String(body.topic || "").trim().slice(0, 200);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
@@ -3433,9 +3511,11 @@ Deno.serve(async (req) => {
       };
       let rows: any[] = [];
       if (mode === "practice") {
-        const { data, error } = await db.from("cbt_questions")
+        let practiceQuery = db.from("cbt_questions")
           .select("id,exam_type,subject,topic,subtopic,question_text,options,correct_option,explanation,difficulty")
-          .eq("status", "published").eq("subject", subject).limit(500);
+          .eq("status", "published").eq("subject", subject);
+        if (topic) practiceQuery = practiceQuery.eq("topic", topic);
+        const { data, error } = await practiceQuery.limit(500);
         if (error) throw error;
         rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
       } else {
