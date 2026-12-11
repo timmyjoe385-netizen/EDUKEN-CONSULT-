@@ -392,7 +392,7 @@ export default function PlatformHub({
     }
   };
 
-remove inactive topic toggle  const refresh = async () => {
+  const refresh = async () => {
     const requestId = ++dashboardRequestId.current;
     const accountId = auth.getUser()?.id || '';
     if (!auth.isGoogleSignedIn()) {
