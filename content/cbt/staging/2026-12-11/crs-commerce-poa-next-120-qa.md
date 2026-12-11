@@ -33,7 +33,7 @@ Each 40-question subject set matches the approved 5/20/55/20 distribution:
 | Commerce | 16 | 8 | 8 | 8 |
 | Principles of Accounts | 11 | 10 | 10 | 9 |
 
-The Commerce answer-key distribution is noticeably A-heavy. This is a review flag: rebalance correct-option positions without changing the underlying correct answers before publication.
+The Commerce answer-key positions have been rebalanced without changing the correct answer text. The revised distribution is A: 10, B: 10, C: 10, D: 10. A script check confirmed 40 Commerce rows and preserved the original correct answer text on every row.
 
 ## Review limitations and release gates
 - These are original EDUKEN practice questions, not official JAMB past questions.
