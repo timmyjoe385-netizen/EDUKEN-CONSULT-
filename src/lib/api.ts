@@ -150,7 +150,9 @@ const request = async (
   }
   const session = await validSession(sessionOverride);
   const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   headers.set('apikey', SUPABASE_KEY);
   if (session?.access_token)
     headers.set('Authorization', 'Bearer ' + session.access_token);
@@ -206,6 +208,8 @@ export const api = {
   get: (path: string) => getOnce(path),
   post: (path: string, body: any) =>
     request(path, { method: 'POST', body: JSON.stringify(body ?? {}) }),
+  upload: (path: string, body: FormData) =>
+    request(path, { method: 'POST', body }),
   put: (path: string, body: any) =>
     request(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   delete: (path: string) => request(path, { method: 'DELETE' }),
