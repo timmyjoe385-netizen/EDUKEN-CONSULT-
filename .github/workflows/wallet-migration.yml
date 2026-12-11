@@ -37,6 +37,33 @@ jobs:
           postgres:16
           psql -h 127.0.0.1 -U postgres -d eduken_wallet_test
           -v ON_ERROR_STOP=1 -f /workspace/tests/sql/wallet-migration-fixture.sql
+      - name: Create EDUKEN notification content tables in disposable PostgreSQL
+        run: >-
+          docker run --rm --network host
+          -v "$GITHUB_WORKSPACE:/workspace"
+          -e PGPASSWORD=postgres
+          postgres:16
+          psql -h 127.0.0.1 -U postgres -d eduken_wallet_test
+          -v ON_ERROR_STOP=1 -f /workspace/tests/sql/eduken-notification-migration-fixture.sql
+      - name: Apply and verify EDUKEN notification migrations in disposable PostgreSQL
+        run: |
+          set -e
+          for migration in \\
+            20261202090000_eduken_alerts_notification_metadata.sql \\
+            20261202093000_eduken_alerts_browser_push.sql \\
+            20261211090000_eduken_notifications_reliability.sql \\
+            20261211093000_eduken_database_notification_fallback.sql; do
+            docker run --rm --network host \\
+              -v "$GITHUB_WORKSPACE:/workspace" \\
+              -e PGPASSWORD=postgres postgres:16 \\
+              psql -h 127.0.0.1 -U postgres -d eduken_wallet_test \\
+              -v ON_ERROR_STOP=1 -f "/workspace/supabase/migrations/$migration"
+          done
+          docker run --rm --network host \\
+            -v "$GITHUB_WORKSPACE:/workspace" \\
+            -e PGPASSWORD=postgres postgres:16 \\
+            psql -h 127.0.0.1 -U postgres -d eduken_wallet_test \\
+            -v ON_ERROR_STOP=1 -f /workspace/tests/sql/eduken-notification-migration-smoke.sql
       - name: Apply payment ledger schema migration in disposable PostgreSQL
         run: >-
           docker run --rm --network host
