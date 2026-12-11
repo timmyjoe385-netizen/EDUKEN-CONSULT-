@@ -2529,6 +2529,7 @@ function App() {
             </span>
             <h1>{activeOpportunity.title}</h1>
             <p>{activeOpportunity.description}</p>
+            {activeOpportunity.image_url || activeOpportunity.imageUrl ? <img className="article-featured-image" src={activeOpportunity.image_url || activeOpportunity.imageUrl} alt={activeOpportunity.title + " image"} /> : null}
             <div className="article-meta">
               <span>
                 📅 Deadline:{' '}
