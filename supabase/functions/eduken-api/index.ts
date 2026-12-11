@@ -16,7 +16,7 @@ import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
-import { validateContentImageUpload } from "./content-image-validation.mjs";
+import { validateContentImageUpload, isAllowedContentImageUrl } from "./content-image-validation.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -249,21 +249,8 @@ async function scoped(table: string, userId: string) {
   return data ?? [];
 }
 
-function isAllowedContentImageUrl(value: unknown) {
-  if (value === null || value === undefined || value === "") return true;
-  try {
-    const candidate = new URL(String(value));
-    const supabaseOrigin = new URL(url).origin;
-    return candidate.origin === supabaseOrigin &&
-      candidate.pathname.startsWith("/storage/v1/object/public/eduken-content-images/posts/") &&
-      /\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
-  } catch {
-    return false;
-  }
-}
-
 async function removeStoredContentImage(imageUrl: unknown) {
-  if (!isAllowedContentImageUrl(imageUrl)) return;
+  if (!isAllowedContentImageUrl(imageUrl, url)) return;
   try {
     const parsed = new URL(String(imageUrl));
     const prefix = "/storage/v1/object/public/eduken-content-images/";
@@ -3938,7 +3925,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
-        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url)) {
+        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url, url)) {
           return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         }
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
@@ -3991,7 +3978,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
-        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url)) {
+        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url, url)) {
           return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         }
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
