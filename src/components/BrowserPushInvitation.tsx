@@ -27,6 +27,14 @@ export default function BrowserPushInvitation() {
     };
   }, []);
 
+  // A successful permission confirmation is a temporary toast, not a permanent
+  // banner. Clear it automatically so it never blocks the student's screen.
+  useEffect(() => {
+    if (message !== 'EDUKEN notifications are enabled on this device.') return;
+    const timeoutId = window.setTimeout(() => setMessage(''), 3500);
+    return () => window.clearTimeout(timeoutId);
+  }, [message]);
+
   useEffect(() => {
     let active = true;
     if (!user?.id || !auth.isGoogleSignedIn()) {
