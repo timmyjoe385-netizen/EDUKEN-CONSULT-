@@ -49,3 +49,18 @@ No question has been imported or published. No source PDF has been committed to 
 - The latest branch head at the time of this audit was `f00334d6a4c7cf0b7be9ba9bd7345428c61662d8`. Four workflows were found for this exact head: build, browser checks, wallet SQL integration and Cloudflare build/deploy were still running/pending when checked. Do not treat them as passed until completed.
 - Live production question-bank semantic comparison remains unavailable: the isolated `EDUKEN Wallet Test` project has no question-bank table, and production was not queried.
 - The PR remains draft and unmerged. No question import/publication, PDF upload, production DB change or production deployment has occurred.
+
+
+## Workflow completion detail — 11 December 2026
+- The workflow set associated with code head `f00334d6a4c7cf0b7be9ba9bd7345428c61662d8` has now completed:
+  - Website build: **passed**.
+  - Validation/security regression tests: **passed**.
+  - Wallet/CBT SQL integration on disposable PostgreSQL: **passed**.
+  - Isolated preview Worker deployment: **passed**.
+  - Real CBT preview Chromium smoke test: **passed**.
+  - Public preview mobile Chromium smoke test: **passed**.
+  - Production deployment job: **skipped**.
+  - Separate public website Playwright workflow: **cancelled during dependency installation**; its remaining test steps were skipped. This is not a passing browser test.
+- These results are for the code head above, not the later documentation-only head. No workflow runs were returned for documentation head `aec946bb6fac0f870bcb7dac511461eb03492439`.
+- Importer review: the existing admin import endpoint immediately creates a completed import batch and inserts eligible questions as **drafts**; it is not a dry-run endpoint. No import request was sent. A true no-write dry-run must be added or the importer must be exercised only in the isolated preview database with explicit admin access.
+- The source PDF is still absent from the private bucket, so signed reader/download links cannot yet be tested end-to-end.
