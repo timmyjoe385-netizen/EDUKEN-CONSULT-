@@ -5337,3 +5337,5 @@ html[data-theme="dark"] .eduken-alerts-push-card{background:#102f38;border-color
 @media(max-width:620px) { .admin-content-image { padding:12px; } .admin-content-image__heading { align-items:flex-start; flex-direction:column; } .public-content-image { max-height:210px; } }
 
 .article-featured-image { display:block; width:min(980px,100%); max-height:520px; margin:28px auto 0; border-radius:18px; object-fit:contain; background:#edf3ee; }
+
+.home-post-image { display:block; width:100%; max-height:230px; aspect-ratio:16/9; margin:0 0 14px; border-radius:12px; object-fit:cover; background:#edf3ee; }
