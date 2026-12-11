@@ -461,6 +461,7 @@ export default function PlatformHub({
       setSaved([]);
       setTracker([]);
       setAlerts([]);
+      setNotificationError('');
       setTopics([]);
       setUser(null);
       setStudentUsername('');
