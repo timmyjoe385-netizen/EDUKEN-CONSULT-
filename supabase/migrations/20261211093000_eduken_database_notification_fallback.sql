@@ -10,9 +10,9 @@ security definer
 set search_path = public, auth
 as $$
 declare
-  v_item jsonb := to_jsonb(new);
+  v_item jsonb;
   v_old jsonb;
-  v_source_type text := tg_table_name;
+  v_source_type text;
   v_source_key text;
   v_title text;
   v_body text;
@@ -21,6 +21,9 @@ declare
   v_slug text;
   v_url text;
 begin
+  v_item := to_jsonb(new);
+  v_source_type := tg_table_name;
+
   -- Normal admin API requests use the service_role JWT; their Edge Function
   -- performs both inbox fan-out and optional browser push. Avoid double work.
   if current_setting('request.jwt.claim.role', true) = 'service_role' then
