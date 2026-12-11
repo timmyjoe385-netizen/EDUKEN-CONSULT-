@@ -3348,6 +3348,23 @@ Deno.serve(async (req) => {
         seenInBatch.add(fingerprint);
         return true;
       });
+      // A dry run performs validation and read-only duplicate checks only. It
+      // deliberately returns before creating an import batch or writing questions.
+      if (body.dryRun === true) {
+        const duplicates = errors.filter(item => String(item.type).startsWith("duplicate")).length;
+        const invalid = errors.filter(item => item.type === "invalid").length;
+        return json({
+          dryRun: true,
+          filename: String(body.filename || "").trim().slice(0, 200),
+          totalRows: prepared.totalRows,
+          validRows: prepared.valid.length,
+          eligibleRows: candidates.length,
+          duplicates,
+          invalid,
+          errors,
+          writesPerformed: false,
+        });
+      }
       const { data: batch, error: batchError } = await db.from("cbt_question_imports").insert({
         filename: String(body.filename || "").trim().slice(0, 200),
         source_label: String(body.sourceLabel || "").trim().slice(0, 200),
