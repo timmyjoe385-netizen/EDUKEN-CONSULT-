@@ -3420,19 +3420,23 @@ Deno.serve(async (req) => {
     }
 
     if (path === "/api/cbt/book/wounds-to-wings/url" && req.method === "GET") {
-      // The book is stored in a private bucket. Only verified Google-signed-in students
-      // may receive a short-lived URL; never expose a permanent public object URL.
+      // Keep the source file private. Authenticated students receive temporary links
+      // for in-browser reading and a download attachment; downloaded copies remain
+      // on their own devices and can be read offline without an expiry.
       await requireGoogleUser(req);
-      const { data, error } = await db.storage
-        .from("student-library")
-        .createSignedUrl("wounds-to-wings-2027.pdf", 600);
+      const storage = db.storage.from("student-library");
+      const [{ data: reader, error: readerError }, { data: download, error: downloadError }] = await Promise.all([
+        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400),
+        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400, { download: true }),
+      ]);
+      const error = readerError || downloadError;
       if (error) {
         if (/not found|object not found/i.test(error.message || "")) {
           return json({ error: "The Wounds to Wings reader is being prepared. Please check back shortly." }, 404);
         }
         throw error;
       }
-      return json({ url: data.signedUrl, expiresIn: 600 });
+      return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 86400 });
     }
 
     if (path === "/api/cbt/start" && req.method === "POST") {
