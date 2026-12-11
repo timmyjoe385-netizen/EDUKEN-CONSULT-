@@ -11,7 +11,7 @@ export function validateContentImageUpload({ filename, mimeType, fileSizeBytes }
   const name = typeof filename === "string" ? filename.trim() : "";
   const type = typeof mimeType === "string" ? mimeType.trim().toLowerCase() : "";
   const size = Number(fileSizeBytes);
-  if (!name || name.length > 255 || /[\/\\\\]/.test(name) || /[\\x00-\\x1f]/.test(name)) {
+  if (!name || name.length > 255 || [...name].some(character => { const code = character.charCodeAt(0); return code === 47 || code === 92 || code < 32; })) {
     return { valid: false, error: "Choose a valid image filename." };
   }
   const extension = IMAGE_TYPES.get(type);
