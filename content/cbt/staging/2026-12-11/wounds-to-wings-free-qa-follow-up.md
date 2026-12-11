@@ -17,10 +17,10 @@ Structural audit of eight staged Wounds to Wings question CSVs in PR #287. Twent
 | wounds-to-wings-chapter-2-3-addendum-5.csv | 5 | 17 |
 | **Total** | **60** | **17** |
 
-- All 60 rows are expected to have exactly 17 columns, four non-empty options and a valid A–D answer key; the new batch still needs a fresh structural parse and duplicate scan before sign-off.
-- The seven previously audited files had no duplicate stems after case/punctuation normalisation. The new Chapter 2–3 batch must be included in the next combined duplicate scan.
+- Re-parsed all eight CSVs after correcting a missing `source_type=original` field in the new batch. All 60 rows now have exactly 17 columns, four non-empty options, a valid A–D key and the required source/provenance metadata.
+- No duplicate stems were found across all 60 rows after case/punctuation normalisation.
 - Updated difficulty totals are **3 Easy, 14 Medium, 33 Hard, 10 Very Hard**.
-- Updated answer-key totals are **A: 16, B: 19, C: 16, D: 9**.
+- Updated answer-key totals are **A: 17, B: 19, C: 15, D: 9**.
 - The newest five questions are original items grounded in printed pp. 13–17 and 21–22: Ade's father's lesson about professional preparation, the reality of his father's death, his family circumstances, Simi's educational support and the contrast between praise and practical support.
 - All questions remain drafts. Structural checks do not establish editorial approval, definitive distractor quality, or no semantic duplicates in the live Use of English bank.
 
@@ -29,7 +29,7 @@ The remaining 40 questions must contribute exactly **2 Easy, 6 Medium, 22 Hard, 
 
 ## Latest source expansion — Chapters 2–3
 - Added `wounds-to-wings-chapter-2-3-addendum-5.csv` with five original questions based on checked printed pages 13–17 and 21–22.
-- These five items are staged only. Run a parser-based 60-row audit, answer-key/explanation verification and exact/semantic duplicate screening before treating the updated counts as final.
+- These five items are staged only. Structural validation and exact-stem duplicate screening are complete; editorial answer/distractor review and semantic duplicate screening against the live Use of English bank remain outstanding.
 
 ## Required release work
 1. Complete the remaining 40 questions using direct source-page evidence; do not infer unsupported book details.
