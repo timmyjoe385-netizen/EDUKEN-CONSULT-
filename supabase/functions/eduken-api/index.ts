@@ -3399,6 +3399,7 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
       const subject = String(body.subject || "").trim().slice(0, 120);
+      const topic = String(body.topic || "").trim().slice(0, 200);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
@@ -3433,9 +3434,11 @@ Deno.serve(async (req) => {
       };
       let rows: any[] = [];
       if (mode === "practice") {
-        const { data, error } = await db.from("cbt_questions")
+        let practiceQuery = db.from("cbt_questions")
           .select("id,exam_type,subject,topic,subtopic,question_text,options,correct_option,explanation,difficulty")
-          .eq("status", "published").eq("subject", subject).limit(500);
+          .eq("status", "published").eq("subject", subject);
+        if (topic) practiceQuery = practiceQuery.eq("topic", topic);
+        const { data, error } = await practiceQuery.limit(500);
         if (error) throw error;
         rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
       } else {
