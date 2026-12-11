@@ -103,7 +103,8 @@ export default function BrowserPushInvitation() {
         setMessage('Chrome permission is granted, but OneSignal has not completed this device subscription yet. Reload EDUKEN and try again.');
         return;
       }
-      setMessage('EDUKEN notifications are enabled on this device.');
+      // The invitation closes on success; do not leave a confirmation banner on screen.
+      setMessage('');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be enabled on this device.');
     } finally {
