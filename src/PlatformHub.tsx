@@ -122,6 +122,7 @@ export default function PlatformHub({
   const [saved, setSaved] = useState<Item[]>([]);
   const [tracker, setTracker] = useState<Item[]>([]);
   const [alerts, setAlerts] = useState<Item[]>([]);
+  const [notificationError, setNotificationError] = useState('');
   const [topics, setTopics] = useState<string[]>([]);
   const [notificationFilter, setNotificationFilter] = useState('all');
   const [open, setOpen] = useState('');
@@ -388,14 +389,17 @@ export default function PlatformHub({
     if (!auth.isGoogleSignedIn()) {
       notificationsRequestId.current += 1;
       setAlerts([]);
+      setNotificationError('');
       return;
     }
     try {
       const notices = await api.get('/api/user/notifications');
       if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-      setAlerts(notices.data.items || []);
-    } catch {
-      // Keep the existing inbox visible if a transient refresh fails.
+      setAlerts(Array.isArray(notices.data.items) ? notices.data.items : []);
+      setNotificationError('');
+    } catch (error) {
+      if (requestId !== notificationsRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
+      setNotificationError(error instanceof Error ? error.message : 'Your notifications could not be loaded. Please try again.');
     }
   };
 
@@ -429,6 +433,7 @@ export default function PlatformHub({
       setSaved([]);
       setTracker([]);
       setAlerts([]);
+      setNotificationError('');
       setTopics([]);
       setUser(null);
       setStudentUsername('');
@@ -521,7 +526,12 @@ export default function PlatformHub({
     if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
     if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
     if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
-    if (notices.status === 'fulfilled') setAlerts(notices.value.data.items || []);
+    if (notices.status === 'fulfilled') {
+      setAlerts(Array.isArray(notices.value.data.items) ? notices.value.data.items : []);
+      setNotificationError('');
+    } else {
+      setNotificationError('Your notifications could not be loaded. Please try again.');
+    }
     if (topicData.status === 'fulfilled') setTopics(topicData.value.data.topics || []);
     if (studentProfile.status === 'fulfilled') setStudentUsername(studentProfile.value.data?.profile?.username || '');
     void refreshWallet();
@@ -614,12 +624,20 @@ export default function PlatformHub({
     if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) setOpen('tracker');
   };
 
-  const markRead = async (id?: string) => {
-    if (!auth.isGoogleSignedIn()) { await signIn(); return; }
+  const markRead = async (id?: string): Promise<boolean> => {
+    if (!auth.isGoogleSignedIn()) { await signIn(); return false; }
     const accountId = auth.getUser()?.id || '';
-    await api.post('/api/user/notifications/read', id ? { id } : { all: true });
-    if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-    await refresh();
+    try {
+      await api.post('/api/user/notifications/read', id ? { id } : { all: true });
+      if (accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return false;
+      await refreshNotifications();
+      return true;
+    } catch (error) {
+      if (accountId === (auth.getUser()?.id || '') && auth.isGoogleSignedIn()) {
+        setNotificationError(error instanceof Error ? error.message : 'We could not update your notification. Please try again.');
+      }
+      return false;
+    }
   };
 
   const updateTracker = async (item: Item, status: string, notes: string) => {
@@ -1181,6 +1199,13 @@ export default function PlatformHub({
             <div><h3>Your notifications</h3><p>Updates selected for your EDUKEN account</p></div>
             <button type="button" className="eduken-alerts-mark" onClick={() => void markRead()} disabled={!alerts.some(item => !item.read)}><Check size={14} /> Mark all read</button>
           </div>
+          {notificationError ? (
+            <div className="analytics-error" role="alert" aria-live="assertive">
+              <b>Notifications need attention</b>
+              <p>{notificationError}</p>
+              <button type="button" className="secondary" onClick={() => void refreshNotifications()}>Retry loading notifications</button>
+            </div>
+          ) : null}
           <div className="eduken-alerts-filters" aria-label="Filter notifications">
             {['all', 'admissions', 'scholarships', 'jobs', 'updates', 'achievements'].map(filter => (
               <button key={filter} type="button" className={notificationFilter === filter ? 'active' : ''} aria-pressed={notificationFilter === filter} onClick={() => setNotificationFilter(filter)}>
@@ -1207,7 +1232,8 @@ export default function PlatformHub({
               return category.includes(notificationFilter);
             }).map(item => (
               <button type="button" className={'eduken-alert-card ' + (item.read ? 'is-read' : 'is-unread')} key={item.id} onClick={() => {
-                void markRead(item.id).then(() => {
+                void markRead(item.id).then((updated) => {
+                  if (!updated) return;
                   const destination = typeof item.url === 'string' && item.url.startsWith('/') && !item.url.startsWith('//') ? item.url : '';
                   if (destination) window.location.assign(destination);
                 });
@@ -1225,7 +1251,7 @@ export default function PlatformHub({
           <details className="eduken-alerts-settings">
             <summary><span>⚙️ Notification settings</span><small>Phone alerts and topic preferences</small></summary>
             <div className="eduken-alerts-settings-content">
-              <p className="eduken-alerts-push-card">Browser notifications are requested from the single Allow prompt at the top of the page. Your EDUKEN inbox works automatically either way.</p>
+              <p className="eduken-alerts-push-card">Your in-app inbox receives published EDUKEN updates automatically. Browser push alerts are sent when you allow notifications in your browser and a post is published with push alerts enabled. Topic choices below are separate from the automatic in-app inbox.</p>
               <h4>Topics you follow</h4>
               {TOPICS.map(topic => {
                 const enabled = topics.includes(topic);
