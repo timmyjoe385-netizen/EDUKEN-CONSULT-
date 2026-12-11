@@ -23,8 +23,6 @@ import {
   Menu,
   MessageCircle,
   Monitor,
-  Moon,
-  Sun,
   Plus,
   Search,
   School,
@@ -201,15 +199,6 @@ function App() {
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
   const [installOpen, setInstallOpen] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>(() => {
-    try {
-      const saved = window.localStorage.getItem('eduken-theme');
-      return saved === 'dark' || saved === 'system' ? saved : 'light';
-    } catch {
-      return 'light';
-    }
-  });
-
   useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const pages: Record<string, { title: string; description: string }> = {
@@ -258,28 +247,15 @@ function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => {
-      const resolved = themePreference === 'system' ? (media.matches ? 'dark' : 'light') : themePreference;
-      root.dataset.theme = resolved;
-      root.dataset.themePreference = themePreference;
-      root.style.colorScheme = resolved;
-    };
-    applyTheme();
+    root.dataset.theme = 'light';
+    root.dataset.themePreference = 'light';
+    root.style.colorScheme = 'light';
     try {
-      window.localStorage.setItem('eduken-theme', themePreference);
+      window.localStorage.removeItem('eduken-theme');
     } catch {
-      // Theme still works for this session if storage is unavailable.
+      // The light theme remains active for this session if storage is unavailable.
     }
-    if (themePreference === 'system') {
-      media.addEventListener('change', applyTheme);
-      return () => media.removeEventListener('change', applyTheme);
-    }
-  }, [themePreference]);
-
-  const cycleTheme = () => {
-    setThemePreference(current => current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
-  };
+  }, []);
 
   const navigationJambServices = useMemo(() => {
     const databaseServices = Array.isArray(content.services)
@@ -308,19 +284,6 @@ function App() {
   const jambServiceMenuHref = (service: Item) => service.is_navigation_only
     ? '/services#available-services'
     : `/services?requestService=${encodeURIComponent(String(service.id || service.name))}#service-${encodeURIComponent(String(service.name || ''))}`;
-
-  const themeToggle = (
-    <button
-      type="button"
-      className="theme-toggle"
-      onClick={cycleTheme}
-      aria-label={`Appearance is ${themePreference === 'system' ? 'System default' : themePreference + ' mode'}. Change appearance`}
-      title={`Appearance: ${themePreference === 'system' ? 'System default' : themePreference + ' mode'}`}
-    >
-      {themePreference === 'light' ? <Sun size={17} aria-hidden="true" /> : themePreference === 'dark' ? <Moon size={17} aria-hidden="true" /> : <Monitor size={17} aria-hidden="true" />}
-      <span className="theme-toggle-label">{themePreference === 'light' ? 'Light' : themePreference === 'dark' ? 'Dark' : 'System'}</span>
-    </button>
-  );
 
   const sharedPublicNavigation = (
     <>
@@ -380,7 +343,7 @@ function App() {
           </div>}
         </div>
       </nav>
-      <div className="auth-nav-actions">{themeToggle}<a className="header-sign-in" href="/my-eduken">My EDUKEN</a></div>
+      <div className="auth-nav-actions"><a className="header-sign-in" href="/my-eduken">My EDUKEN</a></div>
       <button type="button" className="menu-btn" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-controls="primary-navigation" aria-expanded={menu} onClick={() => setMenu(open => !open)}>
         {menu ? <X /> : <Menu />}
       </button>
@@ -1869,7 +1832,6 @@ function App() {
           </div>
           <div className="admin-user">
             <span>{user?.email}</span>
-            {themeToggle}
             <button
               className="secondary"
               type="button"

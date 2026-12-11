@@ -1870,58 +1870,26 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
 
-test('appearance preference persists and System mode follows operating-system changes', async ({ page }) => {
+test('appearance stays light-only and the removed theme switch is absent', async ({ page }) => {
   await page.addInitScript(() => {
-    // Clear the saved preference only on the first document; keep it during reload assertions.
-    if (window.sessionStorage.getItem('__eduken_theme_test_initialized') !== '1') {
-      window.localStorage.removeItem('eduken-theme');
-      window.sessionStorage.setItem('__eduken_theme_test_initialized', '1');
-    }
+    window.localStorage.setItem('eduken-theme', 'dark');
   });
-  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
 
   const root = page.locator('html');
-  const toggle = page.locator('.theme-toggle').first();
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-label', 'Appearance is light mode. Change appearance');
-  await expect(toggle).toHaveAttribute('title', 'Appearance: light mode');
   await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveAttribute('data-theme-preference', 'light');
   await expect(root).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('.theme-toggle')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('eduken-theme'))).toBeNull();
 
-  await toggle.click();
-  await expect(toggle).toBeFocused();
-  await expect(toggle).toHaveAttribute('aria-label', 'Appearance is dark mode. Change appearance');
-  await expect(toggle).toHaveAttribute('title', 'Appearance: dark mode');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(root).toHaveCSS('color-scheme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(7, 20, 38)');
-  await expect(page.locator('.platform-card').first()).toHaveCSS('background-color', 'rgb(13, 32, 56)');
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('eduken-theme'))).toBe('dark');
-
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-label', 'Appearance is System default. Change appearance');
-  await expect(toggle).toHaveAttribute('title', 'Appearance: System default');
-  await expect(toggle).toContainText('System');
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('eduken-theme'))).toBe('system');
-  await page.emulateMedia({ colorScheme: 'light' });
-  await expect(root).toHaveAttribute('data-theme', 'light');
-  await expect(root).toHaveCSS('color-scheme', 'light');
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(root).toHaveCSS('color-scheme', 'dark');
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(toggle).toContainText('System');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('eduken-theme'))).toBe('system');
-
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-label', 'Appearance is light mode. Change appearance');
-  await expect(root).toHaveAttribute('data-theme', 'light');
-  await expect.poll(() => page.evaluate(() => window.localStorage.getItem('eduken-theme'))).toBe('light');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('.theme-toggle')).toHaveCount(0);
 });
+
 
 test('standalone aggregate calculator applies saved light and dark theme with readable contrast', async ({ page }) => {
   await page.addInitScript(() => {
