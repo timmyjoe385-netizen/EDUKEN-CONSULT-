@@ -249,6 +249,19 @@ async function scoped(table: string, userId: string) {
   return data ?? [];
 }
 
+function isAllowedContentImageUrl(value: unknown) {
+  if (value === null || value === undefined || value === "") return true;
+  try {
+    const candidate = new URL(String(value));
+    const supabaseOrigin = new URL(url).origin;
+    return candidate.origin === supabaseOrigin &&
+      candidate.pathname.startsWith("/storage/v1/object/public/eduken-content-images/posts/") &&
+      /\\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
+  } catch {
+    return false;
+  }
+}
+
 function mapAdminInput(table: string, raw: Record<string, unknown>) {
   const x = { ...raw };
   delete x.id;
@@ -3911,6 +3924,9 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if ((table === "opportunities" || table === "admissions" || table === "updates") && !isAllowedContentImageUrl(b.image_url)) {
+          return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
+        }
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
