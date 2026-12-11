@@ -109,3 +109,31 @@ The following details were checked against the original scanned page images, not
 - The scanned text uses the name Ade throughout these passages, but the printed p. 19–20 dialogue includes the name “Sam” in a few lines. Preserve the source as printed and flag the inconsistency for editorial review; do not silently standardise it in question stems.
 - The source gives both the expected ₦30,000 pay and the ₦46,000 receipt total. Questions should distinguish these amounts and the way Mrs Deji presents the foodstuffs.
 - These page-image checks verify plot details only. They do not yet constitute a completed, approved question set.
+
+
+### Chapter 4 — Reasons and Reality (printed pp. 23–30; scanned PDF pages 24–31) — further manual verification
+- On printed p. 25, Mr Fredrick explains why writing plans down matters: memory may remind a person of plans but not necessarily at the time they intended to carry them out. He compares the brain's coordination of vital functions with remembering a schedule.
+- Mr Fredrick says he began writing plans when he was younger. He used a sticky note and wrote a daily agenda. He says starting with the simplest tasks and ticking them off builds momentum to attempt harder tasks.
+- His example for building a reading habit begins with small steps: put the book on the desk, open it, then read at least two pages. He says completing small tasks gives a sense of achievement and encourages further action.
+- Printed pp. 25–26 explain SMART goals: Specific means clearly defined; Measurable means quantifiable; Achievable means realistic given resources and constraints; Relevant means related to the intended purpose; Time-bound means having a deadline or time frame.
+- On printed p. 26, Mr Fredrick says time-management tactics only work when a person disciplines themselves. He tells Ade that preparation is the best way to express faith in what one hopes for.
+- Ade admits he has not been reading consistently because of stress and lack of time while living with Mrs Deji. Simi has been borrowing books for him from school, but he often falls asleep while trying to read.
+- Mr Fredrick advises Ade to read a little each day rather than become overwhelmed by trying to cover too much at once. He asks Ade whether he remembers what Mr Fredrick's father said when he was younger.
+- On printed pp. 26–27, the father's answer is that the worst day is not the day one is beaten, insulted or embarrassed; it is the day one wakes peacefully, passes the day and goes to sleep without learning anything.
+- Mr Fredrick says a person does not remain at a neutral point: failing to learn leads to a decrease in knowledge, while learning increases it. He uses the analogy of a mildly wet bucket drying when it is not replenished.
+- On printed p. 27, Mr Fredrick tells Ade that he must prepare for what he hopes for. He says Ade should read as much as he can each day, even if only a little, instead of becoming discouraged by not having enough time.
+- On printed pp. 27–29, Mr Fredrick tells a story about a village threatened by a wolf. Farmers cannot work and food becomes scarce. Hunters who attempt to kill the wolf return wounded; the villagers share stored farm produce with them as compensation. Eventually, the hunters withdraw from the fight.
+- A later hunter, still bearing scars from previous wounds, volunteers to face the wolf. On his first adventure he studies the wounds of earlier hunters and notices that six is the highest number of lacerations suffered by the most affected hunter. He assumes that if he can endure seven, the wolf will be tired. He reaches seven but is injured by an eighth laceration and withdraws.
+- On his second adventure, he changes his approach: he strengthens his determination, focuses on his reasons for helping the village, and persists beyond the pain. He returns carrying the wolf's body. He explains that his reasons were to restore food and peace for the young and old, and that the benefit to many people was greater than his personal pain.
+- Mr Fredrick draws the lesson that people who tell their stories while still wounded may receive pity, while those who tell them after overcoming adversity can inspire others. He describes scars as marks of healing and resilience.
+- On printed p. 30, Mr Fredrick advises Ade to work towards his dream as if his life depends on it, use the little time available, and create a story that inspires rather than evokes pity. He gives Ade a small Nokia phone with a memory card.
+- Ade says the visit changes his perspective: rather than focus on blaming Mrs Deji, he focuses on the things within his control and increases his knowledge despite stress. Mr Fredrick buys more of Ade's goods and makes sure to buy from him every three days so Ade can rest and read.
+- After a few months, Uncle Deji returns from abroad and Ade stops hawking. The household becomes peaceful until an incident involving Mrs Deji's missing golden necklace leads to the family asking Ade and David to bring out their bags.
+
+### Chapter 5 — Through the Milestone (printed p. 31; scanned PDF page 32) — opening verified
+- Chapter 5 opens with Ade reflecting that being thrown out of his uncle's house taught him a lesson about life. He recalls that this was the same uncle who had taken him in after his father's death and promised to care for him like his own.
+- Ade says he walked away with resilience rather than despair, although he felt rejected and remembered Uncle Deji's threat to call the NDLEA.
+- Ade goes to Mr Fredrick's house but discovers that the rented apartment has been occupied by a new family.
+- He searches for work at shops, cafés, hotels and small restaurants, but repeatedly hears that they are not hiring or already have staff.
+- As evening approaches, exhausted and hungry, Ade finds a building identified by a sign as “The Pathfinder Orphanage” and sits on a nearby bench to rest.
+- This is only the opening page of Chapter 5. The necklace incident, discovery of the white substance and subsequent events need further page-image checking before question drafting.
