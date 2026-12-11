@@ -1,7 +1,7 @@
 # Wounds to Wings — free QA follow-up (11 December 2026)
 
 ## Scope
-Structural audit of eight staged Wounds to Wings question CSVs in PR #287. Twenty-five new questions have been added in five follow-up batches after OCR review and page-image checks. No paid browser automation was used. No production resources were changed. No paid browser automation was used. No production resources were changed.
+Structural audit of nine staged Wounds to Wings question CSVs in PR #287. Thirty new questions have been added in six follow-up batches after OCR review and page-image checks. No paid browser automation was used. No production resources were changed. No paid browser automation was used. No production resources were changed.
 
 ## Results
 
@@ -15,24 +15,30 @@ Structural audit of eight staged Wounds to Wings question CSVs in PR #287. Twent
 | wounds-to-wings-chapters-10-11-addendum-5.csv | 5 | 17 |
 | wounds-to-wings-chapter-11-ending-addendum-5.csv | 5 | 17 |
 | wounds-to-wings-chapter-2-3-addendum-5.csv | 5 | 17 |
-| **Total** | **60** | **17** |
+| wounds-to-wings-chapter-4-time-management-addendum-5.csv | 5 | 17 |
+| **Total** | **65** | **17** |
 
-- Re-parsed all eight CSVs after correcting a missing `source_type=original` field in the new batch. All 60 rows now have exactly 17 columns, four non-empty options, a valid A–D key and the required source/provenance metadata.
-- No duplicate stems were found across all 60 rows after case/punctuation normalisation.
-- Updated difficulty totals are **3 Easy, 14 Medium, 33 Hard, 10 Very Hard**.
-- Updated answer-key totals are **A: 17, B: 19, C: 15, D: 9**.
+- Re-parsed all eight CSVs after correcting a missing `source_type=original` field in the new batch. All 65 rows now have exactly 17 columns, four non-empty options, a valid A–D key and the required source/provenance metadata.
+- No duplicate stems were found across all 65 rows after case/punctuation normalisation.
+- Updated difficulty totals are **4 Easy, 15 Medium, 35 Hard, 11 Very Hard**.
+- Updated answer-key totals are **A: 18, B: 22, C: 16, D: 9**.
 - The newest five questions are original items grounded in printed pp. 13–17 and 21–22: Ade's father's lesson about professional preparation, the reality of his father's death, his family circumstances, Simi's educational support and the contrast between praise and practical support.
 - All questions remain drafts. Structural checks do not establish editorial approval, definitive distractor quality, or no semantic duplicates in the live Use of English bank.
 
 ## Remaining to reach 100
-The remaining 40 questions must contribute exactly **2 Easy, 6 Medium, 22 Hard, 10 Very Hard** to reach the approved 5/20/55/20 distribution across 100 questions.
+The remaining 35 questions must contribute exactly **1 Easy, 5 Medium, 20 Hard, 9 Very Hard** to reach the approved 5/20/55/20 distribution across 100 questions.
+
+## Latest source expansion — Chapter 4
+- Added `wounds-to-wings-chapter-4-time-management-addendum-5.csv` with five original comprehension, analogy and inference items grounded in printed pp. 24–26.
+- Re-parsed all nine CSVs: 65 rows, 17 columns each, four non-empty options, valid A–D keys and required provenance metadata; no exact duplicate stems after case/punctuation normalisation.
+- The new batch's difficulty allocation is 1 Easy, 1 Medium, 2 Hard and 1 Very Hard.
 
 ## Latest source expansion — Chapters 2–3
 - Added `wounds-to-wings-chapter-2-3-addendum-5.csv` with five original questions based on checked printed pages 13–17 and 21–22.
 - These five items are staged only. Structural validation and exact-stem duplicate screening are complete; editorial answer/distractor review and semantic duplicate screening against the live Use of English bank remain outstanding.
 
 ## Required release work
-1. Complete the remaining 40 questions using direct source-page evidence; do not infer unsupported book details.
+1. Complete the remaining 35 questions using direct source-page evidence; do not infer unsupported book details.
 2. Run full answer-key/distractor review and semantic duplicate screening against the live Use of English bank.
 3. Run the complete importer dry-run before import.
 4. Upload the authorised PDF to the isolated private bucket through the admin-only upload screen and test student reading/download with an authorised account. The PDF has not yet been uploaded; authenticated reader testing remains unverified.
