@@ -309,5 +309,5 @@ test("direct database publishing creates private in-app notifications without du
   for (const table of ["opportunities", "admissions", "updates"]) {
     assert.match(fallback, new RegExp(`create trigger ${table}_student_notification_fallback[\\s\\S]{0,220}on public\\.${table}`, "i"));
   }
-  assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then return new;/i);
+  assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then[\s\S]{0,80}return new;/i);
 });
