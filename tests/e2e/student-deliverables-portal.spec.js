@@ -1,13 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test('signed-out student documents panel stays private, visible and responsive across themes', async ({ page }) => {
+test('signed-out student documents panel stays private, visible and responsive in light mode', async ({ page }) => {
   await page.addInitScript(() => {
-    // Preserve the initial dark preference only on the first page load.
-    // On reload, the test's explicit light preference must take effect.
-    if (window.sessionStorage.getItem('eduken-deliverables-theme-initialized') !== '1') {
-      window.localStorage.setItem('eduken-theme', 'dark');
-      window.sessionStorage.setItem('eduken-deliverables-theme-initialized', '1');
-    }
+    window.localStorage.setItem('eduken-theme', 'dark');
   });
   await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
@@ -24,11 +19,11 @@ test('signed-out student documents panel stays private, visible and responsive a
   );
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
 
   const panel = page.locator('[aria-labelledby="student-deliverables-title"]');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Results and deliverables' })).toBeVisible();
   await expect(panel).toContainText('Only your own published files are shown.');
@@ -46,8 +41,7 @@ test('signed-out student documents panel stays private, visible and responsive a
   expect(dimensions.panel).toBeGreaterThan(0);
   expect(dimensions.panel).toBeLessThanOrEqual(dimensions.viewport);
 
-  await page.evaluate(() => window.localStorage.setItem('eduken-theme', 'light'));
-  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('[aria-labelledby="student-deliverables-title"]')).toBeVisible();
