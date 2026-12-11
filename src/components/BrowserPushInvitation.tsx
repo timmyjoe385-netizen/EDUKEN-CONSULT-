@@ -27,14 +27,6 @@ export default function BrowserPushInvitation() {
     };
   }, []);
 
-  // A successful permission confirmation is a temporary toast, not a permanent
-  // banner. Clear it automatically so it never blocks the student's screen.
-  useEffect(() => {
-    if (message !== 'EDUKEN notifications are enabled on this device.') return;
-    const timeoutId = window.setTimeout(() => setMessage(''), 3500);
-    return () => window.clearTimeout(timeoutId);
-  }, [message]);
-
   useEffect(() => {
     let active = true;
     if (!user?.id || !auth.isGoogleSignedIn()) {
@@ -111,7 +103,8 @@ export default function BrowserPushInvitation() {
         setMessage('Chrome permission is granted, but OneSignal has not completed this device subscription yet. Reload EDUKEN and try again.');
         return;
       }
-      setMessage('EDUKEN notifications are enabled on this device.');
+      // The invitation closes on success; do not leave a confirmation banner on screen.
+      setMessage('');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be enabled on this device.');
     } finally {
