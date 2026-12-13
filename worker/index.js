@@ -330,9 +330,54 @@ async function analyticsSummary(request, env) {
   }
 }
 
+const SITEMAP_ORIGIN = "https://eduken-consult.timmyjoe385.workers.dev";
+const SITEMAP_PATHS = ["/", "/admissions", "/opportunities", "/scholarships", "/jobs-internships", "/school-updates", "/education-news", "/jamb-news", "/newsroom", "/services", "/cbt", "/aggregate-calculator", "/faqs"];
+
+function xmlEscape(value) {
+  return String(value ?? "").replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
+}
+
+function latestPublicDate(items) {
+  if (!Array.isArray(items)) return null;
+  const timestamps = items.map((item) => Date.parse(item?.updated_at || item?.created_at || "")).filter(Number.isFinite);
+  return timestamps.length ? new Date(Math.max(...timestamps)).toISOString().slice(0, 10) : null;
+}
+
+async function sitemapResponse(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+  const content = await getLiveContent();
+  if (!content) {
+    const fallback = await env.ASSETS.fetch(new Request(new URL("/sitemap.xml", request.url), request));
+    const headers = new Headers(fallback.headers);
+    headers.set("Cache-Control", "public, max-age=300, s-maxage=300");
+    headers.set("X-EDUKEN-Sitemap-Mode", "static-fallback");
+    return new Response(request.method === "HEAD" ? null : fallback.body, { status: fallback.status, statusText: fallback.statusText, headers });
+  }
+  const dates = {
+    "/opportunities": latestPublicDate(content.opportunities),
+    "/scholarships": latestPublicDate((content.opportunities || []).filter((item) => /scholarship|grant|fellowship|bursar/i.test(String(item.category || "")))),
+    "/jobs-internships": latestPublicDate((content.opportunities || []).filter((item) => /job|internship|remote|career/i.test(String(item.category || "")))),
+    "/admissions": latestPublicDate(content.admissions),
+    "/school-updates": latestPublicDate((content.updates || []).filter((item) => /school|institution|university|polytechnic|college/i.test(String(item.category || "")))),
+    "/education-news": latestPublicDate(content.updates),
+    "/jamb-news": latestPublicDate((content.updates || []).filter((item) => /jamb|utme|examination/i.test(String(item.category || "")))),
+    "/newsroom": latestPublicDate([...(content.updates || []), ...(content.admissions || [])]),
+  };
+  const urls = SITEMAP_PATHS.map((path) => {
+    const lastmod = dates[path];
+    return "  <url><loc>" + xmlEscape(SITEMAP_ORIGIN + path) + "</loc>" + (lastmod ? "<lastmod>" + lastmod + "</lastmod>" : "") + "</url>";
+  });
+  const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, "</urlset>", ""].join("\n");
+  return new Response(request.method === "HEAD" ? null : body, {
+    status: 200,
+    headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=600", "X-EDUKEN-Sitemap-Mode": "dynamic" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/sitemap.xml") return sitemapResponse(request, env);
 
     if (url.pathname === "/api/analytics/events") return recordAnalyticsEvent(request, env);
     if (url.pathname === "/api/analytics/summary") return analyticsSummary(request, env);
