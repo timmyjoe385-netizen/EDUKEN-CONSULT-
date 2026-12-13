@@ -31,7 +31,14 @@ const isPlaceholder = (item: Item) => {
   const identifyingFields = [school || title, course, body].filter(Boolean);
   const genericAdmissionPlaceholder = identifyingFields.length >= 2 &&
     identifyingFields.every(value => genericValues.has(value)) && !link && !deadline;
-  return genericAdmissionPlaceholder || /will appear here|will be published here/.test(title) ||
+  // Older seeded opportunity rows used descriptive titles and copy that looked
+  // like real listings but were only empty-state placeholders.
+  const genericOpportunityTitle = /^(scholarship opportunities|opportunity listings coming soon|remote opportunities|jobs\s*&\s*internships)$/i.test(title);
+  const genericOpportunityCopy = /^(browse funding opportunities when published|opportunity listings? (?:are )?coming soon|remote opportunities (?:will be published|coming soon)|jobs? (?:and|&) internships? (?:will be published|coming soon))\.?$/i.test(body);
+  const emptyOpportunityPlaceholder = !link && !deadline &&
+    (genericOpportunityTitle || genericOpportunityCopy);
+  return genericAdmissionPlaceholder || emptyOpportunityPlaceholder ||
+    /will appear here|will be published here/.test(title) ||
     /use the eduken admin dashboard to publish clear, useful updates|verified opportunities will appear here/.test(body);
 };
 const isExpired = (value: unknown) => isDeadlinePassed(value);
