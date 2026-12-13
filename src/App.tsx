@@ -1826,8 +1826,8 @@ function App() {
 
   useEffect(() => {
     const path = window.location.pathname;
-    const admissionMatch = path.match(/^\\/admissions\\/([^/]+)\\/?$/);
-    const updateMatch = path.match(/^\\/(?:education-news|school-updates|jamb-news)\\/([^/]+)\\/?$/);
+    const admissionMatch = path.match(/^\/admissions\/([^/]+)\/?$/);
+    const updateMatch = path.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/);
     let record = null;
     if (admissionMatch) {
       let id = '';
@@ -1841,7 +1841,7 @@ function App() {
     if (!record) return;
     const title = String(record.school || record.title || 'EDUKEN update') + ' | EDUKEN CONSULT';
     const description = String(record.details || record.body || record.description || record.content || 'Read this education announcement on EDUKEN CONSULT.')
-      .replace(/\\s+/g, ' ').slice(0, 300);
+      .replace(/\s+/g, ' ').slice(0, 300);
     document.title = title;
     const setMeta = (name, value, property = false) => {
       const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
