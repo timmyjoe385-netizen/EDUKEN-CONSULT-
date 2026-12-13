@@ -96,6 +96,66 @@ test('robots and sitemap are served as their own public files', async ({ request
   expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/faqs</loc>');
 });
 
+test('published opportunity detail pages open directly with article-specific metadata', async ({ page }) => {
+  await mockPublicContent(page, {
+    opportunities: [
+      {
+        id: 'direct-route-scholarship',
+        slug: 'national-undergraduate-award',
+        title: 'National Undergraduate Scholarship Award',
+        category: 'Scholarships',
+        description: 'Funding support for eligible Nigerian undergraduate students with a clear application process.',
+        eligibility: 'Currently enrolled undergraduates.',
+        deadline: '2027-03-31',
+        application_url: 'https://example.org/apply',
+        is_published: true,
+      },
+    ],
+  });
+  await page.goto('/opportunities/national-undergraduate-award');
+  await expect(page.locator('.article-page h1', { hasText: 'National Undergraduate Scholarship Award' })).toBeVisible();
+  await expect(page).toHaveTitle(/National Undergraduate Scholarship Award \| EDUKEN CONSULT/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/opportunities\/national-undergraduate-award$/);
+});
+
+test('admission and education update detail pages open directly', async ({ page }) => {
+  await mockPublicContent(page, {
+    admissions: [
+      {
+        id: 'fuoye-screening-2027',
+        school: 'Federal University of Oye-Ekiti',
+        course: 'Post-UTME Screening',
+        type: 'Admission Screening',
+        details: 'The university has published screening information for eligible candidates. Applicants should review the official requirements before applying.',
+        deadline: '2027-08-30',
+        link: 'https://example.org/admissions',
+        is_published: true,
+      },
+    ],
+    updates: [
+      {
+        id: 'jamb-registration-guidance-2027',
+        slug: 'jamb-registration-guidance-2027',
+        title: 'JAMB 2027 Registration Guidance for Candidates',
+        category: 'JAMB News',
+        body: 'Candidates should confirm registration requirements and official announcements before completing their registration.',
+        sourceUrl: 'https://example.org/jamb',
+        is_published: true,
+      },
+    ],
+  });
+
+  await page.goto('/admissions/fuoye-screening-2027');
+  await expect(page.locator('.article-page h1', { hasText: 'Federal University of Oye-Ekiti' })).toBeVisible();
+  await expect(page).toHaveTitle(/Federal University of Oye-Ekiti \| EDUKEN CONSULT/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/admissions\/fuoye-screening-2027$/);
+
+  await page.goto('/jamb-news/jamb-registration-guidance-2027');
+  await expect(page.locator('.article-page h1', { hasText: 'JAMB 2027 Registration Guidance for Candidates' })).toBeVisible();
+  await expect(page).toHaveTitle(/JAMB 2027 Registration Guidance for Candidates \| EDUKEN CONSULT/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/jamb-news\/jamb-registration-guidance-2027$/);
+});
+
 test('scholarships page hides generic seeded placeholders but keeps real published listings', async ({ page }) => {
   await mockPublicContent(page, {
     opportunities: [

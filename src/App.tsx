@@ -192,8 +192,9 @@ function App() {
   const [browserPushTestLoading, setBrowserPushTestLoading] = useState(false);
   const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
-  const [articleSlug, setArticleSlug] = useState('');
-  const [admissionId, setAdmissionId] = useState('');
+  const [articleSlug, setArticleSlug] = useState(() => { const m = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
+  const [admissionId, setAdmissionId] = useState(() => { const m = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
+  const [updateSlug, setUpdateSlug] = useState(() => { const m = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
   const [shareCopied, setShareCopied] = useState(false);
   const [shareDraft, setShareDraft] = useState('');
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
@@ -237,6 +238,44 @@ function App() {
     setMeta('twitter:title', meta.title);
     setMeta('twitter:description', meta.description);
   }, []);
+
+  useEffect(() => {
+    if (!articleSlug) return;
+    const article = content.opportunities.find((item) =>
+      makeSlug(item.slug || item.id || item.title || '') === articleSlug
+    );
+    if (!article) return;
+    const title = String(article.title || 'Opportunity') + ' | EDUKEN CONSULT';
+    const description = String(article.description || article.content || 'Read eligibility, deadline and application details on EDUKEN CONSULT.')
+      .replace(/\s+/g, ' ').slice(0, 300);
+    document.title = title;
+    const setMeta = (name: string, value: string, property = false) => {
+      const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        if (property) element.setAttribute('property', name);
+        else element.name = name;
+        document.head.appendChild(element);
+      }
+      element.content = value;
+    };
+    const canonicalUrl = window.location.origin + '/opportunities/' + encodeURIComponent(articleSlug);
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+    setMeta('description', description);
+    setMeta('og:title', title, true);
+    setMeta('og:description', description, true);
+    setMeta('og:url', canonicalUrl, true);
+    setMeta('og:type', 'article', true);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+  }, [articleSlug, content.opportunities]);
 
   useEffect(() => {
     if (customerSignInRequest > 0) {
@@ -360,6 +399,9 @@ function App() {
 
   const syncArticleFromHash = () => {
     const hash = window.location.hash;
+    const pathMatch = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/);
+    const admissionPathMatch = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/);
+    const updatePathMatch = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/);
     const opportunityMatch = hash.match(/^#opportunity\/(.+)$/);
     const admissionMatch = hash.match(/^#admission\/(.+)$/);
     const decodeHashValue = (value: string | undefined) => {
@@ -370,20 +412,30 @@ function App() {
         return '';
       }
     };
-    setArticleSlug(decodeHashValue(opportunityMatch?.[1]));
-    setAdmissionId(decodeHashValue(admissionMatch?.[1]));
+    setArticleSlug(decodeHashValue(pathMatch?.[1] || opportunityMatch?.[1]));
+    // Legacy admission hash links keep their original card-scroll behaviour.
+    // Only clean /admissions/:id paths open the standalone detail page.
+    setAdmissionId(decodeHashValue(admissionPathMatch?.[1]));
+    setUpdateSlug(decodeHashValue(updatePathMatch?.[1]));
     if (!admissionMatch) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const articleUrl = (slug: string) =>
-    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
+    window.location.origin + '/opportunities/' + encodeURIComponent(slug);
 
   // Share stable public routes so links work when copied from /admin as well.
   const shortArticleUrl = (slug: string) =>
-    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
+    window.location.origin + '/opportunities/' + encodeURIComponent(slug);
 
   const admissionUrl = (item: Item) =>
-    window.location.origin + '/admissions#admission/' + encodeURIComponent(String(item.id));
+    window.location.origin + '/admissions/' + encodeURIComponent(String(item.id));
+
+  const updateUrl = (item: Item) => {
+    const category = String(item.category || '').toLowerCase();
+    const base = /jamb|utme|examination/.test(category) ? '/jamb-news' : /school|institution|university|polytechnic|college/.test(category) ? '/school-updates' : '/education-news';
+    const slug = makeSlug(item.slug || item.id || item.title || 'update');
+    return window.location.origin + base + '/' + encodeURIComponent(slug);
+  };
 
   const formatShareDate = (value: string) => {
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
@@ -449,15 +501,22 @@ function App() {
   };
 
   useEffect(() => {
-    if (!admissionId || loading) return;
-    const target = document.getElementById('admission-' + admissionId);
+    if (loading) return;
+    const hashMatch = window.location.hash.match(/^#admission\/(.+)$/);
+    if (!hashMatch) return;
+    let legacyId = '';
+    try { legacyId = decodeURIComponent(hashMatch[1]); } catch { return; }
+    if (!legacyId) return;
+    const target = document.getElementById('admission-' + legacyId);
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [admissionId, loading, content.admissions]);
+  }, [loading, content.admissions, window.location.hash]);
 
   const openOpportunity = (item: Item) => {
     trackEvent('opportunity_view', { target: item.title || item.slug || item.id });
     const slug = item.slug || makeSlug(item.title || item.id);
-    window.location.hash = 'opportunity/' + encodeURIComponent(slug);
+    // Keep established WhatsApp/hash links working while clean detail URLs
+    // remain supported for search engines and direct sharing.
+    window.history.pushState({}, '', '/#opportunity/' + encodeURIComponent(slug));
     setArticleSlug(slug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -639,6 +698,7 @@ function App() {
     syncArticleFromHash();
     const onHashChange = () => syncArticleFromHash();
     window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onHashChange);
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true;
@@ -658,6 +718,7 @@ function App() {
     return () => {
       active = false;
       window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onHashChange);
       window.removeEventListener('beforeinstallprompt', onInstallPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
@@ -1772,6 +1833,48 @@ function App() {
     services: ['name', 'category', 'description', 'requirements', 'price', 'is_available', 'status'],
   };
 
+  useEffect(() => {
+    const path = window.location.pathname;
+    const admissionMatch = path.match(/^\/admissions\/([^/]+)\/?$/);
+    const updateMatch = path.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/);
+    let record = null;
+    if (admissionMatch) {
+      let id = '';
+      try { id = decodeURIComponent(admissionMatch[1]); } catch { id = ''; }
+      record = content.admissions.find(item => String(item.id) === id) || null;
+    } else if (updateMatch) {
+      let slug = '';
+      try { slug = decodeURIComponent(updateMatch[1]); } catch { slug = ''; }
+      record = content.updates.find(item => String(item.slug || item.id || makeSlug(item.title || '')) === slug) || null;
+    }
+    if (!record) return;
+    const title = String(record.school || record.title || 'EDUKEN update') + ' | EDUKEN CONSULT';
+    const description = String(record.details || record.body || record.description || record.content || 'Read this education announcement on EDUKEN CONSULT.')
+      .replace(/\s+/g, ' ').slice(0, 300);
+    document.title = title;
+    const setMeta = (name, value, property = false) => {
+      const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        if (property) element.setAttribute('property', name);
+        else element.setAttribute('name', name);
+        document.head.appendChild(element);
+      }
+      element.setAttribute('content', value);
+    };
+    const canonical = window.location.origin + path;
+    let link = document.head.querySelector('link[rel="canonical"]');
+    if (!link) { link = document.createElement('link'); link.setAttribute('rel', 'canonical'); document.head.appendChild(link); }
+    link.setAttribute('href', canonical);
+    setMeta('description', description);
+    setMeta('og:title', title, true);
+    setMeta('og:description', description, true);
+    setMeta('og:url', canonical, true);
+    setMeta('og:type', 'article', true);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+  }, [content.admissions, content.updates]);
   if (adminView) {
     const fields = adminFields[adminTab] || [];
     return (
@@ -2419,6 +2522,56 @@ function App() {
     );
   }
 
+  const activeAdmission = admissionId
+    ? content.admissions.find(item => String(item.id) === admissionId)
+    : null;
+  const activeUpdate = updateSlug
+    ? content.updates.find(item => makeSlug(item.slug || item.id || item.title || '') === updateSlug)
+    : null;
+  const activePublicDetail = activeAdmission || activeUpdate;
+
+  if (activePublicDetail) {
+    const detailTitle = String(activeAdmission?.school || activeAdmission?.title || activeUpdate?.title || 'EDUKEN update');
+    const detailBody = String(activeAdmission?.details || activeAdmission?.description || activeAdmission?.content || activeUpdate?.body || activeUpdate?.content || activeUpdate?.description || '');
+    const detailCategory = String(activeAdmission?.type || activeUpdate?.category || (activeAdmission ? 'Admission Update' : 'Education News'));
+    const detailUrl = activeAdmission ? admissionUrl(activeAdmission) : updateUrl(activeUpdate);
+    return (
+      <div className="site home-compact article-view">
+        <header className="nav" style={{ position: 'static' }}>
+          <a className="brand" href="/" onClick={() => { setAdmissionId(''); setUpdateSlug(''); }}>
+            <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
+            <span>EDUKEN <b>CONSULT</b></span>
+          </a>
+          <nav className="nav-links"><a href="/">Home</a><a href="/admissions">Admissions</a><a href="/education-news">Education News</a></nav>
+        </header>
+        <main className="article-page">
+          <button className="article-back" onClick={() => {
+            const destination = activeAdmission ? '/admissions' : '/education-news';
+            window.history.pushState({}, '', destination);
+            setAdmissionId('');
+            setUpdateSlug('');
+          }}><ArrowRight size={16} /> Back to {activeAdmission ? 'Admissions' : 'Education News'}</button>
+          <div className="article-hero">
+            <span className="tag">{detailCategory}</span>
+            <h1>{detailTitle}</h1>
+            <p>{String(activeAdmission?.course || activeAdmission?.summary || activeUpdate?.summary || '')}</p>
+            <div className="article-meta">
+              <span>📅 {activeAdmission ? 'Deadline: ' + String(activeAdmission.deadline || 'See details') : 'EDUKEN EDUCATION UPDATE'}</span>
+              <span>{activeAdmission?.verified || activeUpdate?.verified ? '✓ Verified by EDUKEN' : 'EDUKEN CONSULT'}</span>
+            </div>
+          </div>
+          <div className="article-layout">
+            <article className="article-body">
+              {detailBody ? <RichContent text={detailBody} title={detailTitle} className="rich-content article-rich-content" /> : <p>Further details for this announcement have not been provided yet. Please check the official source before taking action.</p>}
+              {(activeAdmission?.link || activeUpdate?.sourceUrl) ? <p><a className="primary" href={String(activeAdmission?.link || activeUpdate?.sourceUrl)} target="_blank" rel="noreferrer">Visit Official Source <ArrowRight size={14} /></a></p> : null}
+              <p><button type="button" onClick={() => { void navigator.clipboard?.writeText(detailUrl); showToast('Link copied'); }}>Copy announcement link</button></p>
+            </article>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   const activeOpportunity = articleSlug
     ? content.opportunities.find(
         o => (o.slug || makeSlug(o.title || o.id)) === articleSlug
@@ -2460,7 +2613,7 @@ function App() {
           <button
             className="article-back"
             onClick={() => {
-              window.location.hash = 'opportunities';
+              window.history.pushState({}, '', '/#opportunities');
               setArticleSlug('');
             }}
           >
@@ -3502,14 +3655,12 @@ function App() {
                   <div className="line" />
                   <small>Deadline: {a.deadline}</small>
                   <button
-                    onClick={() =>
-                      a.link
-                        ? window.open(a.link, '_blank', 'noopener,noreferrer')
-                        : showToast(
-                            a.details ||
-                              'Detailed admission information will appear when an update is published.'
-                          )
-                    }
+                    onClick={() => {
+                      window.history.pushState({}, '', '/admissions/' + encodeURIComponent(String(a.id)));
+                      setAdmissionId(String(a.id));
+                      setUpdateSlug('');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                   >
                     View Details <ArrowRight size={14} />
                   </button>
@@ -3721,6 +3872,15 @@ function App() {
                     Browse updates <ArrowRight size={14} />
                   </a>
                 )}
+                <a href={updateUrl(x)} onClick={(event) => {
+                  event.preventDefault();
+                  const target = updateUrl(x).replace(window.location.origin, '');
+                  window.history.pushState({}, '', target);
+                  setUpdateSlug(String(x.slug || x.id || makeSlug(x.title || 'update')));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}>
+                  Read full update <ArrowRight size={14} />
+                </a>
               </article>
             ))}
           </div>
