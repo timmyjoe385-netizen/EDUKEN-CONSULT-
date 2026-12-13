@@ -363,11 +363,28 @@ async function sitemapResponse(request, env) {
     "/jamb-news": latestPublicDate((content.updates || []).filter((item) => /jamb|utme|examination/i.test(String(item.category || "")))),
     "/newsroom": latestPublicDate([...(content.updates || []), ...(content.admissions || [])]),
   };
+  const opportunityUrls = (content.opportunities || [])
+    .filter((item) => {
+      const title = String(item && item.title || '').trim();
+      const details = String(item && (item.description || item.content || item.eligibility || item.how_to_apply) || '').trim();
+      return title.length >= 8 && details.length >= 20 && !/^(scholarship opportunities|job opportunities|internship opportunities|general opportunities)$/i.test(title);
+    })
+    .map((item) => {
+      const slug = String(item && (item.slug || item.title || item.id) || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (!slug) return null;
+      const timestamp = Date.parse(item && (item.updated_at || item.created_at) || '');
+      const lastmod = Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : null;
+      return { path: '/opportunities/' + encodeURIComponent(slug), lastmod };
+    })
+    .filter((item, index, all) => item && all.findIndex((candidate) => candidate.path === item.path) === index);
   const urls = SITEMAP_PATHS.map((path) => {
     const lastmod = dates[path];
     return "  <url><loc>" + xmlEscape(SITEMAP_ORIGIN + path) + "</loc>" + (lastmod ? "<lastmod>" + lastmod + "</lastmod>" : "") + "</url>";
   });
-  const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, "</urlset>", ""].join("\n");
+  const articleEntries = opportunityUrls.map(({ path, lastmod }) =>
+    '  <url><loc>' + xmlEscape(SITEMAP_ORIGIN + path) + '</loc>' + (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>'
+  );
+  const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, ...articleEntries, "</urlset>", ""].join("\n");
   return new Response(request.method === "HEAD" ? null : body, {
     status: 200,
     headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=600", "X-EDUKEN-Sitemap-Mode": "dynamic" },
