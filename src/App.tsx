@@ -423,7 +423,7 @@ function App() {
 
   // Share stable public routes so links work when copied from /admin as well.
   const shortArticleUrl = (slug: string) =>
-    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
+    window.location.origin + '/opportunities/' + encodeURIComponent(slug);
 
   const admissionUrl = (item: Item) =>
     window.location.origin + '/admissions/' + encodeURIComponent(String(item.id));
