@@ -64,3 +64,16 @@ No question has been imported or published. No source PDF has been committed to 
 - These results are for the code head above, not the later documentation-only head. No workflow runs were returned for documentation head `aec946bb6fac0f870bcb7dac511461eb03492439`.
 - Importer review: the existing admin import endpoint immediately creates a completed import batch and inserts eligible questions as **drafts**; it is not a dry-run endpoint. No import request was sent. A true no-write dry-run must be added or the importer must be exercised only in the isolated preview database with explicit admin access.
 - The source PDF is still absent from the private bucket, so signed reader/download links cannot yet be tested end-to-end.
+
+## Superseding final audit — 13 December 2026
+This section supersedes the earlier provisional answer-position counts and workflow-pending notes above.
+
+- Re-fetched all 16 Wounds to Wings CSV files from the current PR head `c5f33544b1807b6148b2ea74cc26836dd255f132` and parsed them together.
+- Confirmed **100 question rows** across 16 files; each CSV uses the same 17-column header and every data row has 17 columns.
+- Confirmed difficulty totals: **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
+- Confirmed answer-key positions: **A: 25, B: 25, C: 24, D: 26**.
+- This parser audit confirms structure and counts only. It does **not** certify every correct answer, explanation or distractor against the book, nor does it establish semantic uniqueness against the live production question bank.
+- Retrieved workflow runs for this exact PR head. All four workflow runs completed successfully: public website Playwright browser checks; build + isolated preview deployment; wallet SQL integration; and the separate build check. Within the build/deploy workflow, `build` and `deploy-preview` passed, while production `deploy` was skipped.
+- PR metadata currently reports the pull request as open and draft, but `mergeable=false`. Investigate and resolve the GitHub mergeability/conflict state before any readiness decision; do not merge or deploy as part of this QA update.
+- The PDF has still not been uploaded to the private bucket, authenticated student reader/download has not been end-to-end tested, and a no-write importer dry-run plus production-bank semantic duplicate screening remain outstanding.
+- No question import or publication, production database mutation, or production deployment was performed.
