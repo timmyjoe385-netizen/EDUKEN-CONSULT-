@@ -8,7 +8,7 @@ The staged Wounds to Wings Use of English set contains 100 original questions ac
 - Every row has exactly **17 columns**, four non-empty answer options, a valid A–D answer key, an explanation and source/provenance/licensing metadata.
 - No exact duplicate question stems were found after case/punctuation normalisation.
 - Difficulty totals meet the approved blueprint exactly: **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
-- Correct-answer position totals after recent editorial revisions: **A: 30, B: 36, C: 19, D: 15**. This remains too uneven for a polished practice set and needs balancing while preserving the keyed correct answer.
+- Correct-answer position totals after the final balance pass: **A: 25, B: 25, C: 24, D: 26**. The correct option text was moved together with its key; no answer text or explanation was rewritten during balancing.
 - This is a structural audit, not full editorial approval. Each answer/explanation and distractor still needs source-level review.
 
 ## Semantic review — corrections made
@@ -77,3 +77,16 @@ This section supersedes the earlier provisional answer-position counts and workf
 - PR metadata currently reports the pull request as open and draft, but `mergeable=false`. Investigate and resolve the GitHub mergeability/conflict state before any readiness decision; do not merge or deploy as part of this QA update.
 - The PDF has still not been uploaded to the private bucket, authenticated student reader/download has not been end-to-end tested, and a no-write importer dry-run plus production-bank semantic duplicate screening remain outstanding.
 - No question import or publication, production database mutation, or production deployment was performed.
+
+
+## Final branch-head verification — 13 December 2026
+
+- Re-fetched all 16 Wounds to Wings CSV files from the current PR branch and independently parsed them: **100 rows**, each with **17 columns**.
+- Reconfirmed the exact difficulty blueprint: **5 Easy, 20 Medium, 55 Hard, 20 Very Hard**.
+- Reconfirmed answer-key positions: **A:25, B:25, C:24, D:26**.
+- Rechecked normalised question stems across all 100 rows: no exact normalised duplicates were found.
+- Re-fetched the corrected CRS/Commerce/Principles of Accounts batch: **120 rows**, 40 per subject, with 17 columns. Its separate QA note records the per-subject 5/20/55/20 difficulty blueprint and draft-only status.
+- GitHub Actions for final PR head `c5f33544b1807b6148b2ea74cc26836dd255f132` completed successfully: build, validation/security regression, wallet/CBT SQL integration, public browser checks, isolated preview deployment, deployed-preview Chromium smoke tests, mobile Chromium checks and independent guest CBT authentication checks.
+- The production deployment job was **skipped**. These results do not represent a production deployment.
+- Remaining release gates are still substantive: full editorial/source-page review of all 100 Wounds to Wings items; semantic duplicate comparison against the actual live Use of English bank; actual CSV importer dry-run; upload of the authorised PDF to the isolated private bucket and authenticated/unauthenticated student reader/download tests. The isolated bucket currently has no uploaded book object.
+- No questions were imported or published. No production database or production Worker was changed. Keep this PR in draft until the remaining gates are completed.
