@@ -370,7 +370,7 @@ async function sitemapResponse(request, env) {
       return title.length >= 8 && details.length >= 20 && !/^(scholarship opportunities|job opportunities|internship opportunities|general opportunities)$/i.test(title);
     })
     .map((item) => {
-      const slug = String(item && (item.slug || item.title || item.id) || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const slug = String(item && (item.slug || item.id || item.title) || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       if (!slug) return null;
       const timestamp = Date.parse(item && (item.updated_at || item.created_at) || '');
       const lastmod = Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : null;
