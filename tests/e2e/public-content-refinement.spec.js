@@ -96,6 +96,28 @@ test('robots and sitemap are served as their own public files', async ({ request
   expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/faqs</loc>');
 });
 
+test('published opportunity detail pages open directly with article-specific metadata', async ({ page }) => {
+  await mockPublicContent(page, {
+    opportunities: [
+      {
+        id: 'direct-route-scholarship',
+        slug: 'national-undergraduate-award',
+        title: 'National Undergraduate Scholarship Award',
+        category: 'Scholarships',
+        description: 'Funding support for eligible Nigerian undergraduate students with a clear application process.',
+        eligibility: 'Currently enrolled undergraduates.',
+        deadline: '2027-03-31',
+        application_url: 'https://example.org/apply',
+        is_published: true,
+      },
+    ],
+  });
+  await page.goto('/opportunities/national-undergraduate-award');
+  await expect(page.getByRole('heading', { name: 'National Undergraduate Scholarship Award' })).toBeVisible();
+  await expect(page).toHaveTitle(/National Undergraduate Scholarship Award \| EDUKEN CONSULT/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/opportunities\/national-undergraduate-award$/);
+});
+
 test('scholarships page hides generic seeded placeholders but keeps real published listings', async ({ page }) => {
   await mockPublicContent(page, {
     opportunities: [
