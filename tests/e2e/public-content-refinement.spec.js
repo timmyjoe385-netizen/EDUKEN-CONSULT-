@@ -135,7 +135,7 @@ test('admission and education update detail pages open directly', async ({ page 
     updates: [
       {
         id: 'jamb-registration-guidance-2027',
-        slug: 'jamb-registration-guidance-2027',
+        slug: 'JAMB 2027 Registration Guidance',
         title: 'JAMB 2027 Registration Guidance for Candidates',
         category: 'JAMB News',
         body: 'Candidates should confirm registration requirements and official announcements before completing their registration.',
