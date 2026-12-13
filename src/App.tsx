@@ -193,7 +193,8 @@ function App() {
   const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
   const [articleSlug, setArticleSlug] = useState(() => { const m = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
-  const [admissionId, setAdmissionId] = useState('');
+  const [admissionId, setAdmissionId] = useState(() => { const m = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/); return m ? decodeURIComponent(m[1]) : ''; });
+  const [updateSlug, setUpdateSlug] = useState(() => { const m = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/); return m ? decodeURIComponent(m[1]) : ''; });
   const [shareCopied, setShareCopied] = useState(false);
   const [shareDraft, setShareDraft] = useState('');
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
@@ -399,6 +400,8 @@ function App() {
   const syncArticleFromHash = () => {
     const hash = window.location.hash;
     const pathMatch = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/);
+    const admissionPathMatch = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/);
+    const updatePathMatch = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/);
     const opportunityMatch = hash.match(/^#opportunity\/(.+)$/);
     const admissionMatch = hash.match(/^#admission\/(.+)$/);
     const decodeHashValue = (value: string | undefined) => {
@@ -410,7 +413,8 @@ function App() {
       }
     };
     setArticleSlug(decodeHashValue(pathMatch?.[1] || opportunityMatch?.[1]));
-    setAdmissionId(decodeHashValue(admissionMatch?.[1]));
+    setAdmissionId(decodeHashValue(admissionPathMatch?.[1] || admissionMatch?.[1]));
+    setUpdateSlug(decodeHashValue(updatePathMatch?.[1]));
     if (!admissionMatch) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -422,7 +426,14 @@ function App() {
     window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
 
   const admissionUrl = (item: Item) =>
-    window.location.origin + '/admissions#admission/' + encodeURIComponent(String(item.id));
+    window.location.origin + '/admissions/' + encodeURIComponent(String(item.id));
+
+  const updateUrl = (item: Item) => {
+    const category = String(item.category || '').toLowerCase();
+    const base = /jamb|utme|examination/.test(category) ? '/jamb-news' : /school|institution|university|polytechnic|college/.test(category) ? '/school-updates' : '/education-news';
+    const slug = String(item.slug || item.id || makeSlug(item.title || 'update'));
+    return window.location.origin + base + '/' + encodeURIComponent(slug);
+  };
 
   const formatShareDate = (value: string) => {
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
@@ -2456,6 +2467,56 @@ function App() {
             )}
           </main>
         </div>
+      </div>
+    );
+  }
+
+  const activeAdmission = admissionId
+    ? content.admissions.find(item => String(item.id) === admissionId)
+    : null;
+  const activeUpdate = updateSlug
+    ? content.updates.find(item => String(item.slug || item.id || makeSlug(item.title || '')) === updateSlug)
+    : null;
+  const activePublicDetail = activeAdmission || activeUpdate;
+
+  if (activePublicDetail) {
+    const detailTitle = String(activeAdmission?.school || activeAdmission?.title || activeUpdate?.title || 'EDUKEN update');
+    const detailBody = String(activeAdmission?.details || activeAdmission?.description || activeAdmission?.content || activeUpdate?.body || activeUpdate?.content || activeUpdate?.description || '');
+    const detailCategory = String(activeAdmission?.type || activeUpdate?.category || (activeAdmission ? 'Admission Update' : 'Education News'));
+    const detailUrl = activeAdmission ? admissionUrl(activeAdmission) : updateUrl(activeUpdate);
+    return (
+      <div className="site home-compact article-view">
+        <header className="nav" style={{ position: 'static' }}>
+          <a className="brand" href="/" onClick={() => { setAdmissionId(''); setUpdateSlug(''); }}>
+            <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
+            <span>EDUKEN <b>CONSULT</b></span>
+          </a>
+          <nav className="nav-links"><a href="/">Home</a><a href="/admissions">Admissions</a><a href="/education-news">Education News</a></nav>
+        </header>
+        <main className="article-page">
+          <button className="article-back" onClick={() => {
+            const destination = activeAdmission ? '/admissions' : '/education-news';
+            window.history.pushState({}, '', destination);
+            setAdmissionId('');
+            setUpdateSlug('');
+          }}><ArrowRight size={16} /> Back to {activeAdmission ? 'Admissions' : 'Education News'}</button>
+          <div className="article-hero">
+            <span className="tag">{detailCategory}</span>
+            <h1>{detailTitle}</h1>
+            <p>{String(activeAdmission?.course || activeAdmission?.summary || activeUpdate?.summary || '')}</p>
+            <div className="article-meta">
+              <span>📅 {activeAdmission ? 'Deadline: ' + String(activeAdmission.deadline || 'See details') : 'EDUKEN EDUCATION UPDATE'}</span>
+              <span>{activeAdmission?.verified || activeUpdate?.verified ? '✓ Verified by EDUKEN' : 'EDUKEN CONSULT'}</span>
+            </div>
+          </div>
+          <div className="article-layout">
+            <article className="article-body">
+              {detailBody ? <RichContent text={detailBody} title={detailTitle} className="rich-content article-rich-content" /> : <p>Further details for this announcement have not been provided yet. Please check the official source before taking action.</p>}
+              {(activeAdmission?.link || activeUpdate?.sourceUrl) ? <p><a className="primary" href={String(activeAdmission?.link || activeUpdate?.sourceUrl)} target="_blank" rel="noreferrer">Visit Official Source <ArrowRight size={14} /></a></p> : null}
+              <p><button type="button" onClick={() => { void navigator.clipboard?.writeText(detailUrl); showToast('Link copied'); }}>Copy announcement link</button></p>
+            </article>
+          </div>
+        </main>
       </div>
     );
   }
