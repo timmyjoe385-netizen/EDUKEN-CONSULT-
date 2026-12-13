@@ -431,7 +431,7 @@ function App() {
   const updateUrl = (item: Item) => {
     const category = String(item.category || '').toLowerCase();
     const base = /jamb|utme|examination/.test(category) ? '/jamb-news' : /school|institution|university|polytechnic|college/.test(category) ? '/school-updates' : '/education-news';
-    const slug = String(item.slug || item.id || makeSlug(item.title || 'update'));
+    const slug = makeSlug(item.slug || item.id || item.title || 'update');
     return window.location.origin + base + '/' + encodeURIComponent(slug);
   };
 
@@ -2517,7 +2517,7 @@ function App() {
     ? content.admissions.find(item => String(item.id) === admissionId)
     : null;
   const activeUpdate = updateSlug
-    ? content.updates.find(item => String(item.slug || item.id || makeSlug(item.title || '')) === updateSlug)
+    ? content.updates.find(item => makeSlug(item.slug || item.id || item.title || '') === updateSlug)
     : null;
   const activePublicDetail = activeAdmission || activeUpdate;
 
