@@ -3646,14 +3646,12 @@ function App() {
                   <div className="line" />
                   <small>Deadline: {a.deadline}</small>
                   <button
-                    onClick={() =>
-                      a.link
-                        ? window.open(a.link, '_blank', 'noopener,noreferrer')
-                        : showToast(
-                            a.details ||
-                              'Detailed admission information will appear when an update is published.'
-                          )
-                    }
+                    onClick={() => {
+                      window.history.pushState({}, '', '/admissions/' + encodeURIComponent(String(a.id)));
+                      setAdmissionId(String(a.id));
+                      setUpdateSlug('');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
                   >
                     View Details <ArrowRight size={14} />
                   </button>
