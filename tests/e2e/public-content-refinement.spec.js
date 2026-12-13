@@ -93,3 +93,31 @@ test('robots and sitemap are served as their own public files', async ({ request
   expect(sitemap.headers()['content-type']).toMatch(/(?:application|text)\/xml/);
   expect(await sitemap.text()).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/opportunities</loc>');
 });
+
+test('scholarships page hides generic seeded placeholders but keeps real published listings', async ({ page }) => {
+  await mockPublicContent(page, {
+    opportunities: [
+      {
+        id: 'legacy-scholarship-placeholder',
+        title: 'Scholarship opportunities',
+        category: 'Scholarships',
+        description: 'Browse funding opportunities when published.',
+        is_published: true,
+      },
+      {
+        id: 'real-scholarship-listing',
+        title: 'National Undergraduate Scholarship Award',
+        category: 'Scholarships',
+        description: 'Funding support for eligible undergraduate students.',
+        eligibility: 'Currently enrolled undergraduates.',
+        deadline: '2027-03-31',
+        application_url: 'https://example.org/apply',
+        is_published: true,
+      },
+    ],
+  });
+  await page.goto('/scholarships');
+  await expect(page.getByRole('heading', { name: 'National Undergraduate Scholarship Award' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Scholarship opportunities', exact: true })).toHaveCount(0);
+  await expect(page.getByText('Browse funding opportunities when published.')).toHaveCount(0);
+});
