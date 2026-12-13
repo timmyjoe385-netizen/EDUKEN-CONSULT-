@@ -413,7 +413,9 @@ function App() {
       }
     };
     setArticleSlug(decodeHashValue(pathMatch?.[1] || opportunityMatch?.[1]));
-    setAdmissionId(decodeHashValue(admissionPathMatch?.[1] || admissionMatch?.[1]));
+    // Legacy admission hash links keep their original card-scroll behaviour.
+    // Only clean /admissions/:id paths open the standalone detail page.
+    setAdmissionId(decodeHashValue(admissionPathMatch?.[1]));
     setUpdateSlug(decodeHashValue(updatePathMatch?.[1]));
     if (!admissionMatch) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -499,15 +501,22 @@ function App() {
   };
 
   useEffect(() => {
-    if (!admissionId || loading) return;
-    const target = document.getElementById('admission-' + admissionId);
+    if (loading) return;
+    const hashMatch = window.location.hash.match(/^#admission\/(.+)$/);
+    if (!hashMatch) return;
+    let legacyId = '';
+    try { legacyId = decodeURIComponent(hashMatch[1]); } catch { return; }
+    if (!legacyId) return;
+    const target = document.getElementById('admission-' + legacyId);
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [admissionId, loading, content.admissions]);
+  }, [loading, content.admissions, window.location.hash]);
 
   const openOpportunity = (item: Item) => {
     trackEvent('opportunity_view', { target: item.title || item.slug || item.id });
     const slug = item.slug || makeSlug(item.title || item.id);
-    window.history.pushState({}, '', '/opportunities/' + encodeURIComponent(slug));
+    // Keep established WhatsApp/hash links working while clean detail URLs
+    // remain supported for search engines and direct sharing.
+    window.history.pushState({}, '', '/#opportunity/' + encodeURIComponent(slug));
     setArticleSlug(slug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2604,7 +2613,7 @@ function App() {
           <button
             className="article-back"
             onClick={() => {
-              window.history.pushState({}, '', '/opportunities');
+              window.history.pushState({}, '', '/#opportunities');
               setArticleSlug('');
             }}
           >
