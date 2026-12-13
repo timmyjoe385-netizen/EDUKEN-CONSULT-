@@ -193,8 +193,8 @@ function App() {
   const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
   const [articleSlug, setArticleSlug] = useState(() => { const m = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
-  const [admissionId, setAdmissionId] = useState(() => { const m = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/); return m ? decodeURIComponent(m[1]) : ''; });
-  const [updateSlug, setUpdateSlug] = useState(() => { const m = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/); return m ? decodeURIComponent(m[1]) : ''; });
+  const [admissionId, setAdmissionId] = useState(() => { const m = window.location.pathname.match(/^\/admissions\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
+  const [updateSlug, setUpdateSlug] = useState(() => { const m = window.location.pathname.match(/^\/(?:education-news|school-updates|jamb-news)\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
   const [shareCopied, setShareCopied] = useState(false);
   const [shareDraft, setShareDraft] = useState('');
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
@@ -242,12 +242,12 @@ function App() {
   useEffect(() => {
     if (!articleSlug) return;
     const article = content.opportunities.find((item) =>
-      (item.slug || String(item.title || item.id || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === articleSlug
+      makeSlug(item.slug || item.id || item.title || '') === articleSlug
     );
     if (!article) return;
     const title = String(article.title || 'Opportunity') + ' | EDUKEN CONSULT';
     const description = String(article.description || article.content || 'Read eligibility, deadline and application details on EDUKEN CONSULT.')
-      .replace(/\\s+/g, ' ').slice(0, 300);
+      .replace(/\s+/g, ' ').slice(0, 300);
     document.title = title;
     const setMeta = (name: string, value: string, property = false) => {
       const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
