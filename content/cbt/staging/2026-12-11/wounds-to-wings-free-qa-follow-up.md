@@ -90,3 +90,9 @@ This section supersedes the earlier provisional answer-position counts and workf
 - The production deployment job was **skipped**. These results do not represent a production deployment.
 - Remaining release gates are still substantive: full editorial/source-page review of all 100 Wounds to Wings items; semantic duplicate comparison against the actual live Use of English bank; actual CSV importer dry-run; upload of the authorised PDF to the isolated private bucket and authenticated/unauthenticated student reader/download tests. The isolated bucket currently has no uploaded book object.
 - No questions were imported or published. No production database or production Worker was changed. Keep this PR in draft until the remaining gates are completed.
+
+## Free live-bank duplicate screening (13 December 2026)
+- Read-only production query confirmed 371 published Use of English questions at the time of review.
+- Compared all 100 staged Wounds to Wings stems against those published stems after lowercase and punctuation/whitespace normalisation: **0 exact normalised matches**.
+- A second lexical-overlap screen returned only low-overlap generic question openings (maximum Jaccard score 0.27); the surfaced pairs concern unrelated definitions or generic stems, not the same Wounds to Wings content.
+- This screen is a useful duplicate-risk filter, not a substitute for final human semantic review of meaning, answer accuracy and distractor quality. No production rows were changed.
