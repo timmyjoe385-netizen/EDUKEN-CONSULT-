@@ -377,6 +377,18 @@ async function sitemapResponse(request, env) {
       return { path: '/opportunities/' + encodeURIComponent(slug), lastmod };
     })
     .filter((item, index, all) => item && all.findIndex((candidate) => candidate.path === item.path) === index);
+  const detailUrls = [
+    ...(content.admissions || []).filter((item) => String(item.school || item.title || '').trim().length >= 6 && String(item.details || item.description || item.content || '').trim().length >= 20)
+      .map((item) => ({ path: '/admissions/' + encodeURIComponent(String(item.id)), item })),
+    ...(content.updates || []).filter((item) => String(item.title || '').trim().length >= 8 && String(item.body || item.content || item.description || '').trim().length >= 20)
+      .map((item) => {
+        const category = String(item.category || '').toLowerCase();
+        const base = /jamb|utme|examination/.test(category) ? '/jamb-news' : /school|institution|university|polytechnic|college/.test(category) ? '/school-updates' : '/education-news';
+        const slug = String(item.slug || item.id || item.title || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        return { path: base + '/' + encodeURIComponent(slug), item };
+      })
+  ].filter((entry) => entry.path && !entry.path.endsWith('/'));
+  const uniqueDetailUrls = detailUrls.filter((entry, index, all) => all.findIndex((candidate) => candidate.path === entry.path) === index);
   const urls = SITEMAP_PATHS.map((path) => {
     const lastmod = dates[path];
     return "  <url><loc>" + xmlEscape(SITEMAP_ORIGIN + path) + "</loc>" + (lastmod ? "<lastmod>" + lastmod + "</lastmod>" : "") + "</url>";
@@ -384,7 +396,12 @@ async function sitemapResponse(request, env) {
   const articleEntries = opportunityUrls.map(({ path, lastmod }) =>
     '  <url><loc>' + xmlEscape(SITEMAP_ORIGIN + path) + '</loc>' + (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>'
   );
-  const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, ...articleEntries, "</urlset>", ""].join("\n");
+  const detailEntries = uniqueDetailUrls.map(({ path, item }) => {
+    const timestamp = Date.parse(item.updated_at || item.created_at || '');
+    const lastmod = Number.isFinite(timestamp) ? new Date(timestamp).toISOString().slice(0, 10) : null;
+    return '  <url><loc>' + xmlEscape(SITEMAP_ORIGIN + path) + '</loc>' + (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>';
+  });
+  const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, ...articleEntries, ...detailEntries, "</urlset>", ""].join("\n");
   return new Response(request.method === "HEAD" ? null : body, {
     status: 200,
     headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300, s-maxage=600", "X-EDUKEN-Sitemap-Mode": "dynamic" },
