@@ -239,6 +239,44 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!articleSlug) return;
+    const article = content.opportunities.find((item) =>
+      (item.slug || String(item.title || item.id || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) === articleSlug
+    );
+    if (!article) return;
+    const title = String(article.title || 'Opportunity') + ' | EDUKEN CONSULT';
+    const description = String(article.description || article.content || 'Read eligibility, deadline and application details on EDUKEN CONSULT.')
+      .replace(/\\s+/g, ' ').slice(0, 300);
+    document.title = title;
+    const setMeta = (name: string, value: string, property = false) => {
+      const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+      let element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        if (property) element.setAttribute('property', name);
+        else element.name = name;
+        document.head.appendChild(element);
+      }
+      element.content = value;
+    };
+    const canonicalUrl = window.location.origin + '/opportunities/' + encodeURIComponent(articleSlug);
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalUrl;
+    setMeta('description', description);
+    setMeta('og:title', title, true);
+    setMeta('og:description', description, true);
+    setMeta('og:url', canonicalUrl, true);
+    setMeta('og:type', 'article', true);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+  }, [articleSlug, content.opportunities]);
+
+  useEffect(() => {
     if (customerSignInRequest > 0) {
       setCustomerSignInMessage('');
       setCustomerSignInOpen(true);
