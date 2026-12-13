@@ -26,6 +26,11 @@ test('opportunities hub classifies mixed records and excludes non-opportunity co
           record('mix-update', 'Update: internship applications discussed', 'Update'),
           record('mix-news', 'Scholarship and job announcement', 'Educational News'),
           record('mix-unclassified', 'Student support announcement', ''),
+          record('mix-placeholder', 'Scholarship opportunities', 'Scholarships', {
+            description: 'Browse funding opportunities when published.',
+            deadline: null,
+            application_url: null,
+          }),
         ],
         admissions: [], updates: [], faqs: [], services: [],
       }),
@@ -48,6 +53,7 @@ test('opportunities hub classifies mixed records and excludes non-opportunity co
     'Update: internship applications discussed',
     'Scholarship and job announcement',
     'Student support announcement',
+    'Scholarship opportunities',
   ]) {
     await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
   }

@@ -17,6 +17,14 @@ function status(item: Item) {
   return 'Open';
 }
 
+function isPlaceholderOpportunity(item: Item) {
+  const title = String(item.title || '').trim().toLowerCase();
+  const description = String(item.description || item.content || '').trim().toLowerCase();
+  const genericTitle = /^(scholarship opportunities|opportunity listings coming soon|remote opportunities|jobs\s*&\s*internships)$/i.test(title);
+  const genericCopy = /^(browse funding opportunities when published|opportunity listings? (?:are )?coming soon|remote opportunities (?:will be published|coming soon)|jobs? (?:and|&) internships? (?:will be published|coming soon))\.?$/i.test(description);
+  return genericTitle || genericCopy;
+}
+
 type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition';
 
 function opportunityKind(item: Item): OpportunityKind | null {
@@ -66,6 +74,7 @@ export default function OpportunitiesPage({ opportunities, loading }: { opportun
   }, [loading, opportunities]);
 
   const visible = useMemo(() => opportunities.filter(item => {
+    if (isPlaceholderOpportunity(item)) return false;
     const published = item.is_published ?? item.isPublished ?? item.published;
     if (published === false || String(published).toLowerCase() === 'false' || String(published) === '0' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
     const state = status(item);
