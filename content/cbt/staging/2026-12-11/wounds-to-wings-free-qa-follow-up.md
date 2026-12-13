@@ -96,3 +96,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - Compared all 100 staged Wounds to Wings stems against those published stems after lowercase and punctuation/whitespace normalisation: **0 exact normalised matches**.
 - A second lexical-overlap screen returned only low-overlap generic question openings (maximum Jaccard score 0.27); the surfaced pairs concern unrelated definitions or generic stems, not the same Wounds to Wings content.
 - This screen is a useful duplicate-risk filter, not a substitute for final human semantic review of meaning, answer accuracy and distractor quality. No production rows were changed.
+
+
+## Source PDF inspection — 13 December 2026
+- Located the existing Library source file, **Wounds to Wings PDF (1).pdf**; it is a 67-page PDF of 13,188,119 bytes (about 12.6 MiB), below the reader upload route's 20 MiB limit.
+- Rendered and visually inspected the cover and title page. The source is a scanned/image-based book, not a blank or repeated invitation-only PDF; the cover identifies *Wounds to Wings: A Journey of Reclamation and Rise* by Samuel Adekoya.
+- OCR inspection of the opening pages identifies Chapter One, “Reality Check,” beginning with a scene involving the narrator's father's medical emergency. Standard PDF text extraction alone does not recover the book body, so a complete source-page review requires OCR/visual page inspection rather than text extraction.
+- This confirms the source file is suitable in format and size for the private PDF reader, but does **not** complete the 100-question editorial audit. The PDF remains absent from the isolated private bucket; authenticated upload and student reader/download verification are still outstanding.
