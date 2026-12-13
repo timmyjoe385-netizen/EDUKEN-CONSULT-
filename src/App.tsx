@@ -2471,6 +2471,48 @@ function App() {
     );
   }
 
+  useEffect(() => {
+    const path = window.location.pathname;
+    const admissionMatch = path.match(/^\\/admissions\\/([^/]+)\\/?$/);
+    const updateMatch = path.match(/^\\/(?:education-news|school-updates|jamb-news)\\/([^/]+)\\/?$/);
+    let record = null;
+    if (admissionMatch) {
+      let id = '';
+      try { id = decodeURIComponent(admissionMatch[1]); } catch { id = ''; }
+      record = content.admissions.find(item => String(item.id) === id) || null;
+    } else if (updateMatch) {
+      let slug = '';
+      try { slug = decodeURIComponent(updateMatch[1]); } catch { slug = ''; }
+      record = content.updates.find(item => String(item.slug || item.id || makeSlug(item.title || '')) === slug) || null;
+    }
+    if (!record) return;
+    const title = String(record.school || record.title || 'EDUKEN update') + ' | EDUKEN CONSULT';
+    const description = String(record.details || record.body || record.description || record.content || 'Read this education announcement on EDUKEN CONSULT.')
+      .replace(/\\s+/g, ' ').slice(0, 300);
+    document.title = title;
+    const setMeta = (name, value, property = false) => {
+      const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+      let element = document.head.querySelector(selector);
+      if (!element) {
+        element = document.createElement('meta');
+        if (property) element.setAttribute('property', name);
+        else element.setAttribute('name', name);
+        document.head.appendChild(element);
+      }
+      element.setAttribute('content', value);
+    };
+    const canonical = window.location.origin + path;
+    let link = document.head.querySelector('link[rel="canonical"]');
+    if (!link) { link = document.createElement('link'); link.setAttribute('rel', 'canonical'); document.head.appendChild(link); }
+    link.setAttribute('href', canonical);
+    setMeta('description', description);
+    setMeta('og:title', title, true);
+    setMeta('og:description', description, true);
+    setMeta('og:url', canonical, true);
+    setMeta('og:type', 'article', true);
+    setMeta('twitter:title', title);
+    setMeta('twitter:description', description);
+  }, [content.admissions, content.updates]);
   const activeAdmission = admissionId
     ? content.admissions.find(item => String(item.id) === admissionId)
     : null;
@@ -3823,6 +3865,15 @@ function App() {
                     Browse updates <ArrowRight size={14} />
                   </a>
                 )}
+                <a href={updateUrl(x)} onClick={(event) => {
+                  event.preventDefault();
+                  const target = updateUrl(x).replace(window.location.origin, '');
+                  window.history.pushState({}, '', target);
+                  setUpdateSlug(String(x.slug || x.id || makeSlug(x.title || 'update')));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}>
+                  Read full update <ArrowRight size={14} />
+                </a>
               </article>
             ))}
           </div>
