@@ -113,7 +113,7 @@ test('published opportunity detail pages open directly with article-specific met
     ],
   });
   await page.goto('/opportunities/national-undergraduate-award');
-  await expect(page.getByRole('heading', { name: 'National Undergraduate Scholarship Award' })).toBeVisible();
+  await expect(page.locator('.article-page h1', { hasText: 'National Undergraduate Scholarship Award' })).toBeVisible();
   await expect(page).toHaveTitle(/National Undergraduate Scholarship Award \| EDUKEN CONSULT/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/opportunities\/national-undergraduate-award$/);
 });
@@ -146,12 +146,12 @@ test('admission and education update detail pages open directly', async ({ page 
   });
 
   await page.goto('/admissions/fuoye-screening-2027');
-  await expect(page.getByRole('heading', { name: 'Federal University of Oye-Ekiti' })).toBeVisible();
+  await expect(page.locator('.article-page h1', { hasText: 'Federal University of Oye-Ekiti' })).toBeVisible();
   await expect(page).toHaveTitle(/Federal University of Oye-Ekiti \| EDUKEN CONSULT/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/admissions\/fuoye-screening-2027$/);
 
   await page.goto('/jamb-news/jamb-registration-guidance-2027');
-  await expect(page.getByRole('heading', { name: 'JAMB 2027 Registration Guidance for Candidates' })).toBeVisible();
+  await expect(page.locator('.article-page h1', { hasText: 'JAMB 2027 Registration Guidance for Candidates' })).toBeVisible();
   await expect(page).toHaveTitle(/JAMB 2027 Registration Guidance for Candidates \| EDUKEN CONSULT/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/jamb-news\/jamb-registration-guidance-2027$/);
 });
