@@ -192,7 +192,7 @@ function App() {
   const [browserPushTestLoading, setBrowserPushTestLoading] = useState(false);
   const [browserPushTestMessage, setBrowserPushTestMessage] = useState('');
   const [analyticsDays, setAnalyticsDays] = useState(30);
-  const [articleSlug, setArticleSlug] = useState('');
+  const [articleSlug, setArticleSlug] = useState(() => { const m = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/); if (!m) return ''; try { return decodeURIComponent(m[1]); } catch { return ''; } });
   const [admissionId, setAdmissionId] = useState('');
   const [shareCopied, setShareCopied] = useState(false);
   const [shareDraft, setShareDraft] = useState('');
@@ -360,6 +360,7 @@ function App() {
 
   const syncArticleFromHash = () => {
     const hash = window.location.hash;
+    const pathMatch = window.location.pathname.match(/^\/opportunities\/([^/]+)\/?$/);
     const opportunityMatch = hash.match(/^#opportunity\/(.+)$/);
     const admissionMatch = hash.match(/^#admission\/(.+)$/);
     const decodeHashValue = (value: string | undefined) => {
@@ -370,13 +371,13 @@ function App() {
         return '';
       }
     };
-    setArticleSlug(decodeHashValue(opportunityMatch?.[1]));
+    setArticleSlug(decodeHashValue(pathMatch?.[1] || opportunityMatch?.[1]));
     setAdmissionId(decodeHashValue(admissionMatch?.[1]));
     if (!admissionMatch) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const articleUrl = (slug: string) =>
-    window.location.origin + '/opportunities#opportunity/' + encodeURIComponent(slug);
+    window.location.origin + '/opportunities/' + encodeURIComponent(slug);
 
   // Share stable public routes so links work when copied from /admin as well.
   const shortArticleUrl = (slug: string) =>
@@ -457,7 +458,7 @@ function App() {
   const openOpportunity = (item: Item) => {
     trackEvent('opportunity_view', { target: item.title || item.slug || item.id });
     const slug = item.slug || makeSlug(item.title || item.id);
-    window.location.hash = 'opportunity/' + encodeURIComponent(slug);
+    window.history.pushState({}, '', '/opportunities/' + encodeURIComponent(slug));
     setArticleSlug(slug);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -639,6 +640,7 @@ function App() {
     syncArticleFromHash();
     const onHashChange = () => syncArticleFromHash();
     window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onHashChange);
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true;
@@ -658,6 +660,7 @@ function App() {
     return () => {
       active = false;
       window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onHashChange);
       window.removeEventListener('beforeinstallprompt', onInstallPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
@@ -2460,7 +2463,7 @@ function App() {
           <button
             className="article-back"
             onClick={() => {
-              window.location.hash = 'opportunities';
+              window.history.pushState({}, '', '/opportunities');
               setArticleSlug('');
             }}
           >
