@@ -91,7 +91,10 @@ test('robots and sitemap are served as their own public files', async ({ request
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.ok()).toBeTruthy();
   expect(sitemap.headers()['content-type']).toMatch(/(?:application|text)\/xml/);
-  expect(await sitemap.text()).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/opportunities</loc>');
+  const sitemapBody = await sitemap.text();
+  expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/opportunities</loc>');
+  expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/faqs</loc>');
+  expect(['dynamic', 'static-fallback']).toContain(sitemap.headers()['x-eduken-sitemap-mode']);
 });
 
 test('scholarships page hides generic seeded placeholders but keeps real published listings', async ({ page }) => {
