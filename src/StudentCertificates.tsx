@@ -47,9 +47,15 @@ function pdfFromJpeg(dataUrl: string, width: number, height: number): Blob {
     txt("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
     txt("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 560.67] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
     image,
-    txt("5 0 obj\n<< /Length " + contentStream.length + " >>\nstream\n"),
-    contentStream,
-    txt("endstream\nendobj\n")
+    (() => {
+      const objectStart = txt("5 0 obj\n<< /Length " + contentStream.length + " >>\nstream\n");
+      const objectEnd = txt("\nendstream\nendobj\n");
+      const object = new Uint8Array(objectStart.length + contentStream.length + objectEnd.length);
+      object.set(objectStart, 0);
+      object.set(contentStream, objectStart.length);
+      object.set(objectEnd, objectStart.length + contentStream.length);
+      return object;
+    })()
   ];
   const header = new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]);
   const offsets: number[] = []; let pos = header.length;
