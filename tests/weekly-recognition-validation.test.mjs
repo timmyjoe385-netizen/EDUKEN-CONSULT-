@@ -192,13 +192,13 @@ test("shared Cloudflare preview Worker deployments are serialized", () => {
 
 test("weekly CBT recognition is automatically retried and issues only verified winners", () => {
   const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
-  assert.match(automation, /create or replace function public\\.process_cbt_weekly_recognition/);
-  assert.match(automation, /timezone\\('Africa\\/Lagos', now\\(\\)\\)/);
-  assert.match(automation, /certificate_name_confirmed_at is null/);
-  assert.match(automation, /approve_cbt_weekly_award/);
-  assert.match(automation, /null::uuid/);
-  assert.match(automation, /cron\\.schedule/);
-  assert.match(automation, /'15 1 \\* \\* \\*'/);
-  assert.match(automation, /waiting_for_verified_name/);
-  assert.match(automation, /on conflict|unique_violation/i);
+  assert.ok(automation.includes("create or replace function public.process_cbt_weekly_recognition"));
+  assert.ok(automation.includes("timezone('Africa/Lagos', now())"));
+  assert.ok(automation.includes("certificate_name_confirmed_at is null"));
+  assert.ok(automation.includes("approve_cbt_weekly_award"));
+  assert.ok(automation.includes("null::uuid"));
+  assert.ok(automation.includes("cron.schedule"));
+  assert.ok(automation.includes("'15 1 * * *'"));
+  assert.ok(automation.includes("waiting_for_verified_name"));
+  assert.ok(automation.includes("unique_violation"));
 });
