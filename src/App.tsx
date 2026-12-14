@@ -8,6 +8,7 @@ import { formatNigeriaDate } from './lib/date-format';
 import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/public-content';
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
+import CbtPage from './CbtPage';
 import {
   ArrowRight,
   BookOpen,
@@ -38,7 +39,6 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
-const CbtPage = lazy(() => import('./CbtPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 const CbtQuestionBankAdmin = lazy(() => import('./CbtQuestionBankAdmin'));
@@ -2845,7 +2845,7 @@ function App() {
     return (
       <div className="site cbt-route">
         {sharedPublicNavigation}
-        <Suspense fallback={<SectionLoading />}><CbtPage /></Suspense>
+        <CbtPage />
       </div>
     );
   }
