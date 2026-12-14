@@ -131,3 +131,11 @@ This section supersedes the earlier provisional answer-position counts and workf
 - Inspected the importer implementation on this branch. The admin UI sends `dryRun: true`; the API performs validation and read-only existing-fingerprint checks, then returns `writesPerformed: false` before the import-batch insert and question upsert. This confirms the no-write branch exists in source. A real authenticated request against the isolated preview has not yet been executed, so the endpoint dry-run is not marked complete.
 - Rechecked the isolated Supabase `student-library` bucket: it exists, is private, accepts PDF only, has a 20 MiB limit, and currently contains zero objects. The supplied source PDF is 67 pages and 13,188,119 bytes, within that limit. The PDF has not been uploaded; authenticated and unauthenticated student reader/download tests remain outstanding.
 - The production database and production Worker were not changed. No question was imported or published. Keep the PR in draft; do not merge or deploy to production.
+
+## Updated live-bank duplicate screening — 14 December 2026
+
+- Re-ran the comparison after the 16 source-grounded question replacements, using a read-only query against the active EDUKEN Supabase project and the current published Use of English question rows.
+- The current connected project contains **186 published Use of English questions**, not 371. The earlier 371 baseline recorded in the 13 December PR description could not be reproduced from the current active project and must be reconciled against the environment/source used for that earlier count.
+- Compared all 100 staged stems with those 186 published stems using Unicode normalisation, case folding, punctuation/spacing normalisation and token overlap screening. Result: **0 exact normalised stem matches** and **0 pairs at token Jaccard ≥ 0.20**.
+- This is a read-only screening result. No production question rows were inserted, updated, unpublished or deleted. No staged Wounds to Wings questions were imported.
+- The result lowers exact and obvious lexical duplicate risk against the current 186-row baseline, but it does not replace a human semantic review of all question meanings, correct answers and distractors. Keep item-level editorial sign-off outstanding.
