@@ -202,3 +202,13 @@ test("weekly CBT recognition is automatically retried and issues only verified w
   assert.ok(automation.includes("waiting_for_verified_name"));
   assert.ok(automation.includes("unique_violation"));
 });
+
+
+test("issued certificate artwork uses the immutable approved name snapshot", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(api, /select\("certificate_id,certificate_name_snapshot,week_start/);
+  assert.match(studentUi, /certificate_name_snapshot: string/);
+  assert.match(studentUi, /const recipient = selected\.certificate_name_snapshot\?\.trim\(\) \|\| "Student"/);
+  assert.doesNotMatch(studentUi, /const recipient = profile\?\.certificate_name/);
+});
