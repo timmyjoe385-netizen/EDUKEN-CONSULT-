@@ -53,6 +53,7 @@ class RootErrorBoundary extends Component<
               Reload EDUKEN
             </button>
             <p style={{ marginTop: '18px', color: '#7a8780', fontSize: '12px' }}>If this continues, share this screen with EDUKEN support.</p>
+
           </div>
         </main>
       );

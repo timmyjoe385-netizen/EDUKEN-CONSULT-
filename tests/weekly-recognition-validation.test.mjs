@@ -105,3 +105,158 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   assert.match(arena, /Weekly Top 3/);
   assert.match(arena, /username_snapshot/);
 });
+
+
+test("certificate-name submissions are persisted privately and verified by an admin", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214120000_cbt_certificate_name_submission_queue.sql", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(migration, /create table if not exists public\.cbt_certificate_name_submissions/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /revoke all on table public\.cbt_certificate_name_submissions from public, anon, authenticated/);
+  assert.match(migration, /insert into public\.cbt_certificate_name_submissions/);
+  assert.match(migration, /create or replace function public\.submit_cbt_certificate_name/);
+  assert.match(migration, /create or replace function public\.verify_cbt_certificate_name_submission/);
+  assert.match(api, /requireGoogleUser\(req\)/);
+  assert.match(api, /submit_cbt_certificate_name/);
+  assert.match(api, /weekly-recognition\/verify-name/);
+  assert.match(api, /verify_cbt_certificate_name_submission/);
+  assert.match(api, /p_reviewed_by: admin\.id/);
+});
+
+test("recognition admin shows pending names and requires verification before approval", () => {
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  assert.match(admin, /certificate_name_status/);
+  assert.match(admin, /Name submitted · awaiting admin verification/);
+  assert.match(admin, /weekly-recognition\/verify-name/);
+  assert.match(admin, /candidate\.certificate_name_confirmed \|\| busy === candidate\.user_id/);
+  assert.match(admin, /Verify name/);
+});
+
+test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(admin, /max=\{maxWeekStart\}/);
+  assert.match(admin, /next > maxWeekStart/);
+  assert.match(admin, /getUTCDay\(\) !== 1/);
+  const weekMigration = readFileSync(new URL("../supabase/migrations/20261210090000_validate_completed_monday_recognition_weeks.sql", import.meta.url), "utf8");
+  assert.match(weekMigration, /Only a fully completed Monday-Sunday competition week can be reviewed/);
+  assert.match(api, /error\.code === "22023"/);
+});
+
+test("student sees a submitted-name status instead of being prompted to submit again", () => {
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(student, /!profile\.certificate_name/);
+  assert.match(student, /Certificate name submitted/);
+  assert.match(student, /Awaiting EDUKEN admin verification/);
+});
+
+
+test("weekly recognition has its own admin navigation entry", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const monitoring = readFileSync(new URL("../src/CbtMonitoringAdmin.tsx", import.meta.url), "utf8");
+  assert.match(app, /'weekly-recognition'/);
+  assert.match(app, /Weekly CBT Recognition/);
+  assert.match(app, /<CbtWeeklyRecognitionAdmin \/>/);
+  assert.doesNotMatch(monitoring, /CbtWeeklyRecognitionAdmin/);
+});
+
+
+test("admin can recover a missing legacy name only from its original source", () => {
+  const recoveryMigration = readFileSync(new URL("../supabase/migrations/20261214123000_add_certificate_name_recovery_source.sql", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(recoveryMigration, /submission_source in \('student_portal', 'legacy_profile', 'admin_recovered'\)/);
+  assert.match(api, /weekly-recognition\/record-name/);
+  assert.match(api, /p_submission_source: "admin_recovered"/);
+  assert.match(admin, /Record recovered name/);
+  assert.match(admin, /Do not guess/);
+  assert.match(student, /please do not submit it again/);
+});
+
+
+test("core CBT page is bundled directly so its JavaScript and CSS cannot go missing as a lazy chunk", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import CbtPage from ['"]\.\/CbtPage['"]/);
+  assert.doesNotMatch(app, /lazy\(\(\) => import\(['"]\.\/CbtPage['"]\)\)/);
+  assert.match(app, /<CbtPage \/>/);
+});
+
+
+test("shared Cloudflare preview Worker deployments are serialized", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
+  assert.match(workflow, /group: eduken-cloudflare-preview/);
+  assert.match(workflow, /cancel-in-progress: false/);
+});
+
+
+test("weekly CBT recognition is automatically retried and issues only verified winners", () => {
+  const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+  assert.ok(automation.includes("create or replace function public.process_cbt_weekly_recognition"));
+  assert.ok(automation.includes("timezone('Africa/Lagos', now())"));
+  assert.ok(automation.includes("certificate_name_confirmed_at is null"));
+  assert.ok(automation.includes("approve_cbt_weekly_award"));
+  assert.ok(automation.includes("null::uuid"));
+  assert.ok(automation.includes("cron.schedule"));
+  assert.ok(automation.includes("'15 1 * * *'"));
+  assert.ok(automation.includes("waiting_for_verified_name"));
+  assert.ok(automation.includes("unique_violation"));
+});
+
+
+test("issued certificate artwork uses the immutable approved name snapshot", () => {
+  const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(api, /select\("certificate_id,certificate_name_snapshot,week_start/);
+  assert.match(studentUi, /certificate_name_snapshot: string/);
+  assert.match(studentUi, /const recipient = selected\.certificate_name_snapshot\?\.trim\(\) \|\| "Student"/);
+  assert.doesNotMatch(studentUi, /const recipient = profile\?\.certificate_name/);
+});
+
+
+test("student certificate API does not select a recognition label absent from weekly award records", () => {
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const certificatesRoute = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
+  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status/);
+  assert.doesNotMatch(certificatesRoute, /recognition_label/);
+});
+
+
+test("public champions and certificate verification queries use columns present in recognition tables", () => {
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const champions = api.split('if (path === "/api/cbt/weekly-champions"')[1]?.split('if (path === "/api/cbt/certificates"')[0] || "";
+  const verify = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/admin/browser-push-test"')[0] || "";
+  assert.match(champions, /username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at/);
+  assert.doesNotMatch(champions, /recognition_label/);
+  assert.match(verify, /certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at/);
+  assert.doesNotMatch(verify, /recognition_label/);
+});
+
+
+test("student-portal name submission is explicit confirmation and triggers automatic recognition", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214170000_auto_verify_student_certificate_name.sql", import.meta.url), "utf8");
+  const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(migration, /p_submission_source = 'student_portal' then 'verified' else 'pending'/);
+  assert.match(migration, /certificate_name_confirmed_at = v_reviewed_at/);
+  assert.match(migration, /p_submission_source = 'student_portal' then now\(\) else null/);
+  assert.match(automation, /cron\.schedule/);
+  const existingNames = readFileSync(new URL("../supabase/migrations/20261214171000_confirm_existing_student_portal_names.sql", import.meta.url), "utf8");
+  assert.match(existingNames, /status = 'pending'/);
+  assert.match(existingNames, /submission_source = 'student_portal'/);
+  assert.match(existingNames, /certificate_name_confirmed_at is null/);
+  assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
+});
+
+
+test("retries promote an existing pending award before issuing its certificate-ready notice", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214172000_promote_pending_weekly_awards.sql", import.meta.url), "utf8");
+  assert.match(migration, /on conflict \(week_start, award_rank\) do update/);
+  assert.match(migration, /status = 'approved'/);
+  assert.match(migration, /cbt_weekly_awards\.status = 'pending'/);
+  assert.match(migration, /Your EDUKEN certificate is ready!/);
+  assert.match(migration, /Open My Achievements to view and download your certificate/);
+  assert.match(migration, /on conflict \(related_award_id\).*do update/s);
+  assert.match(migration, /retry_pending/);
+  assert.match(migration, /perform public\.process_cbt_weekly_recognition\(v_week_start\)/);
+});

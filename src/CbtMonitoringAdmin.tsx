@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
-import CbtWeeklyRecognitionAdmin from './CbtWeeklyRecognitionAdmin';
 
 type SubjectStat = { subject: string; attempts: number; score: number; total: number; accuracy: number };
 type Student = {
@@ -79,7 +78,6 @@ export default function CbtMonitoringAdmin() {
         </button>)}
         {!students.length ? <div className="admin-empty">No students match this search.</div> : null}
       </div>}
-      <CbtWeeklyRecognitionAdmin />
       <p className="system-settings-footnote">Performance is calculated from server-graded saved attempts. Topic-level weaknesses are not shown yet because the current subject-score records do not reliably store per-topic outcomes. Guest sessions are not attributed to student usernames.</p>
     </> : null}
   </section>;

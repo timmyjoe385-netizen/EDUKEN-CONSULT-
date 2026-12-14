@@ -3614,7 +3614,7 @@ Deno.serve(async (req) => {
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,recognition_label,score,total,percentage,status,issued_at")
+        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
       if (error) throw error;
       if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
@@ -3679,7 +3679,7 @@ Deno.serve(async (req) => {
 
     if (path === "/api/cbt/weekly-champions" && req.method === "GET") {
       const { data, error } = await db.from("cbt_public_recognition_announcements")
-        .select("username_snapshot,week_start,week_end,award_rank,recognition_label,score,total,percentage,published_at")
+        .select("username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at")
         .eq("is_published", true).order("week_start", { ascending: false })
         .order("award_rank", { ascending: true }).limit(30);
       if (error) throw error;
@@ -3689,7 +3689,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,recognition_label,score,total,percentage,status,issued_at,created_at")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
@@ -3703,40 +3703,139 @@ Deno.serve(async (req) => {
       const checked = validateCertificateName(parsed.value.fullName);
       if (!checked.valid) return json({ error: checked.error }, 400);
       const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
-        .select("user_id,certificate_name,certificate_name_confirmed_at")
+        .select("user_id,username,certificate_name,certificate_name_confirmed_at")
         .eq("user_id", user.id).maybeSingle();
       if (profileError) throw profileError;
-      if (!profile) return json({ error: "Create your EDUKEN student username before confirming your certificate name." }, 409);
+      if (!profile) return json({ error: "Create your EDUKEN student username before submitting your certificate name." }, 409);
       if (profile.certificate_name_confirmed_at) {
-        return json({ error: "Your certificate name has already been confirmed. Contact EDUKEN support if it needs correction." }, 409);
+        return json({ error: "Your certificate name has already been verified. Contact EDUKEN support if it needs correction." }, 409);
       }
-      const { data, error } = await db.from("cbt_student_profiles")
-        .update({ certificate_name: checked.name, certificate_name_confirmed_at: new Date().toISOString() })
-        .eq("user_id", user.id).is("certificate_name_confirmed_at", null)
-        .select("certificate_name,certificate_name_confirmed_at").maybeSingle();
-      if (error) throw error;
-      if (!data) return json({ error: "Your certificate name was already confirmed. Refresh your account." }, 409);
-      return json({ profile: data });
+      const { data: existing, error: existingError } = await db.from("cbt_certificate_name_submissions")
+        .select("submitted_name,status,submitted_at")
+        .eq("user_id", user.id).in("status", ["pending", "verified"]).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) {
+        return json({ error: existing.status === "pending"
+          ? "Your certificate name has been received and is awaiting EDUKEN verification."
+          : "Your certificate name has already been verified.",
+          submission: existing }, 409);
+      }
+      const { data, error } = await db.rpc("submit_cbt_certificate_name", {
+        p_user_id: user.id,
+        p_username: profile.username,
+        p_submitted_name: checked.name,
+        p_submission_source: "student_portal",
+      });
+      if (error) {
+        if (error.code === "23505") return json({ error: "A certificate-name submission is already on file and is awaiting review." }, 409);
+        throw error;
+      }
+      return json({ submission: Array.isArray(data) ? data[0] : data }, 201);
     }
 
     if (path === "/api/admin/cbt/weekly-recognition/candidates" && req.method === "GET") {
       await requireAdmin(req);
       const weekStart = new URL(req.url).searchParams.get("weekStart");
+      const requestedWeekDate = weekStart ? new Date(weekStart + "T00:00:00Z") : null;
+      if (weekStart && (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)
+        || !requestedWeekDate || Number.isNaN(requestedWeekDate.getTime())
+        || requestedWeekDate.toISOString().slice(0, 10) !== weekStart
+        || requestedWeekDate.getUTCDay() !== 1)) {
+        return json({ error: "Choose a valid Monday as the competition week start." }, 400);
+      }
       const { data, error } = await db.rpc("cbt_weekly_top_three_candidates", {
         p_week_start: weekStart || null,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === "22023") return json({ error: error.message }, 400);
+        throw error;
+      }
       const userIds = (data ?? []).map((row: any) => row.user_id);
       const { data: profiles, error: profilesError } = userIds.length
         ? await db.from("cbt_student_profiles").select("user_id,certificate_name,certificate_name_confirmed_at").in("user_id", userIds)
         : { data: [], error: null };
       if (profilesError) throw profilesError;
+      const { data: submissions, error: submissionsError } = userIds.length
+        ? await db.from("cbt_certificate_name_submissions")
+          .select("user_id,submitted_name,status,submitted_at,submission_source")
+          .in("user_id", userIds).in("status", ["pending", "verified"])
+          .order("submitted_at", { ascending: false })
+        : { data: [], error: null };
+      if (submissionsError) throw submissionsError;
+      const resolvedWeekStart = weekStart || data?.[0]?.week_start || null;
+      const { data: awards, error: awardsError } = resolvedWeekStart && userIds.length
+        ? await db.from("cbt_weekly_awards")
+          .select("user_id,status,certificate_id,issued_at")
+          .eq("week_start", resolvedWeekStart)
+          .in("user_id", userIds)
+        : { data: [], error: null };
+      if (awardsError) throw awardsError;
       const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
+      const submissionMap = new Map((submissions ?? []).map((row: any) => [row.user_id, row]));
+      const awardMap = new Map((awards ?? []).map((row: any) => [row.user_id, row]));
       return json({ candidates: (data ?? []).map((row: any) => {
         const profile = profileMap.get(row.user_id);
-        return { ...row, certificate_name: profile?.certificate_name ?? null,
-          certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at) };
+        const submission = submissionMap.get(row.user_id);
+        const award = awardMap.get(row.user_id);
+        return {
+          ...row,
+          certificate_name: submission?.submitted_name ?? profile?.certificate_name ?? null,
+          certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at),
+          certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
+          certificate_name_submitted_at: submission?.submitted_at ?? null,
+          certificate_name_submission_source: submission?.submission_source ?? null,
+          certificate_status: award?.status ?? null,
+          certificate_id: award?.certificate_id ?? null,
+        };
       }) });
+    }
+
+    if (path === "/api/admin/cbt/weekly-recognition/record-name" && req.method === "POST") {
+      await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const userId = typeof parsed.value.userId === "string" ? parsed.value.userId : "";
+      const checked = validateCertificateName(parsed.value.fullName);
+      if (!userId || !checked.valid) return json({ error: checked.valid ? "A valid student account is required." : checked.error }, 400);
+      const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
+        .select("user_id,username,certificate_name_confirmed_at")
+        .eq("user_id", userId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return json({ error: "The student's CBT profile could not be found." }, 404);
+      if (profile.certificate_name_confirmed_at) return json({ error: "This student's certificate name is already verified." }, 409);
+      const { data: existing, error: existingError } = await db.from("cbt_certificate_name_submissions")
+        .select("submitted_name,status")
+        .eq("user_id", userId).in("status", ["pending", "verified"]).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) return json({ error: "A certificate-name submission is already on file. Review the existing name instead.", submission: existing }, 409);
+      const { data, error } = await db.rpc("submit_cbt_certificate_name", {
+        p_user_id: userId,
+        p_username: profile.username,
+        p_submitted_name: checked.name,
+        p_submission_source: "admin_recovered",
+      });
+      if (error) {
+        if (error.code === "23505") return json({ error: "A certificate-name submission is already on file." }, 409);
+        throw error;
+      }
+      return json({ submission: Array.isArray(data) ? data[0] : data }, 201);
+    }
+
+    if (path === "/api/admin/cbt/weekly-recognition/verify-name" && req.method === "POST") {
+      const admin = await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const userId = typeof parsed.value.userId === "string" ? parsed.value.userId : "";
+      if (!userId) return json({ error: "A valid student account is required." }, 400);
+      const { data, error } = await db.rpc("verify_cbt_certificate_name_submission", {
+        p_user_id: userId,
+        p_reviewed_by: admin.id,
+      });
+      if (error) {
+        if (error.code === "P0001") return json({ error: error.message }, 409);
+        throw error;
+      }
+      return json({ verification: Array.isArray(data) ? data[0] : data });
     }
 
     if (path === "/api/admin/cbt/weekly-recognition/approve" && req.method === "POST") {
@@ -3749,8 +3848,17 @@ Deno.serve(async (req) => {
       if (!userId || ![1, 2, 3].includes(requestedRank) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)) {
         return json({ error: "A valid candidate, weekly period and rank are required." }, 400);
       }
+      const requestedWeekDate = new Date(weekStart + "T00:00:00Z");
+      if (Number.isNaN(requestedWeekDate.getTime())
+        || requestedWeekDate.toISOString().slice(0, 10) !== weekStart
+        || requestedWeekDate.getUTCDay() !== 1) {
+        return json({ error: "The competition week must start on a valid Monday." }, 400);
+      }
       const { data: candidates, error: candidateError } = await db.rpc("cbt_weekly_top_three_candidates", { p_week_start: weekStart });
-      if (candidateError) throw candidateError;
+      if (candidateError) {
+        if (candidateError.code === "22023") return json({ error: candidateError.message }, 400);
+        throw candidateError;
+      }
       const candidate = (candidates ?? []).find((row: any) => row.user_id === userId && Number(row.award_rank) === requestedRank);
       if (!candidate) return json({ error: "This student is not eligible for the selected weekly position." }, 409);
       const { data: profile, error: profileError } = await db.from("cbt_student_profiles")

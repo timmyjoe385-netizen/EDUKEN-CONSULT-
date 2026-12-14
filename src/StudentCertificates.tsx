@@ -11,6 +11,7 @@ type StudentNotice = { id: string; title: string; message: string; target_path: 
 type PublicChampion = { username_snapshot: string; week_start: string; week_end: string; award_rank: number; recognition_label?: string | null; score: number; total: number; percentage: number };
 type CertificateAward = {
   certificate_id: string;
+  certificate_name_snapshot: string;
   week_start: string;
   week_end: string;
   award_rank: number;
@@ -46,9 +47,15 @@ function pdfFromJpeg(dataUrl: string, width: number, height: number): Blob {
     txt("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
     txt("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 560.67] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
     image,
-    txt("5 0 obj\n<< /Length " + contentStream.length + " >>\nstream\n"),
-    contentStream,
-    txt("endstream\nendobj\n")
+    (() => {
+      const objectStart = txt("5 0 obj\n<< /Length " + contentStream.length + " >>\nstream\n");
+      const objectEnd = txt("\nendstream\nendobj\n");
+      const object = new Uint8Array(objectStart.length + contentStream.length + objectEnd.length);
+      object.set(objectStart, 0);
+      object.set(contentStream, objectStart.length);
+      object.set(objectEnd, objectStart.length + contentStream.length);
+      return object;
+    })()
   ];
   const header = new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]);
   const offsets: number[] = []; let pos = header.length;
@@ -106,8 +113,13 @@ export default function StudentCertificates() {
     setError("");
     setNotice("");
     try {
-      await api.post("/api/cbt/certificate-name", { fullName });
-      setNotice("Your certificate name has been confirmed. You will not need to enter it again.");
+      const result = await api.post("/api/cbt/certificate-name", { fullName });
+      setProfile(current => current ? {
+        ...current,
+        certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
+        certificate_name_confirmed_at: result.data?.submission?.status === "verified" ? (result.data?.submission?.submitted_at || new Date().toISOString()) : null,
+      } : current);
+      setNotice("Your certificate name is confirmed. If you qualify for a weekly award, EDUKEN will process your certificate automatically.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
@@ -180,7 +192,7 @@ export default function StudentCertificates() {
       return ctx.font;
     };
 
-    const recipient = profile?.certificate_name?.trim() || "Student";
+    const recipient = selected.certificate_name_snapshot?.trim() || "Student";
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
     const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
     text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
@@ -248,15 +260,22 @@ export default function StudentCertificates() {
         <p>Your official weekly CBT certificates will be kept here so you can revisit and share them.</p>
       </div>
 
-      {profile && !profile.certificate_name_confirmed_at && (
+      {profile && !profile.certificate_name_confirmed_at && !profile.certificate_name && (
         <form className="certificate-name-form" onSubmit={confirmName}>
-          <h3>Confirm your certificate name</h3>
+          <h3>Submit your certificate name</h3>
           <p>Enter your full name exactly as you want it printed. Your CBT username remains private to your competition profile and will not replace your certificate name.</p>
           <label htmlFor="certificate-full-name">Full name</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Use your first name and surname. You can confirm this once, so check the spelling carefully.</small>
-          <button type="submit" disabled={saving}>{saving ? "Saving…" : "Confirm certificate name"}</button>
+          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved. If you have already submitted your name before, please do not submit it again; EDUKEN can reconcile the earlier entry from its original source.</small>
+          <button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit certificate name"}</button>
         </form>
+      )}
+
+      {profile?.certificate_name && !profile.certificate_name_confirmed_at && (
+        <div className="certificate-name-confirmed" role="status">
+          <span>✓</span>
+          <div><strong>Certificate name submitted</strong><small>{profile.certificate_name}</small><small>Awaiting EDUKEN admin verification. You do not need to submit it again.</small></div>
+        </div>
       )}
 
       {profile?.certificate_name_confirmed_at && (

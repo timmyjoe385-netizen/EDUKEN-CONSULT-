@@ -17,10 +17,22 @@ const page = await browser.newPage({
 const pageErrors = [];
 const consoleErrors = [];
 const failedAssets = [];
+const moduleRequests = [];
 
 page.on('pageerror', error => pageErrors.push(error.message));
 page.on('console', message => {
   if (message.type() === 'error') consoleErrors.push(message.text());
+});
+page.on('request', request => {
+  if (request.resourceType() === 'script') moduleRequests.push({ url: request.url(), method: request.method() });
+});
+page.on('response', response => {
+  if (response.request().resourceType() === 'script') {
+    const contentType = response.headers()['content-type'] || '';
+    if (!/javascript|ecmascript|wasm/i.test(contentType)) {
+      failedAssets.push({ url: response.url(), error: `Unexpected script content-type: ${contentType}`, status: response.status() });
+    }
+  }
 });
 page.on('requestfailed', request => {
   if (/\\.(?:m?js|css)(?:\\?|$)/i.test(request.url())) {
@@ -73,7 +85,7 @@ try {
   await page.screenshot({ path: 'test-results/deployed-preview-mobile-failure.png', fullPage: true }).catch(() => {});
   console.error('Deployed preview mobile smoke test failed.');
   console.error(error);
-  console.error(JSON.stringify({ pageErrors, consoleErrors, failedAssets }, null, 2));
+  console.error(JSON.stringify({ pageErrors, consoleErrors, failedAssets, moduleRequests }, null, 2));
   process.exitCode = 1;
 } finally {
   await browser.close();

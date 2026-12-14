@@ -8,6 +8,7 @@ import { formatNigeriaDate } from './lib/date-format';
 import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/public-content';
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
+import CbtPage from './CbtPage';
 import {
   ArrowRight,
   BookOpen,
@@ -38,13 +39,13 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
-const CbtPage = lazy(() => import('./CbtPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
 const CbtQuestionBankAdmin = lazy(() => import('./CbtQuestionBankAdmin'));
 const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
 const QuickDraftInbox = lazy(() => import('./QuickDraftInbox'));
 const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
+const CbtWeeklyRecognitionAdmin = lazy(() => import('./CbtWeeklyRecognitionAdmin'));
 
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
@@ -1861,6 +1862,7 @@ function App() {
               'payments',
               'analytics',
               'cbt-monitoring',
+              'weekly-recognition',
               'system-settings',
               'system-health',
               'cbt-questions',
@@ -1874,7 +1876,7 @@ function App() {
                   if (tab === 'analytics') loadAnalytics();
                   else if (tab === 'system-settings') loadSystemSettings();
                   else if (tab === 'system-health') loadSystemHealth();
-                  else if (tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring') loadAdmin(tab);
+                  else if (tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
                 }}
               >
                 {tab === 'quick-drafts'
@@ -1891,7 +1893,9 @@ function App() {
                       ? '📊 Analytics & Insights'
                       : tab === 'cbt-monitoring'
                         ? '📊 CBT Monitoring'
-                        : tab === 'cbt-questions'
+                        : tab === 'weekly-recognition'
+                        ? '🏆 Weekly CBT Recognition'
+                      : tab === 'cbt-questions'
                     ? '📝 CBT Question Bank'
                     : tab === 'system-settings'
                         ? '⚙️ Manage System'
@@ -1912,9 +1916,9 @@ function App() {
             <div className="admin-title">
               <div>
                 <span className="kicker">EDUKEN CONSULT</span>
-                <h1>{adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
+                <h1>{adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
-              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && (
+              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {adminTab === 'services' && (
                     <button
@@ -1936,6 +1940,8 @@ function App() {
               <Suspense fallback={<SectionLoading />}><QuickDraftInbox /></Suspense>
             ) : adminTab === 'cbt-monitoring' ? (
               <Suspense fallback={<SectionLoading />}><CbtMonitoringAdmin /></Suspense>
+            ) : adminTab === 'weekly-recognition' ? (
+              <Suspense fallback={<SectionLoading />}><CbtWeeklyRecognitionAdmin /></Suspense>
             ) : adminTab === 'cbt-questions' ? (
               <Suspense fallback={<SectionLoading />}><CbtQuestionBankAdmin /></Suspense>
             ) : adminTab === 'system-health' ? (
@@ -2839,7 +2845,7 @@ function App() {
     return (
       <div className="site cbt-route">
         {sharedPublicNavigation}
-        <Suspense fallback={<SectionLoading />}><CbtPage /></Suspense>
+        <CbtPage />
       </div>
     );
   }
