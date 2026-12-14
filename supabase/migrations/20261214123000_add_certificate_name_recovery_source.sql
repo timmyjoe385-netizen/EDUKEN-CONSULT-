@@ -4,15 +4,7 @@ alter table public.cbt_certificate_name_submissions
   check (submission_source in ('student_portal', 'legacy_profile', 'admin_recovered'));
 
 update public.cbt_certificate_name_submissions
-set submission_source = 'legacy_profile'
-where submission_source = 'student_portal'
-  and id in (
-    select s.id
-    from public.cbt_certificate_name_submissions s
-    join public.cbt_student_profiles p on p.user_id = s.user_id
-    where p.certificate_name is not null
-      and p.certificate_name_confirmed_at is not null
-  );
+set submission_source = 'legacy_profile';
 
 drop function if exists public.submit_cbt_certificate_name(uuid, text, text);
 
