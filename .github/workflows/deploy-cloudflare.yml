@@ -69,6 +69,8 @@ jobs:
       - name: Verify deployed public preview in mobile Chromium
         env:
           EDUKEN_PREVIEW_URL: https://eduken-consult-preview.timmyjoe385.workers.dev/
+          EDUKEN_PREVIEW_API_URL: https://wpktzogarfqrgkirzdpy.supabase.co/functions/v1/eduken-api
+          EDUKEN_PREVIEW_API_KEY: sb_publishable_1M8EMlYF_U0hpVvtWurNSg_pO_ZwUSB
           GITHUB_SHA: ${{ github.sha }}
         run: node tests/deployed-preview-smoke.mjs
       - name: Upload deployed-preview mobile screenshot
