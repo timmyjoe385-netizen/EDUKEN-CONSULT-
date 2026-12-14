@@ -173,3 +173,11 @@ test("admin can recover a missing legacy name only from its original source", ()
   assert.match(admin, /Do not guess/);
   assert.match(student, /please do not submit it again/);
 });
+
+
+test("core CBT page is bundled directly so its JavaScript and CSS cannot go missing as a lazy chunk", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.match(app, /import CbtPage from ['"]\.\/CbtPage['"]/);
+  assert.doesNotMatch(app, /lazy\(\(\) => import\(['"]\.\/CbtPage['"]\)\)/);
+  assert.match(app, /<CbtPage \/>/);
+});
