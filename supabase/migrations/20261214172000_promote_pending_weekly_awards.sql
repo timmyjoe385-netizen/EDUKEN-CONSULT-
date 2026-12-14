@@ -103,3 +103,23 @@ begin
   );
 end;
 $function$;
+
+
+-- Immediately retry every week that already has a pending award. This makes
+-- verified winners' certificates appear as soon as this migration is deployed,
+-- instead of waiting for the next overnight cron run. Unconfirmed names remain
+-- pending because process_cbt_weekly_recognition enforces confirmation.
+do $retry_pending$
+declare
+  v_week_start date;
+begin
+  for v_week_start in
+    select distinct week_start
+    from public.cbt_weekly_awards
+    where status = 'pending'
+    order by week_start
+  loop
+    perform public.process_cbt_weekly_recognition(v_week_start);
+  end loop;
+end;
+$retry_pending$;
