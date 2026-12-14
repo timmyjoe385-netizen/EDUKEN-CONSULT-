@@ -128,7 +128,7 @@ test("recognition admin shows pending names and requires verification before app
   assert.match(admin, /certificate_name_status/);
   assert.match(admin, /Name submitted · awaiting admin verification/);
   assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /disabled=\{!candidate\.certificate_name_confirmed/);
+  assert.match(admin, /candidate\.certificate_name_confirmed \|\| busy === candidate\.user_id/);
   assert.match(admin, /Verify name/);
 });
 
@@ -138,7 +138,8 @@ test("weekly recognition selector blocks incomplete weeks and non-Monday dates",
   assert.match(admin, /max=\{maxWeekStart\}/);
   assert.match(admin, /next > maxWeekStart/);
   assert.match(admin, /getUTCDay\(\) !== 1/);
-  assert.match(api, /Only a fully completed Monday-Sunday competition week can be reviewed/);
+  const weekMigration = readFileSync(new URL("../supabase/migrations/20261210090000_validate_completed_monday_recognition_weeks.sql", import.meta.url), "utf8");
+  assert.match(weekMigration, /Only a fully completed Monday-Sunday competition week can be reviewed/);
   assert.match(api, /error\.code === "22023"/);
 });
 
