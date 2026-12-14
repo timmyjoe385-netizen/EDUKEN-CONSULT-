@@ -38,6 +38,58 @@ from public.cbt_student_profiles p
 where nullif(btrim(p.certificate_name), '') is not null
 on conflict do nothing;
 
+create or replace function public.submit_cbt_certificate_name(
+  p_user_id uuid,
+  p_username text,
+  p_submitted_name text
+)
+returns table (
+  submission_id uuid,
+  submitted_name text,
+  status text,
+  submitted_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_id uuid;
+  v_submitted_at timestamptz;
+begin
+  if nullif(btrim(p_username), '') is null or nullif(btrim(p_submitted_name), '') is null then
+    raise exception 'A student username and full certificate name are required.';
+  end if;
+
+  insert into public.cbt_certificate_name_submissions
+    (user_id, username_snapshot, submitted_name, status)
+  values
+    (p_user_id, btrim(p_username), btrim(p_submitted_name), 'pending')
+  returning id, cbt_certificate_name_submissions.submitted_at
+    into v_id, v_submitted_at;
+
+  update public.cbt_student_profiles
+  set certificate_name = btrim(p_submitted_name)
+  where user_id = p_user_id
+    and certificate_name_confirmed_at is null;
+
+  if not found then
+    raise exception 'The student profile is missing or the certificate name is already verified.';
+  end if;
+
+  return query select v_id, btrim(p_submitted_name), 'pending'::text, v_submitted_at;
+exception
+  when unique_violation then
+    raise exception 'A certificate-name submission is already on file for this student.'
+      using errcode = '23505';
+end;
+$;
+
+revoke all on function public.submit_cbt_certificate_name(uuid, text, text)
+  from public, anon, authenticated;
+grant execute on function public.submit_cbt_certificate_name(uuid, text, text)
+  to service_role;
+
 create or replace function public.verify_cbt_certificate_name_submission(
   p_user_id uuid,
   p_reviewed_by uuid
