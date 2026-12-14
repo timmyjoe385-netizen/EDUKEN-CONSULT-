@@ -105,3 +105,46 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   assert.match(arena, /Weekly Top 3/);
   assert.match(arena, /username_snapshot/);
 });
+
+
+test("certificate-name submissions are persisted privately and verified by an admin", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214120000_cbt_certificate_name_submission_queue.sql", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(migration, /create table if not exists public\.cbt_certificate_name_submissions/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /revoke all on table public\.cbt_certificate_name_submissions from public, anon, authenticated/);
+  assert.match(migration, /insert into public\.cbt_certificate_name_submissions/);
+  assert.match(migration, /create or replace function public\.submit_cbt_certificate_name/);
+  assert.match(migration, /create or replace function public\.verify_cbt_certificate_name_submission/);
+  assert.match(api, /requireGoogleUser\(req\)/);
+  assert.match(api, /submit_cbt_certificate_name/);
+  assert.match(api, /weekly-recognition\/verify-name/);
+  assert.match(api, /verify_cbt_certificate_name_submission/);
+  assert.match(api, /p_reviewed_by: admin\.id/);
+});
+
+test("recognition admin shows pending names and requires verification before approval", () => {
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  assert.match(admin, /certificate_name_status/);
+  assert.match(admin, /Name submitted · awaiting admin verification/);
+  assert.match(admin, /weekly-recognition\/verify-name/);
+  assert.match(admin, /disabled=\{!candidate\.certificate_name_confirmed/);
+  assert.match(admin, /Verify name/);
+});
+
+test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  assert.match(admin, /max=\{maxWeekStart\}/);
+  assert.match(admin, /next > maxWeekStart/);
+  assert.match(admin, /getUTCDay\(\) !== 1/);
+  assert.match(api, /Only a fully completed Monday-Sunday competition week can be reviewed/);
+  assert.match(api, /error\.code === "22023"/);
+});
+
+test("student sees a submitted-name status instead of being prompted to submit again", () => {
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(student, /!profile\.certificate_name/);
+  assert.match(student, /Certificate name submitted/);
+  assert.match(student, /Awaiting EDUKEN admin verification/);
+});
