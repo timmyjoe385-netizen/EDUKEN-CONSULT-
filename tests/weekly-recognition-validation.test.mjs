@@ -212,3 +212,11 @@ test("issued certificate artwork uses the immutable approved name snapshot", () 
   assert.match(studentUi, /const recipient = selected\.certificate_name_snapshot\?\.trim\(\) \|\| "Student"/);
   assert.doesNotMatch(studentUi, /const recipient = profile\?\.certificate_name/);
 });
+
+
+test("student certificate API does not select a recognition label absent from weekly award records", () => {
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const certificatesRoute = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
+  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status/);
+  assert.doesNotMatch(certificatesRoute, /recognition_label/);
+});
