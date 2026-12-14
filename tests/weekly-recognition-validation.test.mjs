@@ -241,5 +241,9 @@ test("student-portal name submission is explicit confirmation and triggers autom
   assert.match(migration, /certificate_name_confirmed_at = v_reviewed_at/);
   assert.match(migration, /p_submission_source = 'student_portal' then now\(\) else null/);
   assert.match(automation, /cron\.schedule/);
+  const existingNames = readFileSync(new URL("../supabase/migrations/20261214171000_confirm_existing_student_portal_names.sql", import.meta.url), "utf8");
+  assert.match(existingNames, /status = 'pending'/);
+  assert.match(existingNames, /submission_source = 'student_portal'/);
+  assert.match(existingNames, /certificate_name_confirmed_at is null/);
   assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
 });
