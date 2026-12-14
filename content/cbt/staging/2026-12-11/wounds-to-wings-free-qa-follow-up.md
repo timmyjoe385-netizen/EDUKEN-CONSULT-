@@ -103,3 +103,24 @@ This section supersedes the earlier provisional answer-position counts and workf
 - Rendered and visually inspected the cover and title page. The source is a scanned/image-based book, not a blank or repeated invitation-only PDF; the cover identifies *Wounds to Wings: A Journey of Reclamation and Rise* by Samuel Adekoya.
 - OCR inspection of the opening pages identifies Chapter One, “Reality Check,” beginning with a scene involving the narrator's father's medical emergency. Standard PDF text extraction alone does not recover the book body, so a complete source-page review requires OCR/visual page inspection rather than text extraction.
 - This confirms the source file is suitable in format and size for the private PDF reader, but does **not** complete the 100-question editorial audit. The PDF remains absent from the isolated private bucket; authenticated upload and student reader/download verification are still outstanding.
+
+## Targeted source-level editorial and importer audit — 14 December 2026
+
+- Compared the staged question wording and answer explanations against the supplied scanned source pages and the manually checked chapter notes. Replaced nine items that repeated concepts already tested elsewhere with distinct questions grounded in other verified passages:
+  - David's refusal to lend Ade his phone (printed p. 20).
+  - Application of the time-bound element in the SMART framework (printed p. 26).
+  - Mr Fredrick's practical support that gives Ade time to rest and read (printed p. 29).
+  - Mr Gideon's advice to choose a used laptop within Ade's budget (printed p. 18).
+  - Mrs Bunmi's challenge to Ade to accept responsibility for his own choices (printed p. 51).
+  - The unclear recovered voice recording and the risk of relying on it as evidence (printed p. 43).
+  - Ade's father's advice to Jerry about focusing on what he can control (printed p. 7).
+  - Ade's interest in colours and the light spectrum as part of his choice of graphic design (printed p. 17).
+  - Simi's delivery of Mr Fredrick's invitation after he learns about Ade's circumstances (printed p. 22).
+  - Mr Fredrick's warning that time-management methods require discipline (printed p. 26).
+- Corrected the earlier inaccurate provenance reference attached to the former ₦46,000 receipt question; the replacement now cites the verified printed p. 20 passage. The ₦30,000/₦46,000 pay issue remains represented separately in its existing question.
+- Rebalanced the answer options without changing the correct answer text. The full 100-question set now has answer-key positions A:25, B:25, C:25, D:25.
+- Re-parsed all 16 committed Wounds to Wings CSVs: 100 rows, 17 columns per row, four distinct non-empty options, valid A–D keys, explanations and provenance fields. Difficulty remains exactly 5 Easy, 20 Medium, 55 Hard and 20 Very Hard. No exact normalised duplicate stems were found.
+- These checks establish structural integrity and a targeted source-level review of the changed items. They do **not** constitute independent editorial certification of every one of the 100 correct answers, explanations and distractors. A complete item-by-item editorial sign-off is still required before import or publication.
+- Inspected the importer implementation on this branch. The admin UI sends `dryRun: true`; the API performs validation and read-only existing-fingerprint checks, then returns `writesPerformed: false` before the import-batch insert and question upsert. This confirms the no-write branch exists in source. A real authenticated request against the isolated preview has not yet been executed, so the endpoint dry-run is not marked complete.
+- Rechecked the isolated Supabase `student-library` bucket: it exists, is private, accepts PDF only, has a 20 MiB limit, and currently contains zero objects. The supplied source PDF is 67 pages and 13,188,119 bytes, within that limit. The PDF has not been uploaded; authenticated and unauthenticated student reader/download tests remain outstanding.
+- The production database and production Worker were not changed. No question was imported or published. Keep the PR in draft; do not merge or deploy to production.
