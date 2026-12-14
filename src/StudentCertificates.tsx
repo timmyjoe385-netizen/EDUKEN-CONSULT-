@@ -107,7 +107,7 @@ export default function StudentCertificates() {
     setNotice("");
     try {
       await api.post("/api/cbt/certificate-name", { fullName });
-      setNotice("Your certificate name has been confirmed. You will not need to enter it again.");
+      setNotice("Your certificate name has been submitted successfully and is awaiting EDUKEN verification.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
@@ -248,15 +248,22 @@ export default function StudentCertificates() {
         <p>Your official weekly CBT certificates will be kept here so you can revisit and share them.</p>
       </div>
 
-      {profile && !profile.certificate_name_confirmed_at && (
+      {profile && !profile.certificate_name_confirmed_at && !profile.certificate_name && (
         <form className="certificate-name-form" onSubmit={confirmName}>
-          <h3>Confirm your certificate name</h3>
+          <h3>Submit your certificate name</h3>
           <p>Enter your full name exactly as you want it printed. Your CBT username remains private to your competition profile and will not replace your certificate name.</p>
           <label htmlFor="certificate-full-name">Full name</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Use your first name and surname. You can confirm this once, so check the spelling carefully.</small>
-          <button type="submit" disabled={saving}>{saving ? "Saving…" : "Confirm certificate name"}</button>
+          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved.</small>
+          <button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit certificate name"}</button>
         </form>
+      )}
+
+      {profile?.certificate_name && !profile.certificate_name_confirmed_at && (
+        <div className="certificate-name-confirmed" role="status">
+          <span>✓</span>
+          <div><strong>Certificate name submitted</strong><small>{profile.certificate_name}</small><small>Awaiting EDUKEN admin verification. You do not need to submit it again.</small></div>
+        </div>
       )}
 
       {profile?.certificate_name_confirmed_at && (
