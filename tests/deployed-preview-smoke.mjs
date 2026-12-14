@@ -93,11 +93,17 @@ try {
   if (failedAssets.length) throw new Error(`CBT route failed to load JS/CSS assets: ${JSON.stringify(failedAssets)}`);
   await page.screenshot({ path: 'test-results/deployed-preview-cbt-mobile-success.png', fullPage: true });
   console.log('Deployed preview rendered the Wounds to Wings CBT section in mobile Chromium.');
-  const readerAccess = await page.request.get(new URL('/api/cbt/book/wounds-to-wings/url', target.origin).toString());
+  const readerApiBase = String(process.env.EDUKEN_PREVIEW_API_URL || '').replace(/\\/+$/, '');
+  const readerApiKey = String(process.env.EDUKEN_PREVIEW_API_KEY || '');
+  if (!readerApiBase || !readerApiKey) throw new Error('The isolated preview API URL and public key are required for the reader access test.');
+  const readerAccess = await page.request.get(`${readerApiBase}/api/cbt/book/wounds-to-wings/url`, {
+    headers: { apikey: readerApiKey },
+  });
   if (![401, 403].includes(readerAccess.status())) {
-    throw new Error(`Unauthenticated Wounds to Wings reader request should be rejected; received HTTP ${readerAccess.status()}.`);
+    const body = await readerAccess.text().catch(() => '');
+    throw new Error(`Unauthenticated Wounds to Wings reader request should be rejected by the isolated Edge Function; received HTTP ${readerAccess.status()}: ${body.slice(0, 300)}`);
   }
-  console.log('Signed-out Wounds to Wings reader URL request was rejected as expected.');
+  console.log('Signed-out Wounds to Wings reader URL request was rejected by the isolated Edge Function as expected.');
 
   console.log(JSON.stringify({ rendered, cbtRendered, consoleErrors }, null, 2));
 } catch (error) {
