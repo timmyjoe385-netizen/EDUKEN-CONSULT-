@@ -3735,8 +3735,11 @@ Deno.serve(async (req) => {
     if (path === "/api/admin/cbt/weekly-recognition/candidates" && req.method === "GET") {
       await requireAdmin(req);
       const weekStart = new URL(req.url).searchParams.get("weekStart");
+      const requestedWeekDate = weekStart ? new Date(weekStart + "T00:00:00Z") : null;
       if (weekStart && (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)
-        || new Date(weekStart + "T00:00:00Z").getUTCDay() !== 1)) {
+        || !requestedWeekDate || Number.isNaN(requestedWeekDate.getTime())
+        || requestedWeekDate.toISOString().slice(0, 10) !== weekStart
+        || requestedWeekDate.getUTCDay() !== 1)) {
         return json({ error: "Choose a valid Monday as the competition week start." }, 400);
       }
       const { data, error } = await db.rpc("cbt_weekly_top_three_candidates", {
@@ -3800,8 +3803,11 @@ Deno.serve(async (req) => {
       if (!userId || ![1, 2, 3].includes(requestedRank) || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(weekStart)) {
         return json({ error: "A valid candidate, weekly period and rank are required." }, 400);
       }
-      if (new Date(weekStart + "T00:00:00Z").getUTCDay() !== 1) {
-        return json({ error: "The competition week must start on a Monday." }, 400);
+      const requestedWeekDate = new Date(weekStart + "T00:00:00Z");
+      if (Number.isNaN(requestedWeekDate.getTime())
+        || requestedWeekDate.toISOString().slice(0, 10) !== weekStart
+        || requestedWeekDate.getUTCDay() !== 1) {
+        return json({ error: "The competition week must start on a valid Monday." }, 400);
       }
       const { data: candidates, error: candidateError } = await db.rpc("cbt_weekly_top_three_candidates", { p_week_start: weekStart });
       if (candidateError) {
