@@ -159,3 +159,17 @@ test("weekly recognition has its own admin navigation entry", () => {
   assert.match(app, /<CbtWeeklyRecognitionAdmin \/>/);
   assert.doesNotMatch(monitoring, /CbtWeeklyRecognitionAdmin/);
 });
+
+
+test("admin can recover a missing legacy name only from its original source", () => {
+  const recoveryMigration = readFileSync(new URL("../supabase/migrations/20261214123000_add_certificate_name_recovery_source.sql", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(recoveryMigration, /submission_source in \('student_portal', 'legacy_profile', 'admin_recovered'\)/);
+  assert.match(api, /weekly-recognition\/record-name/);
+  assert.match(api, /p_submission_source: "admin_recovered"/);
+  assert.match(admin, /Record recovered name/);
+  assert.match(admin, /Do not guess/);
+  assert.match(student, /please do not submit it again/);
+});
