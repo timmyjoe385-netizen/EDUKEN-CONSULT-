@@ -247,3 +247,14 @@ test("student-portal name submission is explicit confirmation and triggers autom
   assert.match(existingNames, /certificate_name_confirmed_at is null/);
   assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
 });
+
+
+test("retries promote an existing pending award before issuing its certificate-ready notice", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214172000_promote_pending_weekly_awards.sql", import.meta.url), "utf8");
+  assert.match(migration, /on conflict \(week_start, award_rank\) do update/);
+  assert.match(migration, /status = 'approved'/);
+  assert.match(migration, /cbt_weekly_awards\.status = 'pending'/);
+  assert.match(migration, /Your EDUKEN certificate is ready!/);
+  assert.match(migration, /Open My Achievements to view and download your certificate/);
+  assert.match(migration, /on conflict \(related_award_id\).*do update/s);
+});
