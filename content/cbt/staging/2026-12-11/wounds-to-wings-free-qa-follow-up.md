@@ -166,3 +166,14 @@ This section supersedes the earlier provisional answer-position counts and workf
 - The deployed mobile Chromium check passed: the signed-out reader URL request was rejected with HTTP 401/403. The real CBT preview smoke test, deployed public-page/mobile rendering check and isolated guest payment-recovery smoke test also passed. The mobile screenshot artifact uploaded successfully.
 - The production deployment job remained skipped. The only workflow still running at this checkpoint is the separate Playwright browser-check workflow; its final result must be recorded before declaring all automated checks complete.
 - The PDF remains unuploaded and the authenticated student reading/download flow has not been tested.
+
+## Final automated verification checkpoint — 14 December 2026
+
+- The four PR workflow groups all completed successfully on source/test commit `da0f1a393122490af687914b11076e7881364537`:
+  1. EDUKEN build check — passed, including the Wounds to Wings importer-parser regression tests.
+  2. Wallet/CBT SQL integration — passed.
+  3. Cloudflare preview build/deployment — passed; real CBT preview smoke, mobile public-preview smoke, signed-out reader URL rejection, screenshot upload and isolated guest payment-recovery smoke all passed.
+  4. Playwright browser checks — passed, including Deno type-check, API input validation, isolated Supabase CBT API checks, guest start/submit authentication checks and local browser suite.
+- The production deployment job was skipped. The current PR head after the final QA-document-only updates is `f49851fd284ad81dad7f76a4f35bcc6c2bc4eb22`; no application code or staged question data changed after the tested source/test commit.
+- The isolated preview Edge Function is version 84 with JWT verification enabled. Post-test read-only counts remain 1,863 question rows, 10 import batches and 0 objects in `student-library`; no Wounds to Wings import or PDF upload occurred.
+- Automated checks are complete for this checkpoint. Release gates still open: independent editorial approval of every question; an authenticated admin `dryRun: true` request with a verified no-write response; PDF upload to the isolated private bucket; and signed-in student reading/download verification.
