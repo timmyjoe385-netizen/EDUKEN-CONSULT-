@@ -9,6 +9,8 @@ type Candidate = {
   certificate_name_status?: "pending" | "verified" | "rejected" | null;
   certificate_name_submitted_at?: string | null;
   certificate_name_submission_source?: "student_portal" | "legacy_profile" | "admin_recovered" | null;
+  certificate_status?: "pending" | "approved" | "issued" | "revoked" | null;
+  certificate_id?: string | null;
 };
 
 function lastCompletedNigeriaWeekStart() {
@@ -89,7 +91,7 @@ export default function CbtWeeklyRecognitionAdmin() {
 
   return <section className="system-settings-panel" style={{ marginTop: 24 }}>
     <div className="analytics-toolbar" style={{ flexWrap: "wrap" }}>
-      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>Review the verified candidates and approve each certificate before it becomes available to the student.</p></div>
+      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>Verified winners receive certificates automatically. Use this page to verify first-time names and handle exceptions.</p></div>
       <label style={{ display: "grid", gap: 5 }}>Competition week starts
         <input
           type="date"
@@ -118,17 +120,18 @@ export default function CbtWeeklyRecognitionAdmin() {
         <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting admin verification" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
         {candidate.certificate_name_submission_source && <small>{candidate.certificate_name_submission_source === "admin_recovered" ? "Recovered by admin from original source" : candidate.certificate_name_submission_source === "legacy_profile" ? "Recovered from existing student profile" : "Student portal submission"}</small>}
         {candidate.certificate_name_submitted_at && <small>Submitted {new Date(candidate.certificate_name_submitted_at).toLocaleString("en-NG")}</small>}
+        {candidate.certificate_status === "approved" || candidate.certificate_status === "issued" ? <small>Certificate generated automatically · {candidate.certificate_id}</small> : null}
       </span>
       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {!candidate.certificate_name && <button type="button" className="secondary" disabled={busy === candidate.user_id} onClick={() => void recordRecoveredName(candidate)}>Record recovered name</button>}
         <button type="button" className="secondary" disabled={candidate.certificate_name_status !== "pending" || !candidate.certificate_name || candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void verifyName(candidate)}>
           {busy === candidate.user_id ? "Saving…" : candidate.certificate_name_status === "pending" ? "Verify name" : "Name not ready"}
         </button>
-        <button type="button" className="secondary" disabled={!candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void approve(candidate)}>
-          {busy === candidate.user_id ? "Saving…" : candidate.certificate_name_confirmed ? "Approve certificate" : "Awaiting verification"}
+        <button type="button" className="secondary" disabled={!candidate.certificate_name_confirmed || candidate.certificate_status === "approved" || candidate.certificate_status === "issued" || busy === candidate.user_id} onClick={() => void approve(candidate)}>
+          {busy === candidate.user_id ? "Saving…" : candidate.certificate_status === "approved" || candidate.certificate_status === "issued" ? "Certificate generated" : candidate.certificate_name_confirmed ? "Issue certificate now" : "Awaiting verification"}
         </button>
       </span>
     </div>) : <div className="admin-empty">No eligible full-mock candidates were found for this competition week.</div>}
-    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. Public usernames are used for competition identity; confirmed full names are used only for certificate records. Admin approval is required.</p>
+    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. Verified names are used automatically to generate certificates and student notifications. Unverified names are held for review; no student should submit the same name again. Admin recovery is only for names confirmed from an original source.</p>
   </section>;
 }
