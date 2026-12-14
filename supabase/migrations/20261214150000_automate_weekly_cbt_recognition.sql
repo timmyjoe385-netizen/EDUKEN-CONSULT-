@@ -22,6 +22,7 @@ declare
   v_waiting integer := 0;
   v_already_done integer := 0;
   v_conflicts integer := 0;
+  v_award_existed boolean;
 begin
   v_week_start := coalesce(
     p_week_start,
@@ -57,6 +58,12 @@ begin
       '-' || to_char(v_week_start, 'YYYYMMDD') || '-' ||
       v_candidate.award_rank::text;
 
+    select exists (
+      select 1 from public.cbt_weekly_awards a
+      where a.week_start = v_candidate.week_start
+        and a.award_rank = v_candidate.award_rank
+    ) into v_award_existed;
+
     begin
       v_award := public.approve_cbt_weekly_award(
         v_candidate.user_id,
@@ -73,7 +80,7 @@ begin
         null::uuid
       );
 
-      if v_award is not null then
+      if v_award is not null and not v_award_existed then
         v_created := v_created + 1;
       end if;
     exception
