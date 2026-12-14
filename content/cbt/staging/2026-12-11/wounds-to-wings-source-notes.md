@@ -27,7 +27,7 @@
 - Do not commit the PDF into the public repository or serve it from a public bucket. The student reader must use private storage and authenticated, short-lived access.
 
 ## Question-writing status
-No Wounds to Wings question set is marked complete in this note. The scan requires page-level OCR and verification against the original page images before questions, answer keys and explanations can be certified. Do not create chapter-specific plot details from the table of contents or from generic reading-text knowledge.
+A 100-question Wounds to Wings Use of English draft set is now staged across 16 CSV files in `content/cbt/staging/2026-12-11/`. It follows the approved 5/20/55/20 difficulty distribution and has passed structural validation and exact-stem screening. Sixteen items have been replaced after targeted source-level overlap review. These checks do not certify all 100 correct answers, explanations or distractors. Each item still requires question-level evidence checking against the cited page image and human editorial approval. Do not create chapter-specific plot details from the table of contents or generic reading-text knowledge.
 
 ## Planned student experience
 Student Dashboard → CBT Board → Wounds to Wings:
