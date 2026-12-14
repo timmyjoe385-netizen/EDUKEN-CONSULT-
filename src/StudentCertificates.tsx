@@ -259,7 +259,7 @@ export default function StudentCertificates() {
           <p>Enter your full name exactly as you want it printed. Your CBT username remains private to your competition profile and will not replace your certificate name.</p>
           <label htmlFor="certificate-full-name">Full name</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved.</small>
+          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved. If you have already submitted your name before, please do not submit it again; EDUKEN can reconcile the earlier entry from its original source.</small>
           <button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit certificate name"}</button>
         </form>
       )}
