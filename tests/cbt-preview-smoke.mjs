@@ -6,6 +6,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const apiNetworkEvents = [];
+  const scriptAssetResponses = [];
   page.on("request", request => {
     if (request.url().includes("/functions/v1/eduken-api/")) {
       const headers = request.headers();
@@ -23,6 +24,9 @@ try {
   });
   page.on("pageerror", error => apiNetworkEvents.push("pageerror " + error.message));
   page.on("response", async response => {
+    if (response.request().resourceType() === "script") {
+      scriptAssetResponses.push({ status: response.status(), url: response.url(), contentType: response.headers()["content-type"] || "" });
+    }
     if (response.url().includes("/functions/v1/eduken-api/")) {
       const headers = response.headers();
       apiNetworkEvents.push("response " + response.status() + " " + response.request().method() + " " + response.url() +
@@ -73,6 +77,7 @@ try {
       "The deployed CBT page did not render Student Arena. " +
       (startupDetails ? "React startup error: " + startupDetails : "Visible page: " + pageText) +
       "\\nBrowser/API diagnostics:\\n" + apiNetworkEvents.join("\\n") +
+      "\\nScript asset responses:\\n" + JSON.stringify(scriptAssetResponses) +
       "\\nOriginal wait error: " + String(error)
     );
   }
