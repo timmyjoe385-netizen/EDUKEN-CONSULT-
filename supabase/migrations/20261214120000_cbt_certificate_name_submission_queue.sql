@@ -96,7 +96,7 @@ create or replace function public.verify_cbt_certificate_name_submission(
 )
 returns table (
   submitted_name text,
-  status text,
+  verification_status text,
   reviewed_at timestamptz
 )
 language plpgsql
@@ -120,11 +120,11 @@ begin
     into v_name, v_status, v_reviewed_at;
 
   if not found then
-    select submitted_name, status, reviewed_at
+    select s.submitted_name, s.status, s.reviewed_at
       into v_name, v_status, v_reviewed_at
-    from public.cbt_certificate_name_submissions
-    where user_id = p_user_id and status = 'verified'
-    order by submitted_at desc
+    from public.cbt_certificate_name_submissions s
+    where s.user_id = p_user_id and s.status = 'verified'
+    order by s.submitted_at desc
     limit 1;
 
     if not found then
