@@ -84,28 +84,60 @@ export default function StudentCertificates() {
   const [imageSaving, setImageSaving] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
 
-  async function load() {
-    setLoading(true);
+  async function load(showInitialLoading = false) {
+    if (showInitialLoading) setLoading(true);
     setError("");
-    try {
-      const [profileResult, certificateResult, noticeResult, championResult] = await Promise.all([
-        api.get("/api/cbt/student-profile"),
-        api.get("/api/cbt/certificates"),
-        api.get("/api/cbt/notifications"),
-        api.get("/api/cbt/weekly-champions"),
-      ]);
-      setProfile(profileResult.data?.profile || null);
-      setAwards(Array.isArray(certificateResult.data?.certificates) ? certificateResult.data.certificates : []);
-      setNotices(Array.isArray(noticeResult.data?.notifications) ? noticeResult.data.notifications : []);
-      setChampions(Array.isArray(championResult.data?.champions) ? championResult.data.champions : []);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Your certificate records could not be loaded.");
-    } finally {
-      setLoading(false);
+    const results = await Promise.allSettled([
+      api.get("/api/cbt/student-profile"),
+      api.get("/api/cbt/certificates"),
+      api.get("/api/cbt/notifications"),
+      api.get("/api/cbt/weekly-champions"),
+    ]);
+
+    const [profileResult, certificateResult, noticeResult, championResult] = results;
+    const criticalErrors: string[] = [];
+
+    if (profileResult.status === "fulfilled") {
+      setProfile(profileResult.value.data?.profile || null);
+    } else {
+      criticalErrors.push("Your student profile could not be loaded.");
     }
+
+    if (certificateResult.status === "fulfilled") {
+      setAwards(Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : []);
+    } else {
+      criticalErrors.push("Your certificates could not be loaded. They will be checked again automatically.");
+    }
+
+    // Notifications and public champions are supplementary. Their failure must
+    // never prevent an approved certificate from appearing in the portal.
+    if (noticeResult.status === "fulfilled") {
+      setNotices(Array.isArray(noticeResult.value.data?.notifications) ? noticeResult.value.data.notifications : []);
+    }
+    if (championResult.status === "fulfilled") {
+      setChampions(Array.isArray(championResult.value.data?.champions) ? championResult.value.data.champions : []);
+    }
+
+    if (criticalErrors.length) setError(criticalErrors.join(" "));
+    if (showInitialLoading) setLoading(false);
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    // Keep an already-open student portal in sync with awards approved by EDUKEN.
+    // Refresh on a timer and whenever the student returns to the tab/app.
+    const refreshWhenActive = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    void load(true);
+    const refreshTimer = window.setInterval(refreshWhenActive, 30000);
+    document.addEventListener("visibilitychange", refreshWhenActive);
+    window.addEventListener("focus", refreshWhenActive);
+    return () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshWhenActive);
+      window.removeEventListener("focus", refreshWhenActive);
+    };
+  }, []);
 
   async function confirmName(event: React.FormEvent) {
     event.preventDefault();
