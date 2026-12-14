@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { parseQuestionImportRows } from "../supabase/functions/eduken-api/question-bank-validation.mjs";
+import { validateDifficultyDistributionBySubject } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const staging = resolve(here, "../content/cbt/staging/2026-12-11");
+const files = [
+  "wounds-to-wings-chapter-11-ending-addendum-5.csv",
+  "wounds-to-wings-chapter-2-3-addendum-5.csv",
+  "wounds-to-wings-chapter-3-4-addendum-5.csv",
+  "wounds-to-wings-chapter-3-independence-addendum-5.csv",
+  "wounds-to-wings-chapter-4-5-resilience-addendum-5.csv",
+  "wounds-to-wings-chapter-4-time-management-addendum-5.csv",
+  "wounds-to-wings-chapter-5-7-inference-addendum-5.csv",
+  "wounds-to-wings-chapter-6-7-character-addendum-5.csv",
+  "wounds-to-wings-chapter-8-aftermath-addendum-5.csv",
+  "wounds-to-wings-chapter-9-addendum-5.csv",
+  "wounds-to-wings-chapter-9-relationships-addendum-5.csv",
+  "wounds-to-wings-chapters-10-11-addendum-5.csv",
+  "wounds-to-wings-chapters-5-8-addendum-5.csv",
+  "wounds-to-wings-final-very-hard-addendum-5.csv",
+  "wounds-to-wings-use-of-english-expansion-10.csv",
+  "wounds-to-wings-use-of-english-pilot-20.csv",
+];
+
+function parseCsv(source) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"' && quoted && source[i + 1] === '"') {
+      field += '"';
+      i++;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (char === "," && !quoted) {
+      row.push(field);
+      field = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && source[i + 1] === "\n") i++;
+      row.push(field);
+      if (row.some(value => value.trim())) rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += char;
+    }
+  }
+  row.push(field);
+  if (row.some(value => value.trim())) rows.push(row);
+  return rows;
+}
+
+async function loadStagedQuestions() {
+  const questions = [];
+  const counts = [];
+  for (const filename of files) {
+    const source = await readFile(resolve(staging, filename), "utf8");
+    const parsed = parseCsv(source);
+    const headers = parsed.shift();
+    assert.ok(headers, filename + " must have a header row");
+    counts.push(parsed.length);
+    for (const cells of parsed) {
+      assert.equal(cells.length, 17, filename + " must retain the 17-column import template");
+      questions.push(Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])));
+    }
+  }
+  return { questions, counts };
+}
+
+const staged = await loadStagedQuestions();
+const prepared = parseQuestionImportRows(staged.questions);
+
+test("all 100 staged Wounds to Wings rows pass the actual question-bank import parser", () => {
+  assert.equal(staged.questions.length, 100);
+  assert.deepEqual(staged.counts, [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 10, 20]);
+  assert.equal(prepared.totalRows, 100);
+  assert.equal(prepared.valid.length, 100);
+  assert.deepEqual(prepared.errors, []);
+  assert.ok(prepared.valid.every(item => item.question.status === "draft"));
+});
+
+test("the staged bank follows the approved 5/20/55/20 difficulty blueprint", () => {
+  const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
+  assert.equal(distribution.valid, true, JSON.stringify(distribution.errors));
+  const counts = prepared.valid.reduce((result, item) => {
+    result[item.question.difficulty] = (result[item.question.difficulty] || 0) + 1;
+    return result;
+  }, {});
+  assert.deepEqual(counts, { easy: 5, medium: 20, hard: 55, very_hard: 20 });
+});
+
+test("answer positions remain balanced and staged stems are unique after normalisation", () => {
+  const answerCounts = prepared.valid.reduce((result, item) => {
+    result[item.question.correct_option] = (result[item.question.correct_option] || 0) + 1;
+    return result;
+  }, {});
+  assert.deepEqual(answerCounts, { A: 25, B: 25, C: 25, D: 25 });
+  const normalize = value => String(value || "").normalize("NFKC").toLowerCase()
+    .replace(/[“”‘’]/g, "'").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const stems = prepared.valid.map(item => normalize(item.question.question_text));
+  assert.equal(new Set(stems).size, 100, "normalised question stems must be unique");
+});
