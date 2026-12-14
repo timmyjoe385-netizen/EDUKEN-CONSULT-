@@ -75,7 +75,23 @@ async function loadStagedQuestions() {
 }
 
 const staged = await loadStagedQuestions();
-const prepared = parseQuestionImportRows(staged.questions);
+const importRows = staged.questions.map(row => ({
+  exam_type: row.exam_type || "JAMB",
+  subject: row.subject,
+  topic: row.topic,
+  subtopic: row.subtopic,
+  question_text: row.question_text,
+  options: { A: row.option_A, B: row.option_B, C: row.option_C, D: row.option_D },
+  correct_option: row.correct_option,
+  explanation: row.explanation,
+  difficulty: row.difficulty || "medium",
+  source_type: row.source_type || "original",
+  source_name: row.source_name,
+  source_year: row.source_year,
+  provenance_notes: row.provenance_notes,
+  licensing_notes: row.licensing_notes,
+}));
+const prepared = parseQuestionImportRows(importRows);
 
 test("all 100 staged Wounds to Wings rows pass the actual question-bank import parser", () => {
   assert.equal(staged.questions.length, 100);
