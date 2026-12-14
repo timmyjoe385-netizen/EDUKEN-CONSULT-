@@ -35,6 +35,12 @@ jobs:
 
   deploy-preview:
     if: github.event_name == 'pull_request'
+    # Every PR deploys to the same isolated Worker. Serialize deployments so
+    # concurrent asset-manifest updates cannot leave a Worker pointing at a
+    # missing or stale hashed chunk.
+    concurrency:
+      group: eduken-cloudflare-preview
+      cancel-in-progress: false
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
