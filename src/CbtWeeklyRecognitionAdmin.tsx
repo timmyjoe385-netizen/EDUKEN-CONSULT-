@@ -8,6 +8,7 @@ type Candidate = {
   certificate_name_confirmed: boolean;
   certificate_name_status?: "pending" | "verified" | "rejected" | null;
   certificate_name_submitted_at?: string | null;
+  certificate_name_submission_source?: "student_portal" | "legacy_profile" | "admin_recovered" | null;
 };
 
 function lastCompletedNigeriaWeekStart() {
@@ -39,6 +40,24 @@ export default function CbtWeeklyRecognitionAdmin() {
     } finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, [weekStart]);
+
+  async function recordRecoveredName(candidate: Candidate) {
+    const fullName = window.prompt(
+      "Enter the full certificate name exactly as shown in the original submission source for @" + candidate.username + ". Do not guess."
+    );
+    if (!fullName?.trim()) return;
+    setBusy(candidate.user_id); setError(""); setMessage("");
+    try {
+      await api.post("/api/admin/cbt/weekly-recognition/record-name", {
+        userId: candidate.user_id,
+        fullName: fullName.trim(),
+      });
+      setMessage("Recovered name recorded as pending for @" + candidate.username + ". Verify the spelling before certificate approval.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not record the recovered certificate name.");
+    } finally { setBusy(""); }
+  }
 
   async function verifyName(candidate: Candidate) {
     const confirmed = window.confirm("Verify the submitted certificate name for @" + candidate.username + "? Check the spelling before confirming.");
@@ -97,9 +116,11 @@ export default function CbtWeeklyRecognitionAdmin() {
         <b>{["🥇","🥈","🥉"][candidate.award_rank - 1]} #{candidate.award_rank} · @{candidate.username}</b>
         <small>{candidate.score}/{candidate.total} · {Number(candidate.percentage).toFixed(2)}% · {candidate.certificate_name || "Certificate name not submitted"}</small>
         <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting admin verification" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
+        {candidate.certificate_name_submission_source && <small>{candidate.certificate_name_submission_source === "admin_recovered" ? "Recovered by admin from original source" : candidate.certificate_name_submission_source === "legacy_profile" ? "Recovered from existing student profile" : "Student portal submission"}</small>}
         {candidate.certificate_name_submitted_at && <small>Submitted {new Date(candidate.certificate_name_submitted_at).toLocaleString("en-NG")}</small>}
       </span>
       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {!candidate.certificate_name && <button type="button" className="secondary" disabled={busy === candidate.user_id} onClick={() => void recordRecoveredName(candidate)}>Record recovered name</button>}
         <button type="button" className="secondary" disabled={candidate.certificate_name_status !== "pending" || !candidate.certificate_name || candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void verifyName(candidate)}>
           {busy === candidate.user_id ? "Saving…" : candidate.certificate_name_status === "pending" ? "Verify name" : "Name not ready"}
         </button>
