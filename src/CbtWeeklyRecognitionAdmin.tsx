@@ -100,7 +100,7 @@ export default function CbtWeeklyRecognitionAdmin() {
         {candidate.certificate_name_submitted_at && <small>Submitted {new Date(candidate.certificate_name_submitted_at).toLocaleString("en-NG")}</small>}
       </span>
       <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="secondary" disabled={!candidate.certificate_name || candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void verifyName(candidate)}>
+        <button type="button" className="secondary" disabled={candidate.certificate_name_status !== "pending" || !candidate.certificate_name || candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void verifyName(candidate)}>
           {busy === candidate.user_id ? "Saving…" : candidate.certificate_name_status === "pending" ? "Verify name" : "Name not ready"}
         </button>
         <button type="button" className="secondary" disabled={!candidate.certificate_name_confirmed || busy === candidate.user_id} onClick={() => void approve(candidate)}>
