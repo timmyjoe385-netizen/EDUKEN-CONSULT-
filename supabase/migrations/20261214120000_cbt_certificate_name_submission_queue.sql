@@ -108,41 +108,41 @@ declare
   v_status text;
   v_reviewed_at timestamptz;
 begin
-  select s.submitted_name, s.status, s.reviewed_at
-    into v_name, v_status, v_reviewed_at
-  from public.cbt_certificate_name_submissions s
-  where s.user_id = p_user_id
-    and s.status in ('pending', 'verified')
-  order by s.submitted_at desc
-  limit 1
-  for update;
-
-  if not found then
-    raise exception 'No active certificate-name submission was found.';
-  end if;
-
-  if v_status = 'verified' then
-    return query select v_name, v_status, v_reviewed_at;
-    return;
-  end if;
-
-  update public.cbt_student_profiles
-  set certificate_name = v_name,
-      certificate_name_confirmed_at = now()
-  where user_id = p_user_id;
-
-  if not found then
-    raise exception 'The student's CBT profile could not be found.';
-  end if;
-
   update public.cbt_certificate_name_submissions
   set status = 'verified',
       reviewed_at = now(),
       reviewed_by = p_reviewed_by
   where user_id = p_user_id
     and status = 'pending'
-  returning cbt_certificate_name_submissions.reviewed_at
-    into v_reviewed_at;
+  returning cbt_certificate_name_submissions.submitted_name,
+            cbt_certificate_name_submissions.status,
+            cbt_certificate_name_submissions.reviewed_at
+    into v_name, v_status, v_reviewed_at;
+
+  if not found then
+    select submitted_name, status, reviewed_at
+      into v_name, v_status, v_reviewed_at
+    from public.cbt_certificate_name_submissions
+    where user_id = p_user_id and status = 'verified'
+    order by submitted_at desc
+    limit 1;
+
+    if not found then
+      raise exception 'No active certificate-name submission was found.';
+    end if;
+
+    return query select v_name, v_status, v_reviewed_at;
+    return;
+  end if;
+
+  update public.cbt_student_profiles
+  set certificate_name = v_name,
+      certificate_name_confirmed_at = v_reviewed_at
+  where user_id = p_user_id;
+
+  if not found then
+    raise exception 'The student CBT profile could not be found.';
+  end if;
 
   return query select v_name, 'verified'::text, v_reviewed_at;
 end;
