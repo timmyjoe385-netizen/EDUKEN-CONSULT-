@@ -64,7 +64,18 @@ try {
   assert.match(corsHeaders["access-control-allow-headers"] || "", /content-type/i, "The isolated API must allow JSON content type.");
   await page.goto(smokeUrl.toString(), { waitUntil: "domcontentloaded", timeout: 45_000 });
   const arena = page.locator(".student-arena");
-  await arena.waitFor({ state: "visible", timeout: 20_000 });
+  try {
+    await arena.waitFor({ state: "visible", timeout: 20_000 });
+  } catch (error) {
+    const startupDetails = await page.locator('[data-testid="startup-error-details"]').textContent().catch(() => "");
+    const pageText = await page.locator("body").innerText().catch(() => "");
+    throw new Error(
+      "The deployed CBT page did not render Student Arena. " +
+      (startupDetails ? "React startup error: " + startupDetails : "Visible page: " + pageText) +
+      "\\nBrowser/API diagnostics:\\n" + apiNetworkEvents.join("\\n") +
+      "\\nOriginal wait error: " + String(error)
+    );
+  }
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
