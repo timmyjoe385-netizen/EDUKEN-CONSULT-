@@ -139,3 +139,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - Compared all 100 staged stems with those 186 published stems using Unicode normalisation, case folding, punctuation/spacing normalisation and token overlap screening. Result: **0 exact normalised stem matches** and **0 pairs at token Jaccard ≥ 0.20**.
 - This is a read-only screening result. No production question rows were inserted, updated, unpublished or deleted. No staged Wounds to Wings questions were imported.
 - The result lowers exact and obvious lexical duplicate risk against the current 186-row baseline, but it does not replace a human semantic review of all question meanings, correct answers and distractors. Keep item-level editorial sign-off outstanding.
+
+## Import-parser regression test added — 14 December 2026
+
+- Added `tests/wounds-to-wings-staging-validation.test.mjs` to the repository's `test:validation` suite.
+- The test loads all 16 committed CSV files and runs the actual `parseQuestionImportRows` and `validateDifficultyDistributionBySubject` modules used by the importer.
+- It asserts exactly 100 valid draft rows, no parser/fingerprint duplicates, the 5/20/55/20 difficulty mix, 25 correct answers in each A–D position, 17 columns per CSV row and no exact normalised stem duplicates.
+- This is a repeatable local/import-parser regression test. It does **not** replace the authenticated API `dryRun: true` request, which still needs to be executed against the isolated preview to verify its database read and no-write response.
