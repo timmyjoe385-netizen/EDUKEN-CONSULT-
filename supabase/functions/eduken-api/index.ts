@@ -3724,6 +3724,7 @@ Deno.serve(async (req) => {
         p_user_id: user.id,
         p_username: profile.username,
         p_submitted_name: checked.name,
+        p_submission_source: "student_portal",
       });
       if (error) {
         if (error.code === "23505") return json({ error: "A certificate-name submission is already on file and is awaiting review." }, 409);
@@ -3756,7 +3757,7 @@ Deno.serve(async (req) => {
       if (profilesError) throw profilesError;
       const { data: submissions, error: submissionsError } = userIds.length
         ? await db.from("cbt_certificate_name_submissions")
-          .select("user_id,submitted_name,status,submitted_at")
+          .select("user_id,submitted_name,status,submitted_at,submission_source")
           .in("user_id", userIds).in("status", ["pending", "verified"])
           .order("submitted_at", { ascending: false })
         : { data: [], error: null };
@@ -3772,8 +3773,40 @@ Deno.serve(async (req) => {
           certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at),
           certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
           certificate_name_submitted_at: submission?.submitted_at ?? null,
+          certificate_name_submission_source: submission?.submission_source ?? null,
         };
       }) });
+    }
+
+    if (path === "/api/admin/cbt/weekly-recognition/record-name" && req.method === "POST") {
+      await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const userId = typeof parsed.value.userId === "string" ? parsed.value.userId : "";
+      const checked = validateCertificateName(parsed.value.fullName);
+      if (!userId || !checked.valid) return json({ error: checked.valid ? "A valid student account is required." : checked.error }, 400);
+      const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
+        .select("user_id,username,certificate_name_confirmed_at")
+        .eq("user_id", userId).maybeSingle();
+      if (profileError) throw profileError;
+      if (!profile) return json({ error: "The student's CBT profile could not be found." }, 404);
+      if (profile.certificate_name_confirmed_at) return json({ error: "This student's certificate name is already verified." }, 409);
+      const { data: existing, error: existingError } = await db.from("cbt_certificate_name_submissions")
+        .select("submitted_name,status")
+        .eq("user_id", userId).in("status", ["pending", "verified"]).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) return json({ error: "A certificate-name submission is already on file. Review the existing name instead.", submission: existing }, 409);
+      const { data, error } = await db.rpc("submit_cbt_certificate_name", {
+        p_user_id: userId,
+        p_username: profile.username,
+        p_submitted_name: checked.name,
+        p_submission_source: "admin_recovered",
+      });
+      if (error) {
+        if (error.code === "23505") return json({ error: "A certificate-name submission is already on file." }, 409);
+        throw error;
+      }
+      return json({ submission: Array.isArray(data) ? data[0] : data }, 201);
     }
 
     if (path === "/api/admin/cbt/weekly-recognition/verify-name" && req.method === "POST") {
