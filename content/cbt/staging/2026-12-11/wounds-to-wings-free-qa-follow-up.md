@@ -106,7 +106,7 @@ This section supersedes the earlier provisional answer-position counts and workf
 
 ## Targeted source-level editorial and importer audit — 14 December 2026
 
-- Compared the staged question wording and answer explanations against the supplied scanned source pages and the manually checked chapter notes. Replaced nine items that repeated concepts already tested elsewhere with distinct questions grounded in other verified passages:
+- Compared the staged question wording and answer explanations against the supplied scanned source pages and the manually checked chapter notes. Replaced ten items that repeated concepts already tested elsewhere with distinct questions grounded in other verified passages:
   - David's refusal to lend Ade his phone (printed p. 20).
   - Application of the time-bound element in the SMART framework (printed p. 26).
   - Mr Fredrick's practical support that gives Ade time to rest and read (printed p. 29).
