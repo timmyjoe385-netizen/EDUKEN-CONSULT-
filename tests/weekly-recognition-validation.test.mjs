@@ -231,3 +231,15 @@ test("public champions and certificate verification queries use columns present 
   assert.match(verify, /certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at/);
   assert.doesNotMatch(verify, /recognition_label/);
 });
+
+
+test("student-portal name submission is explicit confirmation and triggers automatic recognition", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214170000_auto_verify_student_certificate_name.sql", import.meta.url), "utf8");
+  const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+  const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
+  assert.match(migration, /p_submission_source = 'student_portal' then 'verified' else 'pending'/);
+  assert.match(migration, /certificate_name_confirmed_at = v_reviewed_at/);
+  assert.match(migration, /p_submission_source = 'student_portal' then now\(\) else null/);
+  assert.match(automation, /cron\.schedule/);
+  assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
+});
