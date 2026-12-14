@@ -52,7 +52,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_id uuid;
   v_submitted_at timestamptz;
@@ -83,7 +83,7 @@ exception
     raise exception 'A certificate-name submission is already on file for this student.'
       using errcode = '23505';
 end;
-$;
+$function$;
 
 revoke all on function public.submit_cbt_certificate_name(uuid, text, text)
   from public, anon, authenticated;
