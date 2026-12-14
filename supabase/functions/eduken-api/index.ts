@@ -3689,7 +3689,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,recognition_label,score,total,percentage,status,issued_at,created_at")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
