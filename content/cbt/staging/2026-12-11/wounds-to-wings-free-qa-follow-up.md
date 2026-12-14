@@ -159,3 +159,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - The first correctly routed signed-out reader check reached the isolated Supabase Edge Function but returned `404 Route not found`, showing that the test project's deployed `eduken-api` was behind the PR branch (version 83).
 - Deployed the current PR branch's complete 19-file `eduken-api` function bundle to the isolated EDUKEN Wallet Test project as version 84, retaining `verify_jwt=true`. This changed only the isolated test project; the active production Supabase project and production Worker were not touched.
 - The signed-out reader access check must be rerun against version 84 and pass with HTTP 401 or 403 before the reader-access gate can be marked complete.
+
+## Signed-out reader access recheck after Edge Function v84 — 14 December 2026
+
+- Re-ran the isolated preview deployment smoke test after deploying Edge Function v84. The request now targets the actual Supabase Edge Function URL and supplies only the public API key, with no student bearer token.
+- The deployed mobile Chromium check passed: the signed-out reader URL request was rejected with HTTP 401/403. The real CBT preview smoke test, deployed public-page/mobile rendering check and isolated guest payment-recovery smoke test also passed. The mobile screenshot artifact uploaded successfully.
+- The production deployment job remained skipped. The only workflow still running at this checkpoint is the separate Playwright browser-check workflow; its final result must be recorded before declaring all automated checks complete.
+- The PDF remains unuploaded and the authenticated student reading/download flow has not been tested.
