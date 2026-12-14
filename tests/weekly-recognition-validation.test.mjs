@@ -181,3 +181,10 @@ test("core CBT page is bundled directly so its JavaScript and CSS cannot go miss
   assert.doesNotMatch(app, /lazy\(\(\) => import\(['"]\.\/CbtPage['"]\)\)/);
   assert.match(app, /<CbtPage \/>/);
 });
+
+
+test("shared Cloudflare preview Worker deployments are serialized", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
+  assert.match(workflow, /group: eduken-cloudflare-preview/);
+  assert.match(workflow, /cancel-in-progress: false/);
+});
