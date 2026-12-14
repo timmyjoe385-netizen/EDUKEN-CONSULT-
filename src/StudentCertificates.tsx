@@ -117,9 +117,9 @@ export default function StudentCertificates() {
       setProfile(current => current ? {
         ...current,
         certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
-        certificate_name_confirmed_at: null,
+        certificate_name_confirmed_at: result.data?.submission?.status === "verified" ? (result.data?.submission?.submitted_at || new Date().toISOString()) : null,
       } : current);
-      setNotice("Your certificate name has been submitted successfully and is awaiting EDUKEN verification.");
+      setNotice("Your certificate name is confirmed. If you qualify for a weekly award, EDUKEN will process your certificate automatically.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
