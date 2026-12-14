@@ -149,3 +149,13 @@ test("student sees a submitted-name status instead of being prompted to submit a
   assert.match(student, /Certificate name submitted/);
   assert.match(student, /Awaiting EDUKEN admin verification/);
 });
+
+
+test("weekly recognition has its own admin navigation entry", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const monitoring = readFileSync(new URL("../src/CbtMonitoringAdmin.tsx", import.meta.url), "utf8");
+  assert.match(app, /'weekly-recognition'/);
+  assert.match(app, /Weekly CBT Recognition/);
+  assert.match(app, /<CbtWeeklyRecognitionAdmin \/>/);
+  assert.doesNotMatch(monitoring, /CbtWeeklyRecognitionAdmin/);
+});
