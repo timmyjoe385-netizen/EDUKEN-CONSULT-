@@ -11,6 +11,7 @@ type StudentNotice = { id: string; title: string; message: string; target_path: 
 type PublicChampion = { username_snapshot: string; week_start: string; week_end: string; award_rank: number; recognition_label?: string | null; score: number; total: number; percentage: number };
 type CertificateAward = {
   certificate_id: string;
+  certificate_name_snapshot: string;
   week_start: string;
   week_end: string;
   award_rank: number;
@@ -185,7 +186,7 @@ export default function StudentCertificates() {
       return ctx.font;
     };
 
-    const recipient = profile?.certificate_name?.trim() || "Student";
+    const recipient = selected.certificate_name_snapshot?.trim() || "Student";
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
     const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
     text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
