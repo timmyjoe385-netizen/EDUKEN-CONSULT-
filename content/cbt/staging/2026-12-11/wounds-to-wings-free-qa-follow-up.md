@@ -146,3 +146,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - The test loads all 16 committed CSV files and runs the actual `parseQuestionImportRows` and `validateDifficultyDistributionBySubject` modules used by the importer.
 - It asserts exactly 100 valid draft rows, no parser/fingerprint duplicates, the 5/20/55/20 difficulty mix, 25 correct answers in each A–D position, 17 columns per CSV row and no exact normalised stem duplicates.
 - This is a repeatable local/import-parser regression test. It does **not** replace the authenticated API `dryRun: true` request, which still needs to be executed against the isolated preview to verify its database read and no-write response.
+
+## Importer fingerprint screening against both connected databases — 14 December 2026
+
+- Reproduced the exact `fingerprintQuestion` algorithm from `question-bank-validation.mjs` for all 100 staged rows, including the importer's NFKC, lowercase, whitespace and A–D option canonicalisation.
+- All 100 staged fingerprints are unique.
+- Read-only comparison against `cbt_questions.question_fingerprint` returned **zero matches** in both connected projects: the active EDUKEN project and the isolated EDUKEN Wallet Test project.
+- This verifies the importer's exact-fingerprint duplicate check against both connected databases without inserting or updating any rows. It does not run the authenticated HTTP dry-run endpoint or replace broader human semantic review.
