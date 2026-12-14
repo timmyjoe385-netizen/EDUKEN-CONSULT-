@@ -256,7 +256,7 @@ test("retries promote an existing pending award before issuing its certificate-r
   assert.match(migration, /cbt_weekly_awards\.status = 'pending'/);
   assert.match(migration, /Your EDUKEN certificate is ready!/);
   assert.match(migration, /Open My Achievements to view and download your certificate/);
-  assert.match(migration, /on conflict \\(related_award_id\\).*do update/s);
+  assert.match(migration, /on conflict \(related_award_id\).*do update/s);
   assert.match(migration, /retry_pending/);
-  assert.match(migration, /perform public\\.process_cbt_weekly_recognition\\(v_week_start\\)/);
+  assert.match(migration, /perform public\.process_cbt_weekly_recognition\(v_week_start\)/);
 });
