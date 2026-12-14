@@ -93,7 +93,7 @@ try {
   if (failedAssets.length) throw new Error(`CBT route failed to load JS/CSS assets: ${JSON.stringify(failedAssets)}`);
   await page.screenshot({ path: 'test-results/deployed-preview-cbt-mobile-success.png', fullPage: true });
   console.log('Deployed preview rendered the Wounds to Wings CBT section in mobile Chromium.');
-  const readerApiBase = String(process.env.EDUKEN_PREVIEW_API_URL || '').replace(/\\/+$/, '');
+  const readerApiBase = String(process.env.EDUKEN_PREVIEW_API_URL || '').replace(/\/+$/, '');
   const readerApiKey = String(process.env.EDUKEN_PREVIEW_API_KEY || '');
   if (!readerApiBase || !readerApiKey) throw new Error('The isolated preview API URL and public key are required for the reader access test.');
   const readerAccess = await page.request.get(`${readerApiBase}/api/cbt/book/wounds-to-wings/url`, {
