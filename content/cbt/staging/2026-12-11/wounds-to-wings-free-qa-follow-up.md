@@ -106,7 +106,7 @@ This section supersedes the earlier provisional answer-position counts and workf
 
 ## Targeted source-level editorial and importer audit — 14 December 2026
 
-- Compared the staged question wording and answer explanations against the supplied scanned source pages and the manually checked chapter notes. Replaced ten items that repeated concepts already tested elsewhere with distinct questions grounded in other verified passages:
+- Compared the staged question wording and answer explanations against the supplied scanned source pages and the manually checked chapter notes. Replaced twelve items that repeated concepts already tested elsewhere with distinct questions grounded in other verified passages:
   - David's refusal to lend Ade his phone (printed p. 20).
   - Application of the time-bound element in the SMART framework (printed p. 26).
   - Mr Fredrick's practical support that gives Ade time to rest and read (printed p. 29).
@@ -117,6 +117,8 @@ This section supersedes the earlier provisional answer-position counts and workf
   - Ade's interest in colours and the light spectrum as part of his choice of graphic design (printed p. 17).
   - Simi's delivery of Mr Fredrick's invitation after he learns about Ade's circumstances (printed p. 22).
   - Mr Fredrick's warning that time-management methods require discipline (printed p. 26).
+  - Mrs Deji's reminder not to judge people by their present position because their future potential may be unseen (printed p. 64).
+  - Mr Fredrick's appreciation of Ade's traditional greeting and the value of cultural practices (printed p. 24).
 - Corrected the earlier inaccurate provenance reference attached to the former ₦46,000 receipt question; the replacement now cites the verified printed p. 20 passage. The ₦30,000/₦46,000 pay issue remains represented separately in its existing question.
 - Rebalanced the answer options without changing the correct answer text. The full 100-question set now has answer-key positions A:25, B:25, C:25, D:25.
 - Re-parsed all 16 committed Wounds to Wings CSVs: 100 rows, 17 columns per row, four distinct non-empty options, valid A–D keys, explanations and provenance fields. Difficulty remains exactly 5 Easy, 20 Medium, 55 Hard and 20 Very Hard. No exact normalised duplicate stems were found.
