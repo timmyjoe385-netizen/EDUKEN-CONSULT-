@@ -53,9 +53,7 @@ class RootErrorBoundary extends Component<
               Reload EDUKEN
             </button>
             <p style={{ marginTop: '18px', color: '#7a8780', fontSize: '12px' }}>If this continues, share this screen with EDUKEN support.</p>
-            {new URLSearchParams(window.location.search).has('__arena_smoke') && (
-              <pre data-testid="startup-error-details" style={{ marginTop: '12px', maxWidth: '520px', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', textAlign: 'left', fontSize: '11px', color: '#7a2525' }}>{this.state.error}</pre>
-            )}
+
           </div>
         </main>
       );
