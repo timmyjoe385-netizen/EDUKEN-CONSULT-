@@ -102,7 +102,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $verify$
 declare
   v_name text;
   v_status text;
@@ -146,7 +146,7 @@ begin
 
   return query select v_name, 'verified'::text, v_reviewed_at;
 end;
-$$;
+$verify$;
 
 revoke all on function public.verify_cbt_certificate_name_submission(uuid, uuid)
   from public, anon, authenticated;
