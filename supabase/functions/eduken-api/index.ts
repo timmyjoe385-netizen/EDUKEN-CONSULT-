@@ -3762,11 +3762,21 @@ Deno.serve(async (req) => {
           .order("submitted_at", { ascending: false })
         : { data: [], error: null };
       if (submissionsError) throw submissionsError;
+      const resolvedWeekStart = weekStart || data?.[0]?.week_start || null;
+      const { data: awards, error: awardsError } = resolvedWeekStart && userIds.length
+        ? await db.from("cbt_weekly_awards")
+          .select("user_id,status,certificate_id,issued_at")
+          .eq("week_start", resolvedWeekStart)
+          .in("user_id", userIds)
+        : { data: [], error: null };
+      if (awardsError) throw awardsError;
       const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
       const submissionMap = new Map((submissions ?? []).map((row: any) => [row.user_id, row]));
+      const awardMap = new Map((awards ?? []).map((row: any) => [row.user_id, row]));
       return json({ candidates: (data ?? []).map((row: any) => {
         const profile = profileMap.get(row.user_id);
         const submission = submissionMap.get(row.user_id);
+        const award = awardMap.get(row.user_id);
         return {
           ...row,
           certificate_name: submission?.submitted_name ?? profile?.certificate_name ?? null,
@@ -3774,6 +3784,8 @@ Deno.serve(async (req) => {
           certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
           certificate_name_submitted_at: submission?.submitted_at ?? null,
           certificate_name_submission_source: submission?.submission_source ?? null,
+          certificate_status: award?.status ?? null,
+          certificate_id: award?.certificate_id ?? null,
         };
       }) });
     }
