@@ -212,7 +212,7 @@ The following is a source-navigation record from direct review of the remaining 
 - The full 11-chapter plot has now been manually navigated through the supplied page images. The notes above are an editorial map, not a substitute for question-level evidence checking.
 - Before marking any Wounds to Wings item approved, record its exact printed page, confirm the stem and correct option against the image, ensure distractors are unambiguously wrong, and verify that the explanation does not introduce unsupported facts.
 - Preserve the book's own terminology and character names. Flag inconsistencies instead of silently correcting them.
-- No Wounds to Wings questions are yet certified by this source review. Drafting and review are the next separate stage.
+- The 100-question draft bank exists but no item is certified by this source review. For each item, verify the exact stem, correct option, distractors and explanation against the cited printed page image, record any correction, and obtain independent editorial approval before import or publication.
 
 
 ### Chapter 9 — The Four Letters of Love (printed pp. 49–54; scanned PDF pages 50–55) — manual page-image verification
