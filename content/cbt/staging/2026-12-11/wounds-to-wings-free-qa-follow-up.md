@@ -153,3 +153,9 @@ This section supersedes the earlier provisional answer-position counts and workf
 - All 100 staged fingerprints are unique.
 - Read-only comparison against `cbt_questions.question_fingerprint` returned **zero matches** in both connected projects: the active EDUKEN project and the isolated EDUKEN Wallet Test project.
 - This verifies the importer's exact-fingerprint duplicate check against both connected databases without inserting or updating any rows. It does not run the authenticated HTTP dry-run endpoint or replace broader human semantic review.
+
+## Isolated Edge Function alignment — 14 December 2026
+
+- The first correctly routed signed-out reader check reached the isolated Supabase Edge Function but returned `404 Route not found`, showing that the test project's deployed `eduken-api` was behind the PR branch (version 83).
+- Deployed the current PR branch's complete 19-file `eduken-api` function bundle to the isolated EDUKEN Wallet Test project as version 84, retaining `verify_jwt=true`. This changed only the isolated test project; the active production Supabase project and production Worker were not touched.
+- The signed-out reader access check must be rerun against version 84 and pass with HTTP 401 or 403 before the reader-access gate can be marked complete.
