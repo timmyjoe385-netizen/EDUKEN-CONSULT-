@@ -106,7 +106,12 @@ export default function StudentCertificates() {
     setError("");
     setNotice("");
     try {
-      await api.post("/api/cbt/certificate-name", { fullName });
+      const result = await api.post("/api/cbt/certificate-name", { fullName });
+      setProfile(current => current ? {
+        ...current,
+        certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
+        certificate_name_confirmed_at: null,
+      } : current);
       setNotice("Your certificate name has been submitted successfully and is awaiting EDUKEN verification.");
       await load();
     } catch (reason) {
