@@ -54,6 +54,21 @@ async function prepareCertificateStudent(page) {
   }
 }
 
+test('student can find the certificate area directly from the CBT hero', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const shortcut = page.locator('.cbt-hero-actions').getByRole('link', { name: /My Certificates & Achievements/i });
+  await expect(shortcut).toBeVisible();
+  await shortcut.click();
+
+  const portal = page.locator('#student-certificates-access');
+  await expect(portal.getByRole('heading', { name: 'My Certificates & Achievements' })).toBeVisible();
+  await expect(portal.locator('.certificate-help-steps')).toBeVisible();
+  await expect(portal).toContainText('Certificate name confirmed');
+});
+
 test('eligible student can preview and download the approved certificate as PDF and PNG', async ({ page }) => {
   await prepareCertificateStudent(page);
   await page.setViewportSize({ width: 390, height: 844 });
