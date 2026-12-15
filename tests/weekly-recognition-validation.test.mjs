@@ -42,7 +42,12 @@ test("certificate QR opens the canonical public verification page", () => {
   const verificationPage = readFileSync(new URL("../src/CertificateVerificationPage.tsx", import.meta.url), "utf8");
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
-  assert.match(studentUi, /api\.qrserver\.com\/v1\/create-qr-code/);
+  assert.doesNotMatch(studentUi, /api\.qrserver\.com/);
+  assert.match(studentUi, /qrcode\(0, "M"\)/);
+  assert.match(studentUi, /qrCode\.createDataURL\(6, 12\)/);
+  assert.match(studentUi, /timeoutMs = 15000/);
+  assert.match(studentUi, /Retry preview/);
+  assert.match(studentUi, /setPreviewError/);
   assert.match(studentUi, /window\.location\.origin/);
   assert.match(studentUi, /\/verify\/certificate/);
   assert.match(verificationPage, /\/api\/cbt\/certificate\/verify\//);
