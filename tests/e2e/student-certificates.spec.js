@@ -27,18 +27,18 @@ function studentSession() {
   };
 }
 
-async function prepareCertificateStudent(page) {
+async function prepareCertificateStudent(page, profile = {
+  username: 'certificate-winner',
+  certificate_name: 'Ada Example',
+  certificate_name_confirmed_at: '2026-12-14T12:00:00.000Z',
+}, certificates = [award]) {
   await page.addInitScript(session => {
     window.localStorage.setItem('eduken_auth_session', JSON.stringify(session));
   }, studentSession());
 
   const routes = [
-    ['**/functions/v1/eduken-api/api/cbt/student-profile', { profile: {
-      username: 'certificate-winner',
-      certificate_name: 'Ada Example',
-      certificate_name_confirmed_at: '2026-12-14T12:00:00.000Z',
-    } }],
-    ['**/functions/v1/eduken-api/api/cbt/certificates', { certificates: [award] }],
+    ['**/functions/v1/eduken-api/api/cbt/student-profile', { profile }],
+    ['**/functions/v1/eduken-api/api/cbt/certificates', { certificates }],
     ['**/functions/v1/eduken-api/api/cbt/notifications', { notifications: [] }],
     ['**/functions/v1/eduken-api/api/cbt/weekly-champions', { champions: [] }],
     ['**/functions/v1/eduken-api/api/cbt/arena/champions', { champions: [] }],
@@ -69,6 +69,19 @@ test('student can find the certificate area directly from the CBT hero', async (
   await expect(portal).toContainText('Certificate name confirmed');
 });
 
+test('signed-in student without a username is shown how to unlock the certificate portal', async ({ page }) => {
+  await prepareCertificateStudent(page, null, []);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await page.locator('.cbt-hero-actions').getByRole('link', { name: /My Certificates & Achievements/i }).click();
+
+  const portal = page.locator('#student-certificates-access');
+  await expect(portal).toContainText('First, create your free EDUKEN student username.');
+  await expect(portal.getByRole('link', { name: /Go to student sign-in and setup/i })).toHaveAttribute('href', '#cbt-top');
+  await expect(portal.locator('#certificate-full-name')).toHaveCount(0);
+});
+
 test('eligible student can preview and download the approved certificate as PDF and PNG', async ({ page }) => {
   await prepareCertificateStudent(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -79,11 +92,11 @@ test('eligible student can preview and download the approved certificate as PDF 
   });
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  const achievements = page.getByRole('heading', { name: 'My Achievements & Certificates' });
+  const achievements = page.getByRole('heading', { name: 'My Certificates & Achievements' });
   await expect(achievements).toBeVisible();
 
   const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
-  await card.getByRole('button', { name: 'View certificate' }).click();
+  await card.getByRole('button', { name: 'Open certificate' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
