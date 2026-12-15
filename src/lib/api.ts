@@ -226,6 +226,10 @@ export const auth = {
   },
   signIn: async (_options?: any) => {
     const redirectTo = window.location.origin + window.location.pathname;
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+      // Keep the private admin destination through Supabase's Site URL fallback.
+      sessionStorage.setItem('eduken_admin_oauth_pending', String(Date.now()));
+    }
     const currentSession = readSession();
 
     // Preserve CBT history for students who already have an anonymous preview account:
@@ -274,6 +278,7 @@ export const auth = {
     // ordinary SPA hashes such as #opportunities and #opportunity/article-slug.
     window.history.replaceState({}, document.title, window.location.pathname);
     if (!accessToken) {
+      sessionStorage.removeItem('eduken_admin_oauth_pending');
       const oauthError = hash.get('error_description') || hash.get('error');
       if (oauthError) {
         const readableError = oauthError.replace(/\+/g, ' ').replace(/_/g, ' ');
