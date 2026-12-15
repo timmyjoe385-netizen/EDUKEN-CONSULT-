@@ -1249,7 +1249,7 @@ test('admin can publish, replace and remove post images through the secure uploa
   });
   await expect(page.locator('.admin-content-image__preview img')).toBeVisible();
   await page.getByRole('button', { name: 'Publish Item' }).click();
-  await expect(page.getByRole('dialog', { name: /share message/i })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Your update is ready to share/i })).toBeVisible();
   expect(uploadRequests).toHaveLength(1);
   expect(uploadRequests[0]).toMatchObject({ filename: 'eduken-test.png', mimeType: 'image/png' });
   expect(uploadTransfers).toHaveLength(1);
@@ -1274,7 +1274,7 @@ test('admin can publish, replace and remove post images through the secure uploa
     buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
   });
   await page.getByRole('button', { name: 'Publish Changes' }).click();
-  await expect(page.getByRole('dialog', { name: /share message/i })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Your update is ready to share/i })).toBeVisible();
   expect(uploadRequests).toHaveLength(2);
   expect(uploadTransfers).toHaveLength(2);
   expect(updatePayloads.at(-1).imageUrl).toBe(imageBase + 'image-2.jpg');
