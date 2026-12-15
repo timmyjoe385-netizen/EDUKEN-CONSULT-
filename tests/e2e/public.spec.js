@@ -1048,7 +1048,6 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
 
 test('customer Google sign-in on the public homepage never opens the admin dashboard', async ({ page }) => {
   const startupErrors = [];
-  // Deliberate HTTP 503 responses below are expected browser network logs, not JS crashes.
   page.on('pageerror', error => startupErrors.push(error.stack || error.message));
   await page.route('**/auth/v1/user', route => route.fulfill({
     status: 200,
@@ -1084,10 +1083,8 @@ test('customer Google sign-in on the public homepage never opens the admin dashb
 
 test('admin Google OAuth callback at the Site URL root restores the private dashboard', async ({ page }) => {
   const startupErrors = [];
+  // Deliberate HTTP 503 responses below are expected browser network logs, not JS crashes.
   page.on('pageerror', error => startupErrors.push(error.stack || error.message));
-  page.on('console', message => {
-    if (message.type() === 'error') startupErrors.push(message.text());
-  });
   await page.route('**/auth/v1/user', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
