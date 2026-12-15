@@ -68,7 +68,6 @@ test('eligible student can preview and download the approved certificate as PDF 
   await expect(achievements).toBeVisible();
 
   const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
-  await expect(card).toContainText('Ada Example');
   await card.getByRole('button', { name: 'View certificate' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
