@@ -1,0 +1,123 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+const award = {
+  certificate_id: 'EDUKEN-CBT-2026-20261207-1',
+  certificate_name_snapshot: 'Ada Example',
+  week_start: '2026-12-07',
+  week_end: '2026-12-13',
+  award_rank: 1,
+  score: 164,
+  total: 180,
+  percentage: 91.11,
+  status: 'approved',
+};
+
+function studentSession() {
+  return {
+    access_token: 'certificate-student-token',
+    refresh_token: 'certificate-student-refresh',
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user: {
+      id: 'certificate-student',
+      email: 'certificate-student@example.test',
+      app_metadata: { provider: 'google', providers: ['google'] },
+      identities: [{ provider: 'google' }],
+    },
+  };
+}
+
+async function prepareCertificateStudent(page) {
+  await page.addInitScript(session => {
+    window.localStorage.setItem('eduken_auth_session', JSON.stringify(session));
+  }, studentSession());
+
+  const routes = [
+    ['**/functions/v1/eduken-api/api/cbt/student-profile', { profile: {
+      username: 'certificate-winner',
+      certificate_name: 'Ada Example',
+      certificate_name_confirmed_at: '2026-12-14T12:00:00.000Z',
+    } }],
+    ['**/functions/v1/eduken-api/api/cbt/certificates', { certificates: [award] }],
+    ['**/functions/v1/eduken-api/api/cbt/notifications', { notifications: [] }],
+    ['**/functions/v1/eduken-api/api/cbt/weekly-champions', { champions: [] }],
+    ['**/functions/v1/eduken-api/api/cbt/arena/champions', { champions: [] }],
+    ['**/functions/v1/eduken-api/api/cbt/leaderboard**', { items: [], participantCount: 0 }],
+  ];
+
+  for (const [url, body] of routes) {
+    await page.route(url, route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    }));
+  }
+}
+
+test('eligible student can preview and download the approved certificate as PDF and PNG', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const externalQrRequests = [];
+  page.on('request', request => {
+    if (request.url().includes('api.qrserver.com')) externalQrRequests.push(request.url());
+  });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const achievements = page.getByRole('heading', { name: 'My Achievements & Certificates' });
+  await expect(achievements).toBeVisible();
+
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await expect(card).toContainText('Ada Example');
+  await card.getByRole('button', { name: 'View certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toHaveAttribute('alt', /Ada Example/);
+
+  const pdfDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download PDF' }).click();
+  const pdfDownload = await pdfDownloadPromise;
+  expect(pdfDownload.suggestedFilename()).toBe('EDUKEN-Certificate-' + award.certificate_id + '.pdf');
+  const pdfPath = await pdfDownload.path();
+  expect(pdfPath).toBeTruthy();
+  const pdfBytes = await readFile(pdfPath);
+  expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdfBytes.toString('latin1')).toContain('%%EOF');
+
+  const pngDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download Image (PNG)' }).click();
+  const pngDownload = await pngDownloadPromise;
+  expect(pngDownload.suggestedFilename()).toBe('EDUKEN-Certificate-' + award.certificate_id + '.png');
+  const pngPath = await pngDownload.path();
+  expect(pngPath).toBeTruthy();
+  const pngBytes = await readFile(pngPath);
+  expect(pngBytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+
+  expect(externalQrRequests).toEqual([]);
+});
+
+test('certificate preview shows a useful error and retry succeeds when the artwork request fails once', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  let artworkRequests = 0;
+  await page.route('**/eduken-certificate-template.png', async route => {
+    artworkRequests += 1;
+    if (artworkRequests === 1) {
+      await route.fulfill({ status: 503, contentType: 'text/plain', body: 'Temporary artwork failure' });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'My Achievements & Certificates' })).toBeVisible();
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await card.getByRole('button', { name: 'View certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  await expect(dialog.getByRole('alert')).toContainText("We couldn't prepare this certificate preview.");
+  await expect(dialog.getByRole('alert')).toContainText('EDUKEN certificate artwork could not be loaded');
+  await dialog.getByRole('button', { name: 'Retry preview' }).click();
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
+  expect(artworkRequests).toBeGreaterThanOrEqual(2);
+});
