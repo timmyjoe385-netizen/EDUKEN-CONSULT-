@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import qrcode from "../src/lib/qrcode-generator.js";
 import {
   isCertificateIssueEligible,
   validateCertificateName,
@@ -37,6 +38,16 @@ test("only approved top-three awards can be issued", () => {
   assert.equal(isCertificateIssueEligible({ status: "approved", award_rank: 4, certificate_name_snapshot: "Ada Okafor", certificate_id: "EDUKEN-CBT-1" }), false);
 });
 
+test("local certificate QR generation works without an external image service", () => {
+  const code = qrcode(0, "M");
+  code.addData("https://example.com/verify/certificate/EDUKEN-CBT-2026-20261207-1", "Byte");
+  code.make();
+  assert.ok(code.getModuleCount() > 0);
+  const image = code.createDataURL(6, 12);
+  assert.match(image, /^data:image\\/gif;base64,/);
+  assert.ok(Buffer.from(image.split(",")[1], "base64").length > 100);
+});
+
 test("certificate QR opens the canonical public verification page", () => {
   const studentUi = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   const verificationPage = readFileSync(new URL("../src/CertificateVerificationPage.tsx", import.meta.url), "utf8");
@@ -66,7 +77,8 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /createObjectURL/);
   assert.match(studentUi, /link\.download/);
   assert.match(studentUi, /canvas\.toDataURL/);
-  assert.match(studentUi, /crossOrigin = "anonymous"/);
+  assert.doesNotMatch(studentUi, /api\\.qrserver\\.com/);
+  assert.match(studentUi, /qrCode\\.createDataURL/);
   assert.match(studentUi, /downloadCertificatePdf/);
   assert.match(studentUi, /pdfFromJpeg\(canvas\.toDataURL\("image\/jpeg",0\.94\),canvas\.width,canvas\.height\)/);
   assert.doesNotMatch(studentUi, /pdfFromJpeg\([^\n]*,1600,1131\)/);
