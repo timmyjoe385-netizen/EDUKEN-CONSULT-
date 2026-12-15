@@ -120,3 +120,40 @@ test('certificate preview shows a useful error and retry succeeds when the artwo
   await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
   expect(artworkRequests).toBeGreaterThanOrEqual(2);
 });
+
+
+test('a PNG download error remains visible over the preview and the student can retry the download', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.addInitScript(() => {
+    const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+    let failOnce = true;
+    HTMLCanvasElement.prototype.toBlob = function(callback, type, quality) {
+      if (failOnce) {
+        failOnce = false;
+        callback(null);
+        return;
+      }
+      originalToBlob.call(this, callback, type, quality);
+    };
+  });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'My Achievements & Certificates' })).toBeVisible();
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await card.getByRole('button', { name: 'View certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Download Image (PNG)' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('The certificate download could not be completed.');
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
+
+  const retryDownloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download Image (PNG)' }).click();
+  const download = await retryDownloadPromise;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const bytes = await readFile(path);
+  expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});
