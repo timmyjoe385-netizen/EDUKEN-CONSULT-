@@ -203,6 +203,19 @@ export default function StudentArena() {
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
 
+      {signedIn ? (
+        <StudentCertificates key={accountId || 'signed-in-student'} />
+      ) : (
+        <section id="student-certificates-access" className="student-certificates-gate" aria-labelledby="student-certificates-gate-title">
+          <span className="student-certificates-gate-icon" aria-hidden="true">🏅</span>
+          <div>
+            <span className="student-certificates-kicker">YOUR PRIVATE STUDENT SPACE</span>
+            <h3 id="student-certificates-gate-title">My Certificates & Achievements</h3>
+            <p>Sign in with the Google account you use for EDUKEN CBT. Your certificate name, approved awards and download options will be available here.</p>
+          </div>
+        </section>
+      )}
+
       <section className="student-arena-champions" aria-label="EDUKEN weekly Top 3 champions">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Weekly Top 3 🏆</h3></div>
@@ -327,7 +340,6 @@ export default function StudentArena() {
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
       {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
-      {signedIn && profile && <StudentCertificates />}
     </section>
   );
 }
