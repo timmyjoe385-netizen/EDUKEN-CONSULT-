@@ -44,7 +44,7 @@ test("local certificate QR generation works without an external image service", 
   code.make();
   assert.ok(code.getModuleCount() > 0);
   const image = code.createDataURL(6, 12);
-  assert.match(image, /^data:image\\/gif;base64,/);
+  assert.ok(image.startsWith("data:image/gif;base64,"));
   assert.ok(Buffer.from(image.split(",")[1], "base64").length > 100);
 });
 
