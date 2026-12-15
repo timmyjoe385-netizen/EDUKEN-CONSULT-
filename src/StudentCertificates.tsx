@@ -103,6 +103,15 @@ export default function StudentCertificates() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
 
+  // The signed-in student's verified profile is a safe fallback for older or
+  // already-open award objects whose immutable snapshot has not refreshed yet.
+  function verifiedRecipientName(award: CertificateAward) {
+    return award.certificate_name_snapshot?.trim() ||
+      (profile?.certificate_name_confirmed_at && typeof profile.certificate_name === "string"
+        ? profile.certificate_name.trim()
+        : "");
+  }
+
   async function load(showInitialLoading = false) {
     if (showInitialLoading) setLoading(true);
     setError("");
@@ -124,7 +133,13 @@ export default function StudentCertificates() {
     }
 
     if (certificateResult.status === "fulfilled") {
-      setAwards(Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : []);
+      const nextAwards = Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : [];
+      setAwards(nextAwards);
+      // If a preview is already open, replace its cached object with the
+      // freshly fetched copy for that same award. Keep the modal stable.
+      setSelected(current => current
+        ? nextAwards.find(award => award.certificate_id === current.certificate_id) || current
+        : current);
     } else {
       criticalErrors.push("Your certificates could not be loaded. They will be checked again automatically.");
     }
@@ -248,7 +263,7 @@ export default function StudentCertificates() {
       return ctx.font;
     };
 
-    const recipient = selected.certificate_name_snapshot?.trim();
+    const recipient = verifiedRecipientName(selected);
     if (!recipient) {
       throw new Error("This certificate is missing its verified recipient name. It has not been generated. Please contact EDUKEN support so the award record can be corrected.");
     }
@@ -287,7 +302,7 @@ export default function StudentCertificates() {
       if (active) setPreviewLoading(false);
     });
     return () => { active = false; };
-  }, [selected]);
+  }, [selected, profile]);
 
   async function retryCertificatePreview() {
     if (!selected) return;
@@ -442,7 +457,7 @@ export default function StudentCertificates() {
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
             {previewImage && (
-              <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} />
+              <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (verifiedRecipientName(selected) || "verified recipient")} />
             )}
             {previewError ? (
               <div className="certificate-preview-error" role="alert">
