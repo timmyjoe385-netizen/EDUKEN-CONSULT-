@@ -38,7 +38,7 @@ test('admin can publish, replace and remove post images through the secure uploa
     contentType: 'application/json',
     body: JSON.stringify({ settings: {} }),
   }));
-  await context.route('**/functions/v1/eduken-api/api/admin/content/opportunities', async route => {
+  await context.route('**/functions/v1/eduken-api/api/admin/content/opportunities**', async route => {
     const method = route.request().method();
     if (method === 'GET') {
       await route.fulfill({
@@ -107,6 +107,11 @@ test('admin can publish, replace and remove post images through the secure uploa
     await route.fulfill({ status: 200, body: '' });
   });
 
+  await context.route(imageBase + '**', route => route.fulfill({
+    status: 200,
+    contentType: 'image/png',
+    body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=', 'base64'),
+  }));
   await page.addInitScript(() => {
     localStorage.removeItem('eduken_auth_session');
     sessionStorage.removeItem('eduken_admin_oauth_pending');
