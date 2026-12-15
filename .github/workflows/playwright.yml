@@ -61,10 +61,16 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://playwright-isolated.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_playwright_test
-          # All browser-test writes are routed to Playwright's fake, non-production backend.
-          VITE_ENABLE_TEST_WRITES: 'true'
           VITE_ENABLE_CBT_TEST_WRITES: 'true'
         run: npm run test:e2e
+      - name: Verify admin image publish, replace and remove flow against isolated mock backend
+        env:
+          VITE_SUPABASE_URL: https://playwright-isolated.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_playwright_test
+          VITE_ENABLE_TEST_WRITES: 'true'
+          VITE_ENABLE_CBT_TEST_WRITES: 'true'
+          E2E_ENABLE_ADMIN_IMAGE_WRITES: 'true'
+        run: npx playwright test tests/e2e/admin-content-images.spec.js
       - name: Upload browser report and failure evidence
         if: always()
         uses: actions/upload-artifact@v7
