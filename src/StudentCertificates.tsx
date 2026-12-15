@@ -304,7 +304,7 @@ export default function StudentCertificates() {
 
   async function downloadCertificatePdf() {
     if (!selected) return;
-    setPdfSaving(true); setError(""); setNotice("");
+    setPdfSaving(true); setError(""); setNotice(""); setPreviewError("");
     try {
       const canvas = await renderCertificateCanvas();
       const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),canvas.width,canvas.height);
@@ -321,7 +321,7 @@ export default function StudentCertificates() {
 
   async function downloadCertificateImage() {
     if (!selected) return;
-    setImageSaving(true); setError(""); setNotice("");
+    setImageSaving(true); setError(""); setNotice(""); setPreviewError("");
     try {
       const canvas = await renderCertificateCanvas();
       const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("The certificate image could not be created.")),"image/png"));
@@ -425,19 +425,22 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
-            {previewImage ? (
+            {previewImage && (
               <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} />
-            ) : previewError ? (
-              <div className="certificate-preview-error" role="alert">
-                <strong>We couldn't prepare this certificate preview.</strong>
-                <p>{previewError}</p>
-                <button type="button" onClick={() => void retryCertificatePreview()} disabled={previewLoading}>
-                  {previewLoading ? "Retrying…" : "Retry preview"}
-                </button>
-              </div>
-            ) : (
-              <p role="status">{previewLoading ? "Preparing certificate preview…" : "Preparing your certificate…"}</p>
             )}
+            {previewError ? (
+              <div className="certificate-preview-error" role="alert">
+                <strong>{previewImage ? "The certificate download could not be completed." : "We couldn't prepare this certificate preview."}</strong>
+                <p>{previewError}</p>
+                {!previewImage && (
+                  <button type="button" onClick={() => void retryCertificatePreview()} disabled={previewLoading}>
+                    {previewLoading ? "Retrying…" : "Retry preview"}
+                  </button>
+                )}
+              </div>
+            ) : !previewImage ? (
+              <p role="status">{previewLoading ? "Preparing certificate preview…" : "Preparing your certificate…"}</p>
+            ) : null}
           </article>
           <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
         </div>
