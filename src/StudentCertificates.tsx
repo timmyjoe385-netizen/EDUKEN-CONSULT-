@@ -383,7 +383,7 @@ export default function StudentCertificates() {
           <p>Enter your real full name exactly as you want it printed. This is different from your CBT username.</p>
           <label htmlFor="certificate-full-name">Full name to print on your certificate</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Save your name once. It will be confirmed through your EDUKEN student profile and used for your approved certificates. Do not submit it again if you have already sent it.</small>
+          <small>Save your name once. It will be confirmed through your EDUKEN student profile and used for your approved certificates. If you have already submitted your name, please do not submit it again.</small>
           <button type="submit" disabled={saving}>{saving ? "Saving your name…" : "Save my certificate name"}</button>
         </form>
       )}
