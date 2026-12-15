@@ -82,6 +82,34 @@ test('signed-in student without a username is shown how to unlock the certificat
   await expect(portal.locator('#certificate-full-name')).toHaveCount(0);
 });
 
+test('a verified profile name recovers an already-open award with a stale empty name snapshot', async ({ page }) => {
+  const olderAward = { ...award, certificate_name_snapshot: '' };
+  await prepareCertificateStudent(page, {
+    username: 'certificate-winner',
+    certificate_name: 'Ada Example',
+    certificate_name_confirmed_at: '2026-12-14T12:00:00.000Z',
+  }, [olderAward]);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await card.getByRole('button', { name: 'Open certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  const artwork = dialog.locator('img.eduken-certificate-artwork');
+  await expect(artwork).toBeVisible();
+  await expect(artwork).toHaveAttribute('alt', /Ada Example/);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  const pdfPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download PDF' }).click();
+  const pdf = await pdfPromise;
+  const pdfPath = await pdf.path();
+  expect(pdfPath).toBeTruthy();
+  const pdfBytes = await readFile(pdfPath);
+  expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
+});
+
 test('eligible student can preview and download the approved certificate as PDF and PNG', async ({ page }) => {
   await prepareCertificateStudent(page);
   await page.setViewportSize({ width: 390, height: 844 });
