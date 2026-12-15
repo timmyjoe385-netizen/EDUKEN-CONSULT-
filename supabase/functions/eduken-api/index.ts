@@ -3693,7 +3693,25 @@ Deno.serve(async (req) => {
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
-      return json({ certificates: data ?? [] });
+
+      // Older approved awards can have an empty name snapshot even when the
+      // student's certificate name was later verified on their profile.
+      // Recover only from that same student's verified profile; never infer
+      // a recipient name from their username or an unverified submission.
+      const { data: profile, error: profileError } = await db.from("cbt_student_profiles")
+        .select("certificate_name,certificate_name_confirmed_at")
+        .eq("user_id", user.id).maybeSingle();
+      if (profileError) throw profileError;
+      const verifiedProfileName = profile?.certificate_name_confirmed_at && typeof profile.certificate_name === "string"
+        ? profile.certificate_name.trim()
+        : "";
+      const certificates = (data ?? []).map((award) => ({
+        ...award,
+        certificate_name_snapshot: typeof award.certificate_name_snapshot === "string" && award.certificate_name_snapshot.trim()
+          ? award.certificate_name_snapshot.trim()
+          : verifiedProfileName,
+      }));
+      return json({ certificates });
     }
 
     if (path === "/api/cbt/certificate-name" && req.method === "POST") {
