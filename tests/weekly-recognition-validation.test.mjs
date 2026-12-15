@@ -78,7 +78,7 @@ test("approved certificates have a direct landscape PDF download with embedded v
   assert.match(studentUi, /link\.download/);
   assert.match(studentUi, /canvas\.toDataURL/);
   assert.doesNotMatch(studentUi, /api\\.qrserver\\.com/);
-  assert.match(studentUi, /qrCode\\.createDataURL/);
+  assert.match(studentUi, /qrCode\.createDataURL/);
   assert.match(studentUi, /downloadCertificatePdf/);
   assert.match(studentUi, /pdfFromJpeg\(canvas\.toDataURL\("image\/jpeg",0\.94\),canvas\.width,canvas\.height\)/);
   assert.doesNotMatch(studentUi, /pdfFromJpeg\([^\n]*,1600,1131\)/);
