@@ -606,13 +606,20 @@ function App() {
     }
     void auth.completeOAuthCallback().then(async (result: any) => {
       if (!active || !result) return;
-      // OAuth can also be used by customers from the public wallet. Completing that
-      // callback establishes their customer session, but must never switch the public
-      // homepage into the admin dashboard merely because their email is admin-allowlisted.
-      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
+      // Supabase may fall back to the configured Site URL when a preview origin
+      // is missing from its redirect allowlist. Preserve the explicit admin-login
+      // intent across that OAuth round trip, then restore /admin before checking access.
+      const pendingAdminLogin = sessionStorage.getItem('eduken_admin_oauth_pending');
+      sessionStorage.removeItem('eduken_admin_oauth_pending');
+      const isAdminCallback = window.location.pathname.replace(/\/+$/, '') === '/admin' ||
+        (pendingAdminLogin !== null && Date.now() - Number(pendingAdminLogin) < 10 * 60 * 1000);
+      if (!isAdminCallback) {
         setUser(null);
         setAdminView(false);
         return;
+      }
+      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
+        window.history.replaceState({}, document.title, '/admin');
       }
       // Only the private /admin route may transition into the admin workspace.
       // The server remains the authority for whether this account is an administrator.
