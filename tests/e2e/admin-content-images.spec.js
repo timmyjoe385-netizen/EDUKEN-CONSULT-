@@ -102,7 +102,7 @@ test('admin can publish, replace and remove post images through the secure uploa
     uploadTransfers.push({
       method: route.request().method(),
       contentType: route.request().headers()['content-type'],
-      bytes: (await route.request().body())?.length || 0,
+      bytes: (await route.request().postDataBuffer())?.length || 0,
     });
     await route.fulfill({ status: 200, body: '' });
   });
