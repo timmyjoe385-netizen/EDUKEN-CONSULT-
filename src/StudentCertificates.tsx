@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./lib/api";
+import qrcode from "./lib/qrcode-generator.js";
 import "./StudentCertificates.css";
 
 type CertificateProfile = {
@@ -26,11 +27,26 @@ type CertificateAward = {
 const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMPION" : rank === 2 ? "2ND PLACE — FIRST RUNNER-UP" : "3RD PLACE — SECOND RUNNER-UP";
 const awardLabel = (rank: number, recognitionLabel?: string | null) => recognitionLabel?.trim() || rankLabel(rank);
 
-function loadCertificateImage(src: string): Promise<HTMLImageElement> {
+function loadCertificateImage(src: string, description: string, timeoutMs = 15000): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const image = new Image(); image.crossOrigin = "anonymous";
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("The certificate image or QR code could not be loaded. Check your connection and try again."));
+    const image = new Image();
+    image.decoding = "async";
+    let settled = false;
+    const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      image.onload = null;
+      image.onerror = null;
+      if (error) reject(error);
+      else resolve(image);
+    };
+    const timeout = window.setTimeout(
+      () => finish(new Error(`The ${description} took too long to load. Please retry.`)),
+      timeoutMs,
+    );
+    image.onload = () => finish();
+    image.onerror = () => finish(new Error(`The ${description} could not be loaded. Please retry.`));
     image.src = src;
   });
 }
@@ -83,6 +99,8 @@ export default function StudentCertificates() {
   const [pdfSaving, setPdfSaving] = useState(false);
   const [imageSaving, setImageSaving] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
 
   async function load(showInitialLoading = false) {
     if (showInitialLoading) setLoading(true);
@@ -164,10 +182,14 @@ export default function StudentCertificates() {
   async function renderCertificateCanvas(): Promise<HTMLCanvasElement> {
     if (!selected) throw new Error("Select an approved certificate first.");
     const verifyUrl = window.location.origin + "/verify/certificate/" + encodeURIComponent(selected.certificate_id);
-    const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=2&data=" + encodeURIComponent(verifyUrl);
-    const [template, qr] = await Promise.all([
-      loadCertificateImage("/eduken-certificate-template.png"),
-      loadCertificateImage(qrUrl),
+    // Generate the QR locally. Certificate creation must not depend on an
+    // unrelated QR website, its availability, or its CORS configuration.
+    const qrCode = qrcode(0, "M");
+    qrCode.addData(verifyUrl, "Byte");
+    qrCode.make();
+    const [template, qrImage] = await Promise.all([
+      loadCertificateImage("/eduken-certificate-template.png", "EDUKEN certificate artwork"),
+      loadCertificateImage(qrCode.createDataURL(6, 12), "certificate verification QR code"),
     ]);
     const canvas = document.createElement("canvas");
     canvas.width = 1536;
@@ -237,7 +259,7 @@ export default function StudentCertificates() {
     const weekAndScore = "Competition period: " + startDate + " – " + endDate;
     text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
 
-    ctx.drawImage(qr, 29, 850, 126, 126);
+    ctx.drawImage(qrImage, 29, 850, 126, 126);
     // Keep the verification instruction and branded frame from the master artwork.
     text(selected.certificate_id, 1160, 951, fitText(selected.certificate_id, 300, 18, 10, "Georgia", "bold "), "#171717");
     return canvas;
@@ -245,19 +267,44 @@ export default function StudentCertificates() {
 
   useEffect(() => {
     let active = true;
-    if (!selected) { setPreviewImage(""); return; }
+    if (!selected) {
+      setPreviewImage("");
+      setPreviewError("");
+      setPreviewLoading(false);
+      return () => { active = false; };
+    }
+
     setPreviewImage("");
+    setPreviewError("");
+    setPreviewLoading(true);
     void renderCertificateCanvas().then(canvas => {
       if (active) setPreviewImage(canvas.toDataURL("image/png"));
     }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : "The certificate preview could not be prepared.");
+      if (active) setPreviewError(reason instanceof Error ? reason.message : "The certificate preview could not be prepared.");
+    }).finally(() => {
+      if (active) setPreviewLoading(false);
     });
     return () => { active = false; };
-  }, [selected, profile]);
+  }, [selected]);
+
+  async function retryCertificatePreview() {
+    if (!selected) return;
+    setPreviewImage("");
+    setPreviewError("");
+    setPreviewLoading(true);
+    try {
+      const canvas = await renderCertificateCanvas();
+      setPreviewImage(canvas.toDataURL("image/png"));
+    } catch (reason) {
+      setPreviewError(reason instanceof Error ? reason.message : "The certificate preview could not be prepared. Please retry.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
 
   async function downloadCertificatePdf() {
     if (!selected) return;
-    setPdfSaving(true); setError(""); setNotice("");
+    setPdfSaving(true); setError(""); setNotice(""); setPreviewError("");
     try {
       const canvas = await renderCertificateCanvas();
       const blob = pdfFromJpeg(canvas.toDataURL("image/jpeg",0.94),canvas.width,canvas.height);
@@ -266,13 +313,15 @@ export default function StudentCertificates() {
       document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1500);
       setNotice("Your certificate PDF has been prepared for download.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The certificate PDF could not be created. Please try again.");
+      const message = reason instanceof Error ? reason.message : "The certificate PDF could not be created. Please try again.";
+      setError(message);
+      setPreviewError(message);
     } finally { setPdfSaving(false); }
   }
 
   async function downloadCertificateImage() {
     if (!selected) return;
-    setImageSaving(true); setError(""); setNotice("");
+    setImageSaving(true); setError(""); setNotice(""); setPreviewError("");
     try {
       const canvas = await renderCertificateCanvas();
       const blob = await new Promise<Blob>((resolve,reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("The certificate image could not be created.")),"image/png"));
@@ -281,7 +330,9 @@ export default function StudentCertificates() {
       document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(()=>URL.revokeObjectURL(url),1500);
       setNotice("Your certificate PNG image is ready to share.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "The certificate image could not be created. Please try again.");
+      const message = reason instanceof Error ? reason.message : "The certificate image could not be created. Please try again.";
+      setError(message);
+      setPreviewError(message);
     } finally { setImageSaving(false); }
   }
 
@@ -374,7 +425,22 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
-            {previewImage ? <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} /> : <p>Preparing certificate preview…</p>}
+            {previewImage && (
+              <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} />
+            )}
+            {previewError ? (
+              <div className="certificate-preview-error" role="alert">
+                <strong>{previewImage ? "The certificate download could not be completed." : "We couldn't prepare this certificate preview."}</strong>
+                <p>{previewError}</p>
+                {!previewImage && (
+                  <button type="button" onClick={() => void retryCertificatePreview()} disabled={previewLoading}>
+                    {previewLoading ? "Retrying…" : "Retry preview"}
+                  </button>
+                )}
+              </div>
+            ) : !previewImage ? (
+              <p role="status">{previewLoading ? "Preparing certificate preview…" : "Preparing your certificate…"}</p>
+            ) : null}
           </article>
           <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
         </div>
