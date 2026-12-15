@@ -87,6 +87,7 @@ function pdfFromJpeg(dataUrl: string, width: number, height: number): Blob {
 
 export default function StudentCertificates() {
   const [profile, setProfile] = useState<CertificateProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [awards, setAwards] = useState<CertificateAward[]>([]);
   const [notices, setNotices] = useState<StudentNotice[]>([]);
   const [champions, setChampions] = useState<PublicChampion[]>([]);
@@ -117,6 +118,7 @@ export default function StudentCertificates() {
 
     if (profileResult.status === "fulfilled") {
       setProfile(profileResult.value.data?.profile || null);
+      setProfileLoaded(true);
     } else {
       criticalErrors.push("Your student profile could not be loaded.");
     }
@@ -336,24 +338,38 @@ export default function StudentCertificates() {
     } finally { setImageSaving(false); }
   }
 
-  if (loading) return <section className="student-certificates"><p>Loading your achievements…</p></section>;
+  if (loading) return <section id="student-certificates-access" className="student-certificates" aria-labelledby="student-certificates-title"><p role="status">Loading your certificates and achievements…</p></section>;
 
   return (
-    <section className="student-certificates" aria-labelledby="student-certificates-title">
+    <section id="student-certificates-access" className="student-certificates" aria-labelledby="student-certificates-title">
       <div className="student-certificates-heading">
         <span className="student-certificates-kicker">YOUR EDUKEN RECOGNITION</span>
-        <h2 id="student-certificates-title">My Achievements & Certificates</h2>
-        <p>Your official weekly CBT certificates will be kept here so you can revisit and share them.</p>
+        <h2 id="student-certificates-title">My Certificates & Achievements</h2>
+        <p>This is your personal certificate space. Save the full name you want printed, then return here to view and download every approved EDUKEN award.</p>
       </div>
+
+      <ol className="certificate-help-steps" aria-label="How to get your EDUKEN certificate">
+        <li><span>1</span><div><strong>Save your certificate name</strong><small>Enter your full name exactly as you want it printed. Submit it once only.</small></div></li>
+        <li><span>2</span><div><strong>Qualify and get approved</strong><small>Official certificates are issued to approved weekly Top 3 winners.</small></div></li>
+        <li><span>3</span><div><strong>Open and download</strong><small>Tap “Open certificate”, then choose Download PDF or Download Image (PNG).</small></div></li>
+      </ol>
+
+      {profileLoaded && !profile && (
+        <div className="certificate-profile-required" role="status">
+          <strong>First, create your free EDUKEN student username.</strong>
+          <p>Your certificates are linked to your Google sign-in and student profile. Use the student identity section near the top of this CBT page, then return here to save your certificate name.</p>
+          <a href="#cbt-top">Go to student sign-in and setup ↑</a>
+        </div>
+      )}
 
       {profile && !profile.certificate_name_confirmed_at && !profile.certificate_name && (
         <form className="certificate-name-form" onSubmit={confirmName}>
-          <h3>Submit your certificate name</h3>
-          <p>Enter your full name exactly as you want it printed. Your CBT username remains private to your competition profile and will not replace your certificate name.</p>
-          <label htmlFor="certificate-full-name">Full name</label>
+          <h3>What name should appear on your certificate?</h3>
+          <p>Enter your real full name exactly as you want it printed. This is different from your CBT username.</p>
+          <label htmlFor="certificate-full-name">Full name to print on your certificate</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved. If you have already submitted your name before, please do not submit it again; EDUKEN can reconcile the earlier entry from its original source.</small>
-          <button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit certificate name"}</button>
+          <small>Save your name once. It will be confirmed through your EDUKEN student profile and used for your approved certificates. Do not submit it again if you have already sent it.</small>
+          <button type="submit" disabled={saving}>{saving ? "Saving your name…" : "Save my certificate name"}</button>
         </form>
       )}
 
@@ -405,7 +421,7 @@ export default function StudentCertificates() {
                 <span>{new Date(award.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(award.week_end + "T00:00:00").toLocaleDateString("en-NG")}</span>
                 <small>{award.score}/{award.total} · {Number(award.percentage).toFixed(2)}% · {award.certificate_id}</small>
               </div>
-              <button type="button" onClick={() => setSelected(award)}>View certificate</button>
+              <button type="button" onClick={() => setSelected(award)}>Open certificate</button>
             </article>
           ))}
         </div>
@@ -413,7 +429,7 @@ export default function StudentCertificates() {
         <div className="student-certificates-empty">
           <span aria-hidden="true">🏆</span>
           <strong>Your certificates will appear here.</strong>
-          <p>Finish among the weekly Top 3 in an eligible EDUKEN CBT competition to earn an official certificate.</p>
+          <p>Only approved weekly Top 3 winners receive an official certificate. When your award is approved, it will appear here automatically. You do not need to request it separately.</p>
         </div>
       )}
 
