@@ -606,27 +606,47 @@ function App() {
     }
     void auth.completeOAuthCallback().then(async (result: any) => {
       if (!active || !result) return;
-      // Supabase may fall back to the configured Site URL when a preview origin
-      // is missing from its redirect allowlist. Preserve the explicit admin-login
-      // intent across that OAuth round trip, then restore /admin before checking access.
+      // Supabase may ignore a preview redirect when that exact URL is absent
+      // from Auth's allowlist and send the OAuth response to the configured Site URL.
+      // That fallback can be a different origin, where sessionStorage is not shared.
+      // Therefore, a callback at / must be checked against the server-side admin
+      // allowlist too; the browser marker is only an additional hint, never authority.
+      const callbackPath = window.location.pathname.replace(/\/+$/, '') || '/';
       const pendingAdminLogin = sessionStorage.getItem('eduken_admin_oauth_pending');
       sessionStorage.removeItem('eduken_admin_oauth_pending');
-      const isAdminCallback = window.location.pathname.replace(/\/+$/, '') === '/admin' ||
-        (pendingAdminLogin !== null && Date.now() - Number(pendingAdminLogin) < 10 * 60 * 1000);
-      if (!isAdminCallback) {
-        setUser(null);
+      const pendingAdminTimestamp = Number(pendingAdminLogin);
+      const hasPendingAdminLogin = pendingAdminLogin !== null &&
+        Number.isFinite(pendingAdminTimestamp) &&
+        pendingAdminTimestamp <= Date.now() &&
+        Date.now() - pendingAdminTimestamp < 10 * 60 * 1000;
+      const explicitAdminIntent = callbackPath === '/admin' || hasPendingAdminLogin;
+      const possibleSiteUrlFallback = callbackPath === '/';
+
+      // Keep normal customer callbacks on their original public page. Only /admin
+      // and the configured Site URL fallback are candidates for the admin check.
+      if (!explicitAdminIntent && !possibleSiteUrlFallback) {
+        setUser(result.user);
         setAdminView(false);
         return;
       }
-      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
-        window.history.replaceState({}, document.title, '/admin');
-      }
-      // Only the private /admin route may transition into the admin workspace.
-      // The server remains the authority for whether this account is an administrator.
+
       try {
         const access = await api.get('/api/admin/session');
-        if (access.data?.admin !== true) throw new Error('Admin access is not available.');
+        if (access.data?.admin !== true) {
+          if (!explicitAdminIntent) {
+            // A normal customer may also return to the Site URL after Google sign-in.
+            setUser(result.user);
+            setAdminView(false);
+            return;
+          }
+          throw new Error('Admin access is not available.');
+        }
         if (!active) return;
+        // The server has confirmed this exact session is an authorised admin.
+        // Restore the private route even if Supabase returned to the Site URL root.
+        if (callbackPath !== '/admin') {
+          window.history.replaceState({}, document.title, '/admin');
+        }
         setUser(result.user);
         setAdminView(true);
         setLoginOpen(false);
@@ -634,9 +654,19 @@ function App() {
         void loadSystemSettings();
       } catch (error) {
         if (!active) return;
+        const message = error instanceof Error ? error.message : '';
+        if (!explicitAdminIntent) {
+          // Expected 401/403 means this was a customer callback, not an admin login.
+          // A different error is surfaced instead of silently pretending admin access worked.
+          if (!/admin access required|authentication required/i.test(message)) {
+            setToast('Google sign-in completed, but EDUKEN could not check administrator access. Please refresh and try again.');
+          }
+          setUser(result.user);
+          setAdminView(false);
+          return;
+        }
         setUser(null);
         setAdminView(false);
-        const message = error instanceof Error ? error.message : '';
         setToast(
           /403|admin access required/i.test(message)
             ? 'This Google account is not authorized for the EDUKEN admin dashboard. Please use an authorized administrator account.'
@@ -1130,11 +1160,13 @@ function App() {
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
       });
       setAdminItems(items);
-    } catch {
-      showToast(
-        'Access denied. Only authorized EDUKEN administrators can use the dashboard.'
-      );
-      setAdminView(false);
+    } catch (error) {
+      // A failed content read must not revoke an admin session that was already
+      // verified by /api/admin/session. Every data endpoint independently checks
+      // requireAdmin on the server, so keep the private shell open and show the
+      // actual read failure instead of bouncing the user back to the public site.
+      const message = error instanceof Error ? error.message : 'The request failed.';
+      showToast('Admin dashboard is open, but ' + table + ' could not be loaded: ' + message);
     }
   };
 
