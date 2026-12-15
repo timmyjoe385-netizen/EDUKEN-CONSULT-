@@ -224,7 +224,10 @@ export default function StudentCertificates() {
       return ctx.font;
     };
 
-    const recipient = selected.certificate_name_snapshot?.trim() || "Student";
+    const recipient = selected.certificate_name_snapshot?.trim();
+    if (!recipient) {
+      throw new Error("This certificate is missing its verified recipient name. It has not been generated. Please contact EDUKEN support so the award record can be corrected.");
+    }
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
     const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
     text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
@@ -371,7 +374,7 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
-            {previewImage ? <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (profile?.certificate_name || "student")} /> : <p>Preparing certificate preview…</p>}
+            {previewImage ? <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} /> : <p>Preparing certificate preview…</p>}
           </article>
           <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
         </div>
