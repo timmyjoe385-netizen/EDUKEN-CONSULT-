@@ -3260,13 +3260,16 @@ Deno.serve(async (req) => {
         const status = params.get("status");
         const q = (params.get("q") || "").trim().replace(/[,%()]/g, " ");
         const importBatchId = (params.get("import_batch_id") || "").trim();
-        let query = db.from("cbt_questions").select("*").order("updated_at", { ascending: false }).limit(importBatchId ? 500 : 200);
+        const page = Math.max(0, Math.min(10000, Number.parseInt(params.get("page") || "0", 10) || 0));
+        const limit = Math.max(1, Math.min(100, Number.parseInt(params.get("limit") || "50", 10) || 50));
+        const offset = page * limit;
+        let query = db.from("cbt_questions").select("*", { count: "exact" }).order("updated_at", { ascending: false });
         if (status && ["draft","reviewed","approved","published","unpublished"].includes(status)) query = query.eq("status", status);
         if (importBatchId) query = query.eq("import_batch_id", importBatchId);
         if (q) query = query.or("question_text.ilike.%"+q+"%,subject.ilike.%"+q+"%,topic.ilike.%"+q+"%");
-        const { data, error } = await query;
+        const { data, error, count } = await query.range(offset, offset + limit - 1);
         if (error) throw error;
-        return json({ items: data ?? [] });
+        return json({ items: data ?? [], page, limit, total: Number(count || 0) });
       }
       if (req.method === "POST" && !id) {
         const parsed = parseJsonObjectBody(await req.text());
