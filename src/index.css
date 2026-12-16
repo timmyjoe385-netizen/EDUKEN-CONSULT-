@@ -5312,3 +5312,35 @@ html[data-theme="dark"] .eduken-alert-card-body,html[data-theme="dark"] .eduken-
 html[data-theme="dark"] .eduken-alert-card-icon{background:#173f4a}
 html[data-theme="dark"] .eduken-alerts-push-card{background:#102f38;border-color:#315b59}
 @media(max-width:480px){.eduken-alerts-drawer{width:100vw;padding:16px 14px 24px}.eduken-alerts-hero{grid-template-columns:40px minmax(0,1fr) auto;gap:9px;padding:14px}.eduken-alerts-hero-icon{width:39px;height:39px}.eduken-alerts-hero h2{font-size:17px}.eduken-alerts-hero p{font-size:10px}.eduken-alerts-toolbar{align-items:flex-start}.eduken-alerts-toolbar h3{font-size:15px}.eduken-alerts-mark{padding:7px 8px;font-size:9px}.eduken-alert-card{grid-template-columns:34px minmax(0,1fr) auto;padding:11px;gap:9px}.eduken-alert-card-icon{width:33px;height:33px;font-size:15px}}
+
+
+/* Keep the hybrid mobile drawer above legacy responsive navigation styles.
+   The older .site:not(... ) .nav-links selector is more specific than the
+   original hybrid selector and can otherwise replace the fixed drawer with
+   an absolutely-positioned dropdown beneath the backdrop. */
+@media (max-width: 1350px) {
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: min(88vw, 370px);
+    max-width: 370px;
+    height: 100vh;
+    height: 100dvh;
+    background: #087e7d;
+    color: #fff;
+    border: 0;
+    box-shadow: 18px 0 48px rgba(5, 29, 26, .24);
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links.open {
+    display: flex;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links a,
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .nav-links button {
+    color: #fff;
+  }
+  .site:not(.admissions-route):not(.opportunities-route):not(.newsroom-route):not(.my-eduken-page) .hybrid-nav .menu-btn {
+    position: relative;
+    z-index: 125;
+  }
+}
