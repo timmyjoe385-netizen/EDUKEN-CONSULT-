@@ -40,6 +40,12 @@ try {
     { timeout: 25_000 },
   ).then(response => ({ response }), error => ({ error }));
 
+  const weeklyChampionsResponsePromise = page.waitForResponse(
+    response => response.request().method() === "GET" &&
+      response.url().includes("/functions/v1/eduken-api/api/cbt/weekly-champions"),
+    { timeout: 25_000 },
+  ).then(response => ({ response }), error => ({ error }));
+
   const smokeUrl = new URL(url);
   smokeUrl.searchParams.set("__arena_smoke", String(Date.now()));
   const apiUrl = "https://wpktzogarfqrgkirzdpy.supabase.co/functions/v1/eduken-api/api/cbt/questions";
@@ -66,6 +72,15 @@ try {
   const arena = page.locator(".student-arena");
   await arena.waitFor({ state: "visible", timeout: 20_000 });
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
+
+  const weeklyChampionsResult = await weeklyChampionsResponsePromise;
+  if (weeklyChampionsResult.error) {
+    throw new Error(String(weeklyChampionsResult.error) + "\\nWeekly champions API network events:\\n" + apiNetworkEvents.join("\\n"));
+  }
+  assert.equal(weeklyChampionsResult.response.status(), 200, "The weekly recognition endpoint must load without a database schema error.");
+  const weeklyChampionsPayload = await weeklyChampionsResult.response.json();
+  assert.ok(Array.isArray(weeklyChampionsPayload.champions), "The weekly recognition endpoint must return a champions array.");
+
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
   const questionsResult = await questionsResponsePromise;
