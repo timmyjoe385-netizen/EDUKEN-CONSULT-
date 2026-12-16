@@ -104,7 +104,9 @@ export default function StudentCertificates() {
   const [previewImage, setPreviewImage] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
-  const certificateTestMode = new URLSearchParams(window.location.search).get("certificateTest") === "1";
+  const [certificateTestMode, setCertificateTestMode] = useState(false);
+  const [ownerStudentUsername, setOwnerStudentUsername] = useState("");
+  const certificateTestRequested = new URLSearchParams(window.location.search).get("certificateTest") === "1";
 
   // The signed-in student's verified profile is a safe fallback for older or
   // already-open award objects whose immutable snapshot has not refreshed yet.
@@ -177,6 +179,22 @@ export default function StudentCertificates() {
       document.removeEventListener("visibilitychange", refreshWhenActive);
       window.removeEventListener("focus", refreshWhenActive);
     };
+  }, []);
+
+  useEffect(() => {
+    if (!certificateTestRequested) return;
+    let active = true;
+    // The synthetic certificate tool is available only to an authenticated EDUKEN admin.
+    void api.get("/api/admin/cbt/certificate-test-access").then(result => {
+      if (!active || result.data?.allowed !== true) return;
+      const ownerProfile = result.data?.profile;
+      setOwnerStudentUsername(typeof ownerProfile?.username === "string" ? ownerProfile.username : "");
+      setTestCertificateName(current => current.trim() || (typeof ownerProfile?.certificate_name === "string" ? ownerProfile.certificate_name.trim() : ""));
+      setCertificateTestMode(true);
+    }).catch(() => {
+      if (active) setCertificateTestMode(false);
+    });
+    return () => { active = false; };
   }, []);
 
   async function confirmName(event: React.FormEvent) {
@@ -415,7 +433,8 @@ export default function StudentCertificates() {
       {certificateTestMode && (
         <div className="certificate-test-tools" aria-label="Owner certificate test">
           <strong>Owner certificate test</strong>
-          <p>Use this private test preview to check the certificate on the normal website. It uses the name shown below, creates no award record, and never changes your profile or leaderboard.</p>
+          <p>Your normal-site EDUKEN student username: <b>{ownerStudentUsername || "No student username is linked to this admin account yet."}</b></p>
+          <p>Use this private test preview to check the certificate on the normal website. It creates no award record and never changes your profile or leaderboard.</p>
           <label htmlFor="certificate-test-name">Name to print on the test certificate</label>
           <input
             id="certificate-test-name"
