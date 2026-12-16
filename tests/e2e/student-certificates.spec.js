@@ -217,10 +217,10 @@ test('a PNG download error remains visible over the preview and the student can 
 
 test('signed-in owner can run a test certificate preview and download both formats without issuing an award', async ({ page }) => {
   await prepareCertificateStudent(page);
-  await page.route('**/functions/v1/eduken-api/api/admin/cbt/certificate-test-access', route => route.fulfill({
+  await page.route('**/functions/v1/eduken-api/api/admin/cbt/weekly-recognition/candidates', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ allowed: true, profile: { username: 'certificate-owner', certificate_name: 'Ada Example' } }),
+    body: JSON.stringify({ candidates: [] }),
   }));
   const certificateWrites = [];
   page.on('request', request => {
@@ -265,7 +265,7 @@ test('signed-in owner can run a test certificate preview and download both forma
 
 test('certificate self-test tools stay hidden for students without admin access', async ({ page }) => {
   await prepareCertificateStudent(page);
-  await page.route('**/functions/v1/eduken-api/api/admin/cbt/certificate-test-access', route => route.fulfill({
+  await page.route('**/functions/v1/eduken-api/api/admin/cbt/weekly-recognition/candidates', route => route.fulfill({
     status: 403,
     contentType: 'application/json',
     body: JSON.stringify({ error: 'Admin access required.' }),
