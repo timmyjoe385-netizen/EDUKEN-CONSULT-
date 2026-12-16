@@ -103,6 +103,17 @@ const emptyContent: Content = {
 
 function App() {
   const [menu, setMenu] = useState(false);
+
+  // Keep the page behind the mobile drawer stationary while its own panel scrolls.
+  // Restore the exact previous inline overflow value when the drawer closes or unmounts.
+  useEffect(() => {
+    if (!menu) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menu]);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const isServicesPage = window.location.pathname.replace(/\/+$/, '') === '/services';
   const categoryPageSlug = window.location.pathname.replace(/\/+$/, '').slice(1);
