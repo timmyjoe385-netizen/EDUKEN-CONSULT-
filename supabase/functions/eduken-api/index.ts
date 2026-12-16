@@ -3621,7 +3621,6 @@ Deno.serve(async (req) => {
       return json({ valid: true, certificate: data });
     }
 
-
     if (path === "/api/admin/browser-push-test" && req.method === "POST") {
       const admin = await requireAdmin(req);
       // This diagnostic is intentionally unavailable to production, even to administrators.
