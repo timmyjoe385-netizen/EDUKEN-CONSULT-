@@ -3621,6 +3621,15 @@ Deno.serve(async (req) => {
       return json({ valid: true, certificate: data });
     }
 
+    if (path === "/api/admin/cbt/certificate-test-access" && req.method === "GET") {
+      const admin = await requireAdmin(req);
+      const { data: studentProfile, error: studentProfileError } = await db.from("cbt_student_profiles")
+        .select("username,certificate_name,certificate_name_confirmed_at")
+        .eq("user_id", admin.id).maybeSingle();
+      if (studentProfileError) throw studentProfileError;
+      return json({ allowed: true, profile: studentProfile || null });
+    }
+
     if (path === "/api/admin/browser-push-test" && req.method === "POST") {
       const admin = await requireAdmin(req);
       // This diagnostic is intentionally unavailable to production, even to administrators.
