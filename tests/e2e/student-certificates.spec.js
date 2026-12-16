@@ -233,6 +233,7 @@ test('signed-in owner can run a test certificate preview and download both forma
   const testPanel = page.locator('.certificate-test-tools');
   await expect(testPanel).toBeVisible();
   await expect(testPanel.locator('#certificate-test-name')).toHaveValue('Ada Example');
+  await expect(testPanel).toContainText('certificate-winner');
   await testPanel.getByRole('button', { name: 'Generate test certificate' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
