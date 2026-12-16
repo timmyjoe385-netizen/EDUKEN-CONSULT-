@@ -53,6 +53,7 @@ test("admin image upload route is protected and issues signed uploads only to th
   assert.match(route, /const bucket = "eduken-content-images"/);
   assert.ok(route.includes(".createSignedUploadUrl(storagePath"), "the server must issue a signed upload URL");
   assert.ok(route.includes(".getPublicUrl(storagePath)"), "the post must receive its public image URL");
+  assert.ok(route.includes("expiresInSeconds: 7200"), "the API must report Supabase's two-hour signed-upload validity");
   assert.doesNotMatch(route, /uploadToSignedUrl|.upload\(/, "the server must not accept arbitrary client upload content");
 });
 
