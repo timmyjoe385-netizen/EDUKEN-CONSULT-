@@ -40,7 +40,7 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
       {item.details || item.description ? <p>{item.details || item.description}</p> : null}
       <div className="line" />
       <small>Deadline: {item.deadline ? formatPublicDate(item.deadline) : 'Not specified — confirm with the institution'}</small>
-      {destination ? <a className="primary" href={destination} target="_blank" rel="noopener noreferrer">{archived ? 'View original notice' : 'View details'} <ArrowRight size={14} /></a> : <span className="admission-no-link">{archived ? 'Original link not available.' : 'Contact the institution to confirm current details.'}</span>}
+      {destination ? <a className="primary" href={destination} target="_blank" rel="noopener noreferrer">{archived ? 'View original notice' : 'View details'} <ArrowRight size={14} /></a> : <span className="admission-no-link">{archived ? 'Original link not available.' : 'No valid official link is available. Contact the institution to confirm current details.'}</span>}
     </article>;
   };
 
