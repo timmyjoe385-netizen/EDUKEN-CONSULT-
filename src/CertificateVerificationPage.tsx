@@ -32,6 +32,11 @@ export default function CertificateVerificationPage() {
 
   useEffect(() => {
     let active = true;
+    if (certificateId === "EDUKEN-TEST-PREVIEW") {
+      setInvalidMessage("This is a demonstration certificate only. It is not an official EDUKEN award and is not included in competition results.");
+      setState("invalid");
+      return () => { active = false; };
+    }
     if (!/^[A-Za-z0-9-]{6,100}$/.test(certificateId)) {
       setState("invalid");
       return () => { active = false; };
