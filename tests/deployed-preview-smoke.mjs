@@ -79,7 +79,45 @@ try {
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/deployed-preview-mobile-success.png', fullPage: true });
   console.log('Deployed preview rendered the approved EDUKEN CONSULT welcome hero in mobile Chromium.');
-  console.log(JSON.stringify({ rendered, consoleErrors }, null, 2));
+
+  // The CBT route has its own lazy-loaded page and must be checked separately.
+  pageErrors.length = 0;
+  consoleErrors.length = 0;
+  failedAssets.length = 0;
+  const cbtUrl = new URL('/cbt', target.origin);
+  cbtUrl.searchParams.set('preview-smoke', process.env.GITHUB_SHA || String(Date.now()));
+  const cbtResponse = await page.goto(cbtUrl.toString(), { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (!cbtResponse || !cbtResponse.ok()) {
+    throw new Error(`CBT preview returned HTTP ${cbtResponse?.status() ?? 'no response'}.`);
+  }
+  await page.waitForTimeout(2500);
+  const cbtRendered = await page.evaluate(() => ({
+    title: document.title,
+    visibleText: (document.body?.innerText || '').trim().slice(0, 1200),
+    startupError: (document.body?.innerText || '').includes('We’re having trouble opening this page.'),
+    readerHeadingVisible: Boolean([...document.querySelectorAll('h2')].find(node => node.textContent?.trim() === 'Wounds to Wings')),
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  if (pageErrors.length || consoleErrors.some(message => message.includes('EDUKEN startup/render error')) || cbtRendered.startupError || !cbtRendered.readerHeadingVisible) {
+    throw new Error(`CBT route did not render correctly: ${JSON.stringify({ cbtRendered, pageErrors, consoleErrors, failedAssets }, null, 2)}`);
+  }
+  if (failedAssets.length) throw new Error(`CBT route failed to load JS/CSS assets: ${JSON.stringify(failedAssets)}`);
+  await page.screenshot({ path: 'test-results/deployed-preview-cbt-mobile-success.png', fullPage: true });
+  console.log('Deployed preview rendered the Wounds to Wings CBT section in mobile Chromium.');
+  const readerApiBase = String(process.env.EDUKEN_PREVIEW_API_URL || '').replace(/\/+$/, '');
+  const readerApiKey = String(process.env.EDUKEN_PREVIEW_API_KEY || '');
+  if (!readerApiBase || !readerApiKey) throw new Error('The isolated preview API URL and public key are required for the reader access test.');
+  const readerAccess = await page.request.get(`${readerApiBase}/api/cbt/book/wounds-to-wings/url`, {
+    headers: { apikey: readerApiKey },
+  });
+  if (![401, 403].includes(readerAccess.status())) {
+    const body = await readerAccess.text().catch(() => '');
+    throw new Error(`Unauthenticated Wounds to Wings reader request should be rejected by the isolated Edge Function; received HTTP ${readerAccess.status()}: ${body.slice(0, 300)}`);
+  }
+  console.log('Signed-out Wounds to Wings reader URL request was rejected by the isolated Edge Function as expected.');
+
+  console.log(JSON.stringify({ rendered, cbtRendered, consoleErrors }, null, 2));
 } catch (error) {
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/deployed-preview-mobile-failure.png', fullPage: true }).catch(() => {});

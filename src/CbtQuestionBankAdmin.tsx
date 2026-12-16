@@ -55,8 +55,33 @@ export default function CbtQuestionBankAdmin() {
   const [importing,setImporting] = useState(false);
   const [bulkPublishing,setBulkPublishing] = useState(false);
   const [filename,setFilename] = useState('');
-  const [showImport,setShowImport] = useState(false);
+  const [showImport,setShowImport] = useState(true);
   const [batchRows,setBatchRows] = useState<Record<string,unknown>[] | null>(null);
+  const [bookFile,setBookFile] = useState<File | null>(null);
+  const [bookUploading,setBookUploading] = useState(false);
+  const [bookUploadMessage,setBookUploadMessage] = useState('');
+  const [bookUploadError,setBookUploadError] = useState('');
+  const uploadWoundsToWings = async () => {
+    if (!bookFile) { setBookUploadError('Choose the Wounds to Wings PDF first.'); return; }
+    if (bookFile.type !== 'application/pdf' || !bookFile.name.toLowerCase().endsWith('.pdf')) {
+      setBookUploadError('Select the original PDF file.'); return;
+    }
+    if (bookFile.size > 20 * 1024 * 1024) {
+      setBookUploadError('The PDF is larger than the 20 MB upload limit.'); return;
+    }
+    const form = new FormData();
+    form.append('file', bookFile, 'wounds-to-wings-2027.pdf');
+    setBookUploading(true); setBookUploadError(''); setBookUploadMessage('');
+    try {
+      const result = await api.upload('/api/admin/cbt/book/wounds-to-wings/upload', form);
+      setBookUploadMessage('Book uploaded to private student storage. Next, test the student reader with a Google-signed-in account.');
+      setBookFile(null);
+      const input = document.getElementById('wtw-private-pdf-upload') as HTMLInputElement | null;
+      if (input) input.value = '';
+    } catch (e) {
+      setBookUploadError(e instanceof Error ? e.message : 'The PDF upload failed. Please try again.');
+    } finally { setBookUploading(false); }
+  };
   const load = async () => {
     setLoading(true); setError('');
     try { const result = await api.get('/api/admin/cbt/questions' + (filter !== 'all' ? '?status='+encodeURIComponent(filter) : '')); setItems(result.data?.items || []); }
@@ -191,12 +216,22 @@ export default function CbtQuestionBankAdmin() {
       await load();
     }
   };
+  const runDryRun = async () => {
+    if (!batchRows?.length) return;
+    setImporting(true); setError(''); setMessage('');
+    try {
+      const result = await api.post('/api/admin/cbt/import', { filename, sourceLabel:'CSV admin validation only', rows:batchRows, dryRun:true });
+      setImportResult(result.data);
+      setMessage(result.data?.writesPerformed === false ? 'Validation complete. No import batch or question records were written.' : '');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Validation failed.'); }
+    finally { setImporting(false); }
+  };
   const runImport = async () => {
     if (!batchRows?.length) return;
     setImporting(true); setError('');
     try {
       const result=await api.post('/api/admin/cbt/import',{filename,sourceLabel:'CSV admin import',rows:batchRows});
-      setImportResult(result.data); setMessage('Import finished. All imported questions remain drafts until reviewed.'); setBatchRows(null); await load(); await loadImportHistory();
+      setImportResult({...result.data,dryRun:false}); setMessage('Import finished. All imported questions remain drafts until reviewed.'); setBatchRows(null); await load(); await loadImportHistory();
     } catch(e) { setError(e instanceof Error ? e.message : 'Import failed.'); }
     finally { setImporting(false); }
   };
@@ -253,9 +288,23 @@ export default function CbtQuestionBankAdmin() {
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{usesIsolatedTestBackend ? <button className="primary" onClick={()=>void importPrepared150()} disabled={importing || bulkPublishing}><Upload size={16}/>{importing ? "Importing prepared 150…" : "Import prepared 150 questions"}</button> : null}{window.location.origin === 'https://eduken-consult.timmyjoe385.workers.dev' ? <><button className="primary" onClick={()=>void importPrepared150ToProduction()} disabled={importing || bulkPublishing || usesIsolatedTestBackend || importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><Upload size={16}/>{importing ? "Importing 150 drafts…" : usesIsolatedTestBackend ? "Live import blocked — isolated backend" : "Import next 150 to live bank"}</button>{usesIsolatedTestBackend ? <small role="alert">Safety lock: this page is connected to the isolated test database, so live import is disabled.</small> : null}</> : null}<button type="button" className="secondary" aria-expanded={showImport} aria-controls="cbt-bulk-csv-import" onClick={()=>{setShowImport(value=>!value);setBatchRows(null);setImportResult(null);setError("");}}>{showImport ? 'Hide CSV importer' : 'Show CSV importer'}</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
+    {showImport ? <div id="cbt-bulk-csv-import" className="system-settings-panel" style={{marginTop:18}}><div className="analytics-toolbar"><h3>Bulk CSV import</h3><button className="secondary" onClick={()=>{setShowImport(false);setBatchRows(null);}}><X size={16}/> Close</button></div><p>Upload a UTF-8 CSV using the template. Maximum 500 rows per import. Invalid rows and duplicates are reported. Everything imported stays in draft; no question is auto-published.</p><input type="file" accept=".csv,text/csv" onChange={e=>void chooseFile(e.target.files?.[0])}/>{batchRows ? <div className="system-setting-row"><span>{filename}: {batchRows.length} rows ready.</span><div className="analytics-controls"><button className="secondary" onClick={()=>void runDryRun()} disabled={importing}> {importing?'Checking…':'Validate only — no save'}</button><button className="primary" onClick={()=>void runImport()} disabled={importing}><Upload size={16}/>{importing?'Importing…':'Import as drafts'}</button></div></div>:null}{importResult ? <div className="analytics-error" role="status"><b>{importResult.dryRun ? 'Validation-only report' : 'Import report'}</b><p>{importResult.dryRun ? 'Rows: '+importResult.totalRows+' · Valid: '+importResult.validRows+' · Eligible: '+importResult.eligibleRows+' · Duplicates: '+importResult.duplicates+' · Invalid: '+importResult.invalid+' · Database writes: none' : 'Inserted: '+importResult.inserted+' · Duplicates: '+importResult.duplicates+' · Invalid: '+importResult.invalid}</p>{(importResult.errors||[]).slice(0,30).map((e:any,i:number)=><small key={i}>Row {e.row}: {e.errors?.join(' ')}</small>)}</div>:null}</div>:null}
+    <div className="system-settings-panel" style={{marginTop:18}}>
+      <div className="analytics-toolbar"><div><h3>Wounds to Wings — private book upload</h3><p>Upload the authorised PDF to the private student-library bucket. The file is not added to the public website or repository.</p></div></div>
+      <div className="analytics-controls">
+        <label>Prescribed text PDF <input id="wtw-private-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={e=>{setBookFile(e.target.files?.[0] || null);setBookUploadError('');setBookUploadMessage('');}} /></label>
+        <button className="primary" onClick={()=>void uploadWoundsToWings()} disabled={!bookFile || bookUploading}>
+          <Upload size={16}/>{bookUploading ? 'Uploading private PDF…' : 'Upload / replace private book'}
+        </button>
+        {bookFile ? <small>{bookFile.name} · {(bookFile.size / (1024 * 1024)).toFixed(1)} MB</small> : null}
+      </div>
+      <small>Google-authenticated students receive a temporary reader link. Maximum file size: 20 MB. Re-uploading replaces the existing private copy.</small>
+      {bookUploadError ? <div className="analytics-error" role="alert"><b>Upload not completed</b><p>{bookUploadError}</p></div> : null}
+      {bookUploadMessage ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{bookUploadMessage}</span></div> : null}
+    </div>
     <div className="system-settings-panel" style={{marginTop:18,borderLeft:'4px solid var(--warning, #b7791f)'}}>
       <div className="analytics-toolbar"><div><h3>Separate publication action</h3><p>CSV imports are saved as drafts. They do not publish automatically. Publishing is a separate, high-impact action that makes questions available to students.</p></div></div>
       <div className="analytics-controls"><button className="secondary" onClick={()=>void bulkPublishNewSubjects()} disabled={bulkPublishing || loading || loadingImports || filter !== 'all' || !importHistory.some((batch:any)=>batch.filename === PRODUCTION_PREPARED_BATCH_FILENAME && batch.status === 'completed' && Number(batch.inserted_rows) === 150)}><ShieldCheck size={16}/>{bulkPublishing?'Publishing 150 questions…':'Review publication of 150-question batch'}</button><small>Requires a batch summary, a confirmation dialog and typing PUBLISH 150. If all 150 are already published, no action is taken.</small></div>
@@ -280,7 +329,7 @@ export default function CbtQuestionBankAdmin() {
       </div><div className="analytics-controls"><button className="primary" onClick={()=>void save()} disabled={saving}><Save size={16}/>{saving?'Saving…':'Save question'}</button><small>Edits to published content return it to draft for a fresh review.</small></div>
     </div> : null}
     {loading ? <div className="admin-empty">Loading question bank…</div> : visible.length ? <div className="system-settings-list">{visible.map(q=><article className="system-setting-row" key={q.id}><span className="system-setting-copy"><b>{q.subject} · {q.topic}</b><small>{q.question_text}</small><small>Source: {q.source_type==='original'?'Original':q.source_name||q.source_type}{q.source_year?' · '+q.source_year:''} · {q.difficulty==='very_hard'?'Very Hard':q.difficulty}</small><small>State: <b>{q.status}</b></small></span><div className="analytics-controls"><button className="secondary" onClick={()=>setForm({...q})}>Edit</button>{q.status==='draft'?<button className="secondary" onClick={()=>void transition(q,'reviewed')}>Mark reviewed</button>:null}{q.status==='reviewed'?<button className="secondary" onClick={()=>void transition(q,'approved')}>Approve</button>:null}{q.status==='approved'?<button className="primary" onClick={()=>void transition(q,'published')}>Publish</button>:null}{q.status==='published'?<button className="secondary" onClick={()=>void transition(q,'unpublished')}>Unpublish</button>:null}{['draft','unpublished'].includes(q.status)?<button className="secondary" onClick={()=>void remove(q)}>Delete</button>:null}</div></article>)}</div> : <div className="admin-empty">No questions match this filter yet. Create one or import a CSV template.</div>}
-    {showImport ? <div className="system-settings-panel" style={{marginTop:18}}><div className="analytics-toolbar"><h3>Bulk CSV import</h3><button className="secondary" onClick={()=>{setShowImport(false);setBatchRows(null);}}><X size={16}/> Close</button></div><p>Upload a UTF-8 CSV using the template. Maximum 500 rows per import. Invalid rows and duplicates are reported. Everything imported stays in draft; no question is auto-published.</p><input type="file" accept=".csv,text/csv" onChange={e=>void chooseFile(e.target.files?.[0])}/>{batchRows ? <div className="system-setting-row"><span>{filename}: {batchRows.length} rows ready for validation and import.</span><button className="primary" onClick={()=>void runImport()} disabled={importing}><Upload size={16}/>{importing?'Importing…':'Validate & import drafts'}</button></div>:null}{importResult ? <div className="analytics-error" role="status"><b>Import report</b><p>Inserted: {importResult.inserted} · Duplicates: {importResult.duplicates} · Invalid: {importResult.invalid}</p>{(importResult.errors||[]).slice(0,30).map((e:any,i:number)=><small key={i}>Row {e.row}: {e.errors?.join(' ')}</small>)}</div>:null}</div>:null}
+
     <div className="system-settings-panel" style={{marginTop:18}}>
       <div className="analytics-toolbar"><div><h3>CSV import history</h3><p>Recent batches and their validation outcomes.</p></div><button className="secondary" onClick={()=>void loadImportHistory()} disabled={loadingImports}><RefreshCw size={16}/>{loadingImports?'Refreshing…':'Refresh history'}</button></div>
       {loadingImports && importHistory.length===0 ? <div className="admin-empty">Loading import history…</div> : importHistory.length===0 ? <div className="admin-empty">No CSV imports recorded yet.</div> : <div className="system-settings-list">{importHistory.map((batch:any)=><article className="system-setting-row" key={batch.id}><span className="system-setting-copy"><b>{batch.filename || 'Unnamed CSV import'}</b><small>{batch.source_label || 'Admin CSV import'} · {formatNigeriaDate(batch.created_at)}</small><small>{batch.inserted_rows} imported · {batch.duplicate_rows} duplicates · {batch.invalid_rows} invalid · {batch.total_rows} total</small></span><span className="tag">{batch.status}</span></article>)}</div>}
