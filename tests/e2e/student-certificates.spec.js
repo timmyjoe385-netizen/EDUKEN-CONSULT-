@@ -165,9 +165,9 @@ test('certificate preview shows a useful error and retry succeeds when the artwo
   });
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'My Achievements & Certificates' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Certificates & Achievements' })).toBeVisible();
   const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
-  await card.getByRole('button', { name: 'View certificate' }).click();
+  await card.getByRole('button', { name: 'Open certificate' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   await expect(dialog.getByRole('alert')).toContainText("We couldn't prepare this certificate preview.");
@@ -194,9 +194,9 @@ test('a PNG download error remains visible over the preview and the student can 
   });
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'My Achievements & Certificates' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My Certificates & Achievements' })).toBeVisible();
   const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
-  await card.getByRole('button', { name: 'View certificate' }).click();
+  await card.getByRole('button', { name: 'Open certificate' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
