@@ -22,6 +22,7 @@ type CertificateAward = {
   percentage: number;
   status: string;
   issued_at?: string | null;
+  is_test?: boolean;
 };
 
 const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMPION" : rank === 2 ? "2ND PLACE — FIRST RUNNER-UP" : "3RD PLACE — SECOND RUNNER-UP";
@@ -92,6 +93,7 @@ export default function StudentCertificates() {
   const [notices, setNotices] = useState<StudentNotice[]>([]);
   const [champions, setChampions] = useState<PublicChampion[]>([]);
   const [fullName, setFullName] = useState("");
+  const [testCertificateName, setTestCertificateName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -102,6 +104,7 @@ export default function StudentCertificates() {
   const [previewImage, setPreviewImage] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  const certificateTestMode = new URLSearchParams(window.location.search).get("certificateTest") === "1";
 
   // The signed-in student's verified profile is a safe fallback for older or
   // already-open award objects whose immutable snapshot has not refreshed yet.
@@ -126,7 +129,9 @@ export default function StudentCertificates() {
     const criticalErrors: string[] = [];
 
     if (profileResult.status === "fulfilled") {
-      setProfile(profileResult.value.data?.profile || null);
+      const nextProfile = profileResult.value.data?.profile || null;
+      setProfile(nextProfile);
+      setTestCertificateName(current => current.trim() || nextProfile?.certificate_name?.trim() || "");
       setProfileLoaded(true);
     } else {
       criticalErrors.push("Your student profile could not be loaded.");
@@ -195,6 +200,29 @@ export default function StudentCertificates() {
     }
   }
 
+
+  function openTestCertificate() {
+    const recipient = testCertificateName.trim();
+    if (recipient.length < 3) {
+      setError("Enter the name to display on this test certificate. This will not be saved to your student profile.");
+      return;
+    }
+    setError("");
+    setPreviewError("");
+    setSelected({
+      certificate_id: "EDUKEN-TEST-PREVIEW",
+      certificate_name_snapshot: recipient,
+      week_start: "2026-12-16",
+      week_end: "2026-12-16",
+      award_rank: 0,
+      recognition_label: "TEST — NOT AN OFFICIAL AWARD",
+      score: 0,
+      total: 0,
+      percentage: 0,
+      status: "test",
+      is_test: true,
+    });
+  }
 
   async function renderCertificateCanvas(): Promise<HTMLCanvasElement> {
     if (!selected) throw new Error("Select an approved certificate first.");
@@ -268,17 +296,32 @@ export default function StudentCertificates() {
       throw new Error("This certificate is missing its verified recipient name. It has not been generated. Please contact EDUKEN support so the award record can be corrected.");
     }
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
-    const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
+    const certificateAwardLabel = selected.is_test
+      ? "TEST — NOT AN OFFICIAL AWARD"
+      : awardLabel(selected.award_rank, selected.recognition_label);
     text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
 
     const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const weekAndScore = "Competition period: " + startDate + " – " + endDate;
+    const weekAndScore = selected.is_test
+      ? "DEMONSTRATION ONLY — NO COMPETITION PERIOD"
+      : "Competition period: " + startDate + " – " + endDate;
     text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
 
     ctx.drawImage(qrImage, 29, 850, 126, 126);
     // Keep the verification instruction and branded frame from the master artwork.
     text(selected.certificate_id, 1160, 951, fitText(selected.certificate_id, 300, 18, 10, "Georgia", "bold "), "#171717");
+    if (selected.is_test) {
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(-Math.PI / 6);
+      ctx.fillStyle = "rgba(166, 24, 24, 0.22)";
+      ctx.font = "bold 76px Georgia";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TEST — NOT AN OFFICIAL AWARD", 0, 0);
+      ctx.restore();
+    }
     return canvas;
   }
 
@@ -369,6 +412,24 @@ export default function StudentCertificates() {
         <li><span>3</span><div><strong>Open and download</strong><small>Tap “Open certificate”, then choose Download PDF or Download Image (PNG).</small></div></li>
       </ol>
 
+      {certificateTestMode && (
+        <div className="certificate-test-tools" aria-label="Owner certificate test">
+          <strong>Owner certificate test</strong>
+          <p>Use this private test preview to check the certificate on the normal website. It uses the name shown below, creates no award record, and never changes your profile or leaderboard.</p>
+          <label htmlFor="certificate-test-name">Name to print on the test certificate</label>
+          <input
+            id="certificate-test-name"
+            value={testCertificateName}
+            onChange={event => setTestCertificateName(event.target.value)}
+            minLength={3}
+            maxLength={100}
+            placeholder="Enter your display name"
+          />
+          <button type="button" onClick={openTestCertificate} disabled={testCertificateName.trim().length < 3}>Generate test certificate</button>
+          <small>TEST — NOT AN OFFICIAL AWARD. The test uses the same preview, QR, PDF and PNG renderer as student certificates. The name is not submitted or saved.</small>
+        </div>
+      )}
+
       {profileLoaded && !profile && (
         <div className="certificate-profile-required" role="status">
           <strong>First, create your free EDUKEN student username.</strong>
@@ -456,6 +517,7 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
+            {selected.is_test && <p className="certificate-test-preview-banner">TEST PREVIEW — NOT AN OFFICIAL AWARD</p>}
             {previewImage && (
               <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (verifiedRecipientName(selected) || "verified recipient")} />
             )}
@@ -473,7 +535,9 @@ export default function StudentCertificates() {
               <p role="status">{previewLoading ? "Preparing certificate preview…" : "Preparing your certificate…"}</p>
             ) : null}
           </article>
-          <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
+          <p className="certificate-print-note">{selected.is_test
+            ? "This is a test-only certificate preview. Its QR check will identify it as a demonstration, not an official EDUKEN award."
+            : "Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only."}</p>
         </div>
       )}
     </section>
