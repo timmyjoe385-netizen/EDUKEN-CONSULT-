@@ -159,3 +159,36 @@ test('student navigation menu opens and a chosen destination loads on the first 
     await expect(page.getByRole('heading', { name: 'Find your next admission opportunity.' })).toBeVisible();
   }
 });
+
+ 
+test('My EDUKEN mobile navigation exposes live JAMB services and a dedicated Updates shortcut', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.getByRole('link', { name: 'Updates' })).toHaveAttribute('href', '/newsroom');
+  const drawerButton = page.getByRole('button', { name: 'Open navigation' });
+  await drawerButton.click();
+  const navigation = page.locator('#primary-navigation');
+  const serviceDetails = navigation.locator('details.mobile-service-details');
+  await expect(serviceDetails).toBeVisible();
+  await serviceDetails.locator('summary').click();
+  const originalResultService = serviceDetails.getByRole('link', { name: 'JAMB Original Result Printing' });
+  await expect(originalResultService).toBeVisible();
+  await expect(originalResultService).toHaveAttribute('href', '/services#available-services');
+  await expect(serviceDetails.locator('a')).toHaveCount(11);
+});
+
+
+test('mobile drawer locks background scrolling and restores the prior body overflow on close', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/my-eduken', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { document.body.style.overflow = 'auto'; });
+
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect.poll(() => page.locator('body').evaluate(body => body.style.overflow)).toBe('hidden');
+
+  await page.getByRole('button', { name: 'Close navigation' }).click();
+  await expect.poll(() => page.locator('body').evaluate(body => body.style.overflow)).toBe('auto');
+});
