@@ -2462,3 +2462,22 @@ test('public opportunities hub only accepts recognised opportunity categories', 
   expect(page).toContain('matchesCategory(kind, category)');
   expect(page).not.toContain("String(item.category||'').toLowerCase().includes(category.toLowerCase().replace(/s$/,''))");
 });
+
+
+test('mobile navigation drawer stays fixed above legacy styles at tablet widths', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const toggle = page.getByRole('button', { name: 'Open navigation' });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  const navigation = page.locator('#primary-navigation');
+  await expect(navigation).toBeVisible();
+  const styles = await navigation.evaluate(element => ({
+    position: getComputedStyle(element).position,
+    overflowY: getComputedStyle(element).overflowY,
+    height: getComputedStyle(element).height,
+  }));
+  expect(styles.position).toBe('fixed');
+  expect(['auto', 'scroll']).toContain(styles.overflowY);
+  expect(parseFloat(styles.height)).toBeGreaterThan(700);
+});
