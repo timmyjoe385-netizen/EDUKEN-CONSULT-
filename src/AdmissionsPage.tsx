@@ -31,6 +31,7 @@ export default function AdmissionsPage({ admissions, loading }: { admissions: Ad
   const renderAdmissionCard = (item: Admission, archived = false) => {
     const destination = safeExternalUrl(item.link || item.application_url || item.sourceUrl || item.official_source);
     return <article className={archived ? 'admission-card admission-card--archived' : 'admission-card'} id={'admission-' + item.id} key={item.id}>
+      {item.image_url || item.imageUrl ? <img className="public-content-image public-content-image--admission" src={item.image_url || item.imageUrl} alt={item.school || item.title || "Admission image"} loading="lazy" /> : null}
       <div className="admission-top">
         <span>{item.type || 'Admission'}</span>
         {archived ? <span className="opportunity-status opportunity-status--closed">Past deadline</span> : item.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}

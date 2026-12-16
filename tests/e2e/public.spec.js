@@ -1049,9 +1049,6 @@ test('public header exposes the EDUKEN student workspace but not admin access', 
 test('customer Google sign-in on the public homepage never opens the admin dashboard', async ({ page }) => {
   const startupErrors = [];
   page.on('pageerror', error => startupErrors.push(error.stack || error.message));
-  page.on('console', message => {
-    if (message.type() === 'error') startupErrors.push(message.text());
-  });
   await page.route('**/auth/v1/user', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -1062,11 +1059,13 @@ test('customer Google sign-in on the public homepage never opens the admin dashb
     contentType: 'application/json',
     body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }),
   }));
-  await page.route('**/functions/v1/eduken-api/api/admin/session', route => {
-    throw new Error('Public customer OAuth must not request the admin session endpoint.');
-  });
+  await page.route('**/functions/v1/eduken-api/api/admin/session', route => route.fulfill({
+    status: 403,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Admin access required.' }),
+  }));
   await page.route('**/functions/v1/eduken-api/api/me', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { email: 'timmyjoe385@gmail.com' } }),
+    status: 200, contentType: 'application/json', body: JSON.stringify({ user: { email: 'student@example.com' } }),
   }));
   await page.addInitScript(() => {
     localStorage.removeItem('eduken_auth_session');
@@ -1080,6 +1079,53 @@ test('customer Google sign-in on the public homepage never opens the admin dashb
   }
   await expect(page.locator('.admin-shell')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toHaveCount(0);
+});
+
+test('admin Google OAuth callback at the Site URL root restores the private dashboard', async ({ page }) => {
+  const startupErrors = [];
+  // Deliberate HTTP 503 responses below are expected browser network logs, not JS crashes.
+  page.on('pageerror', error => startupErrors.push(error.stack || error.message));
+  await page.route('**/auth/v1/user', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      id: 'test-admin-user',
+      email: 'timmyjoe385@gmail.com',
+      app_metadata: { provider: 'google' },
+    }),
+  }));
+  await page.route('**/functions/v1/eduken-api/public-content', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }),
+  }));
+  const adminChecks = [];
+  await page.route('**/functions/v1/eduken-api/api/admin/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    adminChecks.push(path);
+    if (path.endsWith('/session')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true }) });
+    } else if (path.endsWith('/system-settings')) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: {} }) });
+    } else if (path.endsWith('/content/opportunities')) {
+      // Simulate the data-read failure that previously closed the entire dashboard.
+      await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary content read failure.' }) });
+    } else {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
+    }
+  });
+  await page.addInitScript(() => {
+    localStorage.removeItem('eduken_auth_session');
+    sessionStorage.removeItem('eduken_admin_oauth_pending');
+  });
+  // Supabase's fallback Site URL can be the public root on a separate origin,
+  // so the tab-scoped admin marker is intentionally absent in this callback.
+  await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\/admin\/?$/);
+  await expect(page.locator('.admin-shell')).toBeVisible();
+  await expect(page.getByText(/Admin dashboard is open, but opportunities could not be loaded/i)).toBeVisible();
+  expect(adminChecks).toContain('/functions/v1/eduken-api/api/admin/session');
+  expect(startupErrors, 'the admin fallback callback should not cause browser errors').toEqual([]);
 });
 
 test('public header links to the student workspace without exposing generic sign-in', async ({ page }) => {
@@ -1252,13 +1298,13 @@ test('public catalogue queries select only reviewed public fields', () => {
     handler.indexOf('async function scoped('),
   );
   expect(publicContent).toContain(
-    'db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply")',
+    'db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply")',
   );
   expect(publicContent).toContain(
-    'db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent")',
+    'db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent")',
   );
   expect(publicContent).toContain(
-    'db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent")',
+    'db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent")',
   );
   expect(publicContent).toContain(
     'db.from("faqs").select("id, question, answer, category, created_at, updated_at")',
@@ -1681,8 +1727,8 @@ test('admissions and updates expose persisted opportunity-style admin controls',
       expect(fields, `${table} form should include ${field}`).toContain(`'${field}'`);
     }
   }
-  expect(handler).toContain('db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent")');
-  expect(handler).toContain('db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent")');
+  expect(handler).toContain('db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent")');
+  expect(handler).toContain('db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent")');
   // Public cards need persisted verification/feature flags, but notification preferences stay private.
   expect(handler).not.toContain('notify_on_publish, verified');
   expect(handler).toContain('if (x.notifyOnPublish !== undefined && x.notify_on_publish === undefined)');

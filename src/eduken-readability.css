@@ -269,3 +269,5 @@ html[data-theme="dark"] .site .discovery-card__copy small { color: #c2d2c7 !impo
   -webkit-user-select: text;
   user-select: text;
 }
+
+.content-category-card__image { display:block; width:100%; max-height:230px; aspect-ratio:16/9; object-fit:contain; border-radius:12px; margin:0 0 14px; background:#edf3ee; }

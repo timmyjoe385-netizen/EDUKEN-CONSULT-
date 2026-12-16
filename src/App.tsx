@@ -18,6 +18,7 @@ import {
   ChevronDown,
   GraduationCap,
   Home,
+  ImagePlus,
   Laptop,
   Newspaper,
   LogOut,
@@ -150,6 +151,9 @@ function App() {
   const [pendingEmailAction, setPendingEmailAction] = useState<{ type: 'verify' | 'unsubscribe'; token: string } | null>(null);
   const [emailActionSubmitting, setEmailActionSubmitting] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [contentImageFile, setContentImageFile] = useState<File | null>(null);
+  const [contentImagePreview, setContentImagePreview] = useState('');
+  const [contentImageError, setContentImageError] = useState('');
   const contentEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const serviceDeepLinkHandled = useRef(false);
 
@@ -603,20 +607,47 @@ function App() {
     }
     void auth.completeOAuthCallback().then(async (result: any) => {
       if (!active || !result) return;
-      // OAuth can also be used by customers from the public wallet. Completing that
-      // callback establishes their customer session, but must never switch the public
-      // homepage into the admin dashboard merely because their email is admin-allowlisted.
-      if (window.location.pathname.replace(/\/+$/, '') !== '/admin') {
-        setUser(null);
+      // Supabase may ignore a preview redirect when that exact URL is absent
+      // from Auth's allowlist and send the OAuth response to the configured Site URL.
+      // That fallback can be a different origin, where sessionStorage is not shared.
+      // Therefore, a callback at / must be checked against the server-side admin
+      // allowlist too; the browser marker is only an additional hint, never authority.
+      const callbackPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      const pendingAdminLogin = sessionStorage.getItem('eduken_admin_oauth_pending');
+      sessionStorage.removeItem('eduken_admin_oauth_pending');
+      const pendingAdminTimestamp = Number(pendingAdminLogin);
+      const hasPendingAdminLogin = pendingAdminLogin !== null &&
+        Number.isFinite(pendingAdminTimestamp) &&
+        pendingAdminTimestamp <= Date.now() &&
+        Date.now() - pendingAdminTimestamp < 10 * 60 * 1000;
+      const explicitAdminIntent = callbackPath === '/admin' || hasPendingAdminLogin;
+      const possibleSiteUrlFallback = callbackPath === '/';
+
+      // Keep normal customer callbacks on their original public page. Only /admin
+      // and the configured Site URL fallback are candidates for the admin check.
+      if (!explicitAdminIntent && !possibleSiteUrlFallback) {
+        setUser(result.user);
         setAdminView(false);
         return;
       }
-      // Only the private /admin route may transition into the admin workspace.
-      // The server remains the authority for whether this account is an administrator.
+
       try {
         const access = await api.get('/api/admin/session');
-        if (access.data?.admin !== true) throw new Error('Admin access is not available.');
+        if (access.data?.admin !== true) {
+          if (!explicitAdminIntent) {
+            // A normal customer may also return to the Site URL after Google sign-in.
+            setUser(result.user);
+            setAdminView(false);
+            return;
+          }
+          throw new Error('Admin access is not available.');
+        }
         if (!active) return;
+        // The server has confirmed this exact session is an authorised admin.
+        // Restore the private route even if Supabase returned to the Site URL root.
+        if (callbackPath !== '/admin') {
+          window.history.replaceState({}, document.title, '/admin');
+        }
         setUser(result.user);
         setAdminView(true);
         setLoginOpen(false);
@@ -624,9 +655,19 @@ function App() {
         void loadSystemSettings();
       } catch (error) {
         if (!active) return;
+        const message = error instanceof Error ? error.message : '';
+        if (!explicitAdminIntent) {
+          // Expected 401/403 means this was a customer callback, not an admin login.
+          // A different error is surfaced instead of silently pretending admin access worked.
+          if (!/admin access required|authentication required/i.test(message)) {
+            setToast('Google sign-in completed, but EDUKEN could not check administrator access. Please refresh and try again.');
+          }
+          setUser(result.user);
+          setAdminView(false);
+          return;
+        }
         setUser(null);
         setAdminView(false);
-        const message = error instanceof Error ? error.message : '';
         setToast(
           /403|admin access required/i.test(message)
             ? 'This Google account is not authorized for the EDUKEN admin dashboard. Please use an authorized administrator account.'
@@ -1120,11 +1161,13 @@ function App() {
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
       });
       setAdminItems(items);
-    } catch {
-      showToast(
-        'Access denied. Only authorized EDUKEN administrators can use the dashboard.'
-      );
-      setAdminView(false);
+    } catch (error) {
+      // A failed content read must not revoke an admin session that was already
+      // verified by /api/admin/session. Every data endpoint independently checks
+      // requireAdmin on the server, so keep the private shell open and show the
+      // actual read failure instead of bouncing the user back to the public site.
+      const message = error instanceof Error ? error.message : 'The request failed.';
+      showToast('Admin dashboard is open, but ' + table + ' could not be loaded: ' + message);
     }
   };
 
@@ -1292,6 +1335,22 @@ function App() {
         if (!payload.description)
           payload.description = (payload.content || '').split(/\r?\n/)[0].slice(0, 180);
       }
+      if (['opportunities', 'admissions', 'updates'].includes(table) && contentImageFile) {
+        const prepared = await api.post('/api/admin/content-images/upload-url', {
+          filename: contentImageFile.name,
+          mimeType: contentImageFile.type,
+          fileSizeBytes: contentImageFile.size,
+        });
+        const uploadUrl = String(prepared.data?.uploadUrl || '');
+        const publicUrl = String(prepared.data?.publicUrl || '');
+        if (!uploadUrl.startsWith('https://') || !publicUrl.startsWith('https://')) throw new Error('The secure image upload service did not return valid URLs.');
+        const uploaded = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentImageFile.type, 'x-upsert': 'false' }, body: contentImageFile });
+        if (!uploaded.ok) throw new Error('The image upload failed. Your post has not been saved. Please try again.');
+        payload.imageUrl = publicUrl;
+        delete payload.image_url;
+      } else if (['opportunities', 'admissions', 'updates'].includes(table)) {
+        payload.imageUrl = form.imageUrl ?? form.image_url ?? null;
+      }
       const saveResponse = form.id
         ? await api.put('/api/admin/content/' + table + '/' + form.id, payload)
         : await api.post('/api/admin/content/' + table, payload);
@@ -1300,6 +1359,9 @@ function App() {
         : [];
 
       setForm({});
+      setContentImageFile(null);
+      setContentImagePreview('');
+      setContentImageError('');
       await loadAdmin(table);
       await loadContent();
 
@@ -1930,7 +1992,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {})}>
+                  <button className="primary" onClick={() => { setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {}); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2208,7 +2270,7 @@ function App() {
                               <Share2 size={14} /> Share on WhatsApp
                             </button>
                           )}
-                        <button onClick={() => setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item)}>Edit</button>
+                        <button onClick={() => { setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>Edit</button>
                         <button
                           className="danger"
                           onClick={() => setDeleteTarget({ item, table: adminTab })}
@@ -2221,6 +2283,40 @@ function App() {
                 </div>
                 <div className="admin-editor">
                   <h2>{form.id ? 'Edit item' : 'Create item'}</h2>
+                  {['opportunities', 'admissions', 'updates'].includes(adminTab) ? (
+                    <section className="admin-content-image" aria-label="Post image">
+                      <div className="admin-content-image__heading">
+                        <span><ImagePlus size={17} /> Featured image <small>Optional</small></span>
+                        <small>JPG, PNG, WebP or GIF · Up to 8 MB</small>
+                      </div>
+                      {(contentImagePreview || form.imageUrl || form.image_url) ? (
+                        <div className="admin-content-image__preview">
+                          <img src={contentImagePreview || form.imageUrl || form.image_url} alt="Preview of the image attached to this post" />
+                          <button type="button" className="secondary" onClick={() => { setContentImageFile(null); setContentImagePreview(''); setForm(current => ({ ...current, imageUrl: null, image_url: null })); setContentImageError(''); }}>Remove image</button>
+                        </div>
+                      ) : (
+                        <label className="admin-content-image__dropzone">
+                          <ImagePlus size={25} />
+                          <strong>Choose a photograph or graphic</strong>
+                          <span>Select an image from your phone or computer. It will appear on the public post.</span>
+                          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { setContentImageError('Choose a JPG, PNG, WebP or GIF image.'); event.target.value = ''; return; }
+                            if (file.size < 1 || file.size > 8 * 1024 * 1024) { setContentImageError('The image must be 8 MB or smaller.'); event.target.value = ''; return; }
+                            setContentImageFile(file); setContentImagePreview(URL.createObjectURL(file)); setContentImageError('');
+                          }} />
+                        </label>
+                      )}
+                      {contentImageError ? <p className="admin-content-image__error" role="alert">{contentImageError}</p> : null}
+                      {(contentImagePreview || form.imageUrl || form.image_url) ? <label className="admin-content-image__replace">Replace image <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
+                        const file = event.target.files?.[0]; if (!file) return;
+                        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) { setContentImageError('Choose a JPG, PNG, WebP or GIF image.'); event.target.value = ''; return; }
+                        if (file.size < 1 || file.size > 8 * 1024 * 1024) { setContentImageError('The image must be 8 MB or smaller.'); event.target.value = ''; return; }
+                        setContentImageFile(file); setContentImagePreview(URL.createObjectURL(file)); setContentImageError('');
+                      }} /></label> : null}
+                    </section>
+                  ) : null}
                   {fields.map(field => {
                     const booleanFields = [
                       'verified',
@@ -2478,6 +2574,7 @@ function App() {
             </span>
             <h1>{activeOpportunity.title}</h1>
             <p>{activeOpportunity.description}</p>
+            {activeOpportunity.image_url || activeOpportunity.imageUrl ? <img className="article-featured-image" src={activeOpportunity.image_url || activeOpportunity.imageUrl} alt={activeOpportunity.title + " image"} /> : null}
             <div className="article-meta">
               <span>
                 📅 Deadline:{' '}
@@ -3186,6 +3283,7 @@ function App() {
             <div className="spotlight-grid">
               {featuredOpps.map(o => (
                 <article className="spotlight-card" key={o.id}>
+                  {o.image_url || o.imageUrl ? <img className="home-post-image" src={o.image_url || o.imageUrl} alt={o.title + " image"} loading="lazy" /> : null}
                   <div className="spotlight-top">
                     <span className="tag">{o.category || 'Opportunity'}</span>
                     <span className={'opportunity-status opportunity-status--' + opportunityStatus(o).toLowerCase().replace(/\s+/g, '-')}>{opportunityStatus(o)}</span>
@@ -3227,6 +3325,7 @@ function App() {
             <div className="spotlight-grid">
               {closingSoon.map(o => (
                 <article className="spotlight-card closing-card" key={o.id}>
+                  {o.image_url || o.imageUrl ? <img className="home-post-image" src={o.image_url || o.imageUrl} alt={o.title + " image"} loading="lazy" /> : null}
                   <div className="spotlight-top">
                     <span className="tag">{o.category || 'Opportunity'}</span>
                     <span className="deadline-pill">⏳ {o.deadline}</span>
@@ -3269,6 +3368,7 @@ function App() {
             <div className="newsroom-grid">
               {visibleUpdates.slice(0, 3).map(x => (
                 <article className="newsroom-card" key={x.id}>
+                  {x.image_url || x.imageUrl ? <img className="home-post-image" src={x.image_url || x.imageUrl} alt={x.title + " image"} loading="lazy" /> : null}
                   <div className="newsroom-top">
                     <span className="tag">{x.category || 'Update'}</span>
                     {x.verified ? (
@@ -3499,6 +3599,7 @@ function App() {
             ) : (
               filteredAdmissions.map(a => (
                 <article className="admission-card" id={'admission-' + a.id} key={a.id}>
+                  {a.image_url || a.imageUrl ? <img className="home-post-image" src={a.image_url || a.imageUrl} alt={a.school + " image"} loading="lazy" /> : null}
                   <div className="admission-top">
                     <span>{a.type || 'Admission'}</span>
                     {a.verified ? <span className="verified-pill"><ShieldCheck size={16} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span> : null}
