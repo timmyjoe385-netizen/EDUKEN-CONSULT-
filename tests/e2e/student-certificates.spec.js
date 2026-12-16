@@ -225,7 +225,7 @@ test('signed-in owner can run a test certificate preview and download both forma
   });
 
   await page.goto('/cbt?certificateTest=1', { waitUntil: 'domcontentloaded' });
-  const testPanel = page.getByLabel('Owner certificate test');
+  const testPanel = page.locator('.certificate-test-tools');
   await expect(testPanel).toBeVisible();
   await expect(testPanel.locator('#certificate-test-name')).toHaveValue('Ada Example');
   await testPanel.getByRole('button', { name: 'Generate test certificate' }).click();
