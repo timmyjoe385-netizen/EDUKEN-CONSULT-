@@ -105,3 +105,18 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   assert.match(arena, /Weekly Top 3/);
   assert.match(arena, /username_snapshot/);
 });
+
+test("weekly recognition and certificate APIs expose the honorary recognition label backed by schema", () => {
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261210100000_honorary_third_place_recognition.sql", import.meta.url), "utf8");
+  const weeklyStart = api.indexOf('if (path === "/api/cbt/weekly-champions" && req.method === "GET")');
+  const weeklyEnd = api.indexOf('if (path === "/api/cbt/certificates" && req.method === "GET")', weeklyStart);
+  const certificatesStart = weeklyEnd;
+  const certificatesEnd = api.indexOf('if (path === "/api/cbt/certificate-name" && req.method === "POST")', certificatesStart);
+  assert.ok(weeklyStart >= 0 && weeklyEnd > weeklyStart, "the public weekly champions route must exist");
+  assert.ok(certificatesEnd > certificatesStart, "the student certificates route must exist");
+  assert.match(api.slice(weeklyStart, weeklyEnd), /recognition_label/);
+  assert.match(api.slice(certificatesStart, certificatesEnd), /recognition_label/);
+  assert.match(migration, /alter table public\.cbt_weekly_awards\s+add column if not exists recognition_label text/i);
+  assert.match(migration, /alter table public\.cbt_public_recognition_announcements\s+add column if not exists recognition_label text/i);
+});
