@@ -3613,13 +3613,6 @@ Deno.serve(async (req) => {
     const certificateVerifyPath = path.match(/^\/api\/cbt\/certificate\/verify\/([A-Za-z0-9-]+)$/);
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
-      if (certificateId === "EDUKEN-TEST-PREVIEW") {
-        return json({
-          valid: false,
-          is_test: true,
-          message: "This is a demonstration certificate only. It is not an official EDUKEN award and is not included in competition results."
-        });
-      }
       const { data, error } = await db.from("cbt_weekly_awards")
         .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
