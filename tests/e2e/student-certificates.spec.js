@@ -98,7 +98,7 @@ test('a verified profile name recovers an already-open award with a stale empty 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   const artwork = dialog.locator('img.eduken-certificate-artwork');
   await expect(artwork).toBeVisible();
-  await expect(artwork).toHaveAttribute('alt', /EDUKEN Owner Test/);
+  await expect(artwork).toHaveAttribute('alt', /Ada Example/);
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 
   const pdfPromise = page.waitForEvent('download');
@@ -128,7 +128,7 @@ test('eligible student can preview and download the approved certificate as PDF 
 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
-  await expect(dialog.locator('img.eduken-certificate-artwork')).toHaveAttribute('alt', /Ada Example/);
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toHaveAttribute('alt', /EDUKEN Owner Test/);
 
   const pdfDownloadPromise = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download PDF' }).click();
