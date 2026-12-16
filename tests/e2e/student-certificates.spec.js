@@ -253,15 +253,6 @@ test('signed-in owner can run a test certificate preview and download both forma
   expect(pngBytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   expect(certificateWrites).toEqual([]);
 
-  await page.route('**/functions/v1/eduken-api/api/cbt/certificate/verify/EDUKEN-TEST-PREVIEW', route => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({
-      valid: false,
-      is_test: true,
-      message: 'This is a demonstration certificate only. It is not an official EDUKEN award and is not included in competition results.',
-    }),
-  }));
   await page.goto('/verify/certificate/EDUKEN-TEST-PREVIEW', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Certificate not verified' })).toBeVisible();
   await expect(page.locator('.certificate-verification-card')).toContainText('not an official EDUKEN award');
