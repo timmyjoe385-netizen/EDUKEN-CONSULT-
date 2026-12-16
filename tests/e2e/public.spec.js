@@ -2464,7 +2464,7 @@ test('public opportunities hub only accepts recognised opportunity categories', 
 });
 
 
-test('mobile navigation drawer stays fixed above legacy styles at tablet widths', async ({ page }) => {
+test('mobile navigation drawer stays fixed and independently scrollable at tablet widths', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const toggle = page.getByRole('button', { name: 'Open navigation' });
