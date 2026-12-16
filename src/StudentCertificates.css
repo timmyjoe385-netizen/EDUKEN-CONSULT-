@@ -76,3 +76,13 @@
 .certificate-test-tools button{justify-self:start;min-height:40px;padding:9px 15px;border:0;border-radius:9px;background:#174f35;color:#fff;font-weight:800;cursor:pointer}
 .certificate-test-tools button:disabled{opacity:.55;cursor:not-allowed}
 .certificate-test-preview-banner{margin:0;padding:9px 12px;background:#fff0ed;color:#9d2525;text-align:center;font-size:13px;font-weight:900;letter-spacing:.06em}
+
+
+/* Clear, thumb-friendly controls for certificate preview on phones. */
+.certificate-preview-backdrop{box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));}
+.certificate-preview-actions{position:sticky;top:0;z-index:5;box-sizing:border-box;width:min(100%,1000px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:10px;margin:0 auto 4px;border:1px solid #d9e5dc;border-radius:14px;background:#fff;box-shadow:0 5px 22px #0004;}
+.certificate-preview-actions button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:11px 12px;border:1px solid #155b3b;border-radius:10px;background:#155b3b;color:#fff;font-size:14px;line-height:1.25;font-weight:800;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;}
+.certificate-preview-actions .certificate-preview-close{grid-column:1/-1;justify-self:end;min-height:42px;padding:9px 16px;border-color:#a32626;background:#fff;color:#8f2020;}
+.certificate-preview-actions .certificate-preview-download:disabled{opacity:.65;cursor:wait;}
+@media(min-width:681px){.certificate-preview-actions{grid-template-columns:auto repeat(2,minmax(160px,1fr));align-items:center}.certificate-preview-actions .certificate-preview-close{grid-column:auto;grid-column-start:1;justify-self:start;}}
+@media(max-width:380px){.certificate-preview-backdrop{padding-left:8px;padding-right:8px}.certificate-preview-actions{gap:7px;padding:8px}.certificate-preview-actions button{min-height:50px;padding:9px 7px;font-size:12px;}}
