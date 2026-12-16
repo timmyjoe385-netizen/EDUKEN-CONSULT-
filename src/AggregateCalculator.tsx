@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Calculator, ExternalLink, GraduationCap, Search, ShieldCheck } from 'lucide-react';
+import './aggregate.css';
 
 type SchoolKey = string;
 type FormulaStatus = 'official' | 'community';
