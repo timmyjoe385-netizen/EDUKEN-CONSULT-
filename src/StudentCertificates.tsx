@@ -22,6 +22,7 @@ type CertificateAward = {
   percentage: number;
   status: string;
   issued_at?: string | null;
+  is_test?: boolean;
 };
 
 const rankLabel = (rank: number) => rank === 1 ? "1ST PLACE — WEEKLY CBT CHAMPION" : rank === 2 ? "2ND PLACE — FIRST RUNNER-UP" : "3RD PLACE — SECOND RUNNER-UP";
@@ -87,10 +88,12 @@ function pdfFromJpeg(dataUrl: string, width: number, height: number): Blob {
 
 export default function StudentCertificates() {
   const [profile, setProfile] = useState<CertificateProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [awards, setAwards] = useState<CertificateAward[]>([]);
   const [notices, setNotices] = useState<StudentNotice[]>([]);
   const [champions, setChampions] = useState<PublicChampion[]>([]);
   const [fullName, setFullName] = useState("");
+  const [testCertificateName, setTestCertificateName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -101,6 +104,18 @@ export default function StudentCertificates() {
   const [previewImage, setPreviewImage] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  const [certificateTestMode, setCertificateTestMode] = useState(false);
+  const [ownerStudentUsername, setOwnerStudentUsername] = useState("");
+  const certificateTestRequested = new URLSearchParams(window.location.search).get("certificateTest") === "1";
+
+  // The signed-in student's verified profile is a safe fallback for older or
+  // already-open award objects whose immutable snapshot has not refreshed yet.
+  function verifiedRecipientName(award: CertificateAward) {
+    return award.certificate_name_snapshot?.trim() ||
+      (profile?.certificate_name_confirmed_at && typeof profile.certificate_name === "string"
+        ? profile.certificate_name.trim()
+        : "");
+  }
 
   async function load(showInitialLoading = false) {
     if (showInitialLoading) setLoading(true);
@@ -116,13 +131,21 @@ export default function StudentCertificates() {
     const criticalErrors: string[] = [];
 
     if (profileResult.status === "fulfilled") {
-      setProfile(profileResult.value.data?.profile || null);
+      const nextProfile = profileResult.value.data?.profile || null;
+      setProfile(nextProfile);
+      setProfileLoaded(true);
     } else {
       criticalErrors.push("Your student profile could not be loaded.");
     }
 
     if (certificateResult.status === "fulfilled") {
-      setAwards(Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : []);
+      const nextAwards = Array.isArray(certificateResult.value.data?.certificates) ? certificateResult.value.data.certificates : [];
+      setAwards(nextAwards);
+      // If a preview is already open, replace its cached object with the
+      // freshly fetched copy for that same award. Keep the modal stable.
+      setSelected(current => current
+        ? nextAwards.find(award => award.certificate_id === current.certificate_id) || current
+        : current);
     } else {
       criticalErrors.push("Your certificates could not be loaded. They will be checked again automatically.");
     }
@@ -157,6 +180,25 @@ export default function StudentCertificates() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!certificateTestRequested) return;
+    let active = true;
+    // The synthetic certificate tool is available only to an authenticated EDUKEN admin.
+    void api.get("/api/admin/cbt/weekly-recognition/candidates").then(() => {
+      if (!active) return;
+      // This existing endpoint is server-protected by requireAdmin; a successful
+      // response proves the current session belongs to an EDUKEN administrator.
+      setCertificateTestMode(true);
+    }).catch(() => {
+      if (active) setCertificateTestMode(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (certificateTestMode) setOwnerStudentUsername(profile?.username || "");
+  }, [certificateTestMode, profile]);
+
   async function confirmName(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
@@ -178,6 +220,29 @@ export default function StudentCertificates() {
     }
   }
 
+
+  function openTestCertificate() {
+    const recipient = testCertificateName.trim();
+    if (recipient.length < 3) {
+      setError("Enter the name to display on this test certificate. This will not be saved to your student profile.");
+      return;
+    }
+    setError("");
+    setPreviewError("");
+    setSelected({
+      certificate_id: "EDUKEN-TEST-PREVIEW",
+      certificate_name_snapshot: recipient,
+      week_start: "2026-12-16",
+      week_end: "2026-12-16",
+      award_rank: 0,
+      recognition_label: "TEST — NOT AN OFFICIAL AWARD",
+      score: 0,
+      total: 0,
+      percentage: 0,
+      status: "test",
+      is_test: true,
+    });
+  }
 
   async function renderCertificateCanvas(): Promise<HTMLCanvasElement> {
     if (!selected) throw new Error("Select an approved certificate first.");
@@ -246,22 +311,37 @@ export default function StudentCertificates() {
       return ctx.font;
     };
 
-    const recipient = selected.certificate_name_snapshot?.trim();
+    const recipient = verifiedRecipientName(selected);
     if (!recipient) {
       throw new Error("This certificate is missing its verified recipient name. It has not been generated. Please contact EDUKEN support so the award record can be corrected.");
     }
     text(recipient, 770, 454, fitText(recipient, 850, 96, 48, "cursive", "italic "), dark);
-    const certificateAwardLabel = awardLabel(selected.award_rank, selected.recognition_label);
+    const certificateAwardLabel = selected.is_test
+      ? "TEST — NOT AN OFFICIAL AWARD"
+      : awardLabel(selected.award_rank, selected.recognition_label);
     text(certificateAwardLabel, 785, 620, fitText(certificateAwardLabel, 780, 36, 22, "Georgia", "bold "), "#fff8e3");
 
     const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const weekAndScore = "Competition period: " + startDate + " – " + endDate;
+    const weekAndScore = selected.is_test
+      ? "DEMONSTRATION ONLY — NO COMPETITION PERIOD"
+      : "Competition period: " + startDate + " – " + endDate;
     text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
 
     ctx.drawImage(qrImage, 29, 850, 126, 126);
     // Keep the verification instruction and branded frame from the master artwork.
     text(selected.certificate_id, 1160, 951, fitText(selected.certificate_id, 300, 18, 10, "Georgia", "bold "), "#171717");
+    if (selected.is_test) {
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(-Math.PI / 6);
+      ctx.fillStyle = "rgba(166, 24, 24, 0.22)";
+      ctx.font = "bold 76px Georgia";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TEST — NOT AN OFFICIAL AWARD", 0, 0);
+      ctx.restore();
+    }
     return canvas;
   }
 
@@ -285,7 +365,7 @@ export default function StudentCertificates() {
       if (active) setPreviewLoading(false);
     });
     return () => { active = false; };
-  }, [selected]);
+  }, [selected, profile]);
 
   async function retryCertificatePreview() {
     if (!selected) return;
@@ -336,24 +416,57 @@ export default function StudentCertificates() {
     } finally { setImageSaving(false); }
   }
 
-  if (loading) return <section className="student-certificates"><p>Loading your achievements…</p></section>;
+  if (loading) return <section id="student-certificates-access" className="student-certificates" aria-labelledby="student-certificates-title"><p role="status">Loading your certificates and achievements…</p></section>;
 
   return (
-    <section className="student-certificates" aria-labelledby="student-certificates-title">
+    <section id="student-certificates-access" className="student-certificates" aria-labelledby="student-certificates-title">
       <div className="student-certificates-heading">
         <span className="student-certificates-kicker">YOUR EDUKEN RECOGNITION</span>
-        <h2 id="student-certificates-title">My Achievements & Certificates</h2>
-        <p>Your official weekly CBT certificates will be kept here so you can revisit and share them.</p>
+        <h2 id="student-certificates-title">My Certificates & Achievements</h2>
+        <p>This is your personal certificate space. Save the full name you want printed, then return here to view and download every approved EDUKEN award.</p>
       </div>
+
+      <ol className="certificate-help-steps" aria-label="How to get your EDUKEN certificate">
+        <li><span>1</span><div><strong>Save your certificate name</strong><small>Enter your full name exactly as you want it printed. Submit it once only.</small></div></li>
+        <li><span>2</span><div><strong>Qualify and get approved</strong><small>Official certificates are issued to approved weekly Top 3 winners.</small></div></li>
+        <li><span>3</span><div><strong>Open and download</strong><small>Tap “Open certificate”, then choose Download PDF or Download Image (PNG).</small></div></li>
+      </ol>
+
+      {certificateTestMode && (
+        <div className="certificate-test-tools" aria-label="Owner certificate test">
+          <strong>Owner certificate test</strong>
+          <p>Your normal-site EDUKEN student username: <b>{ownerStudentUsername || "No student username is linked to this admin account yet."}</b></p>
+          <p>Use this private test preview to check the certificate on the normal website. It creates no award record and never changes your profile or leaderboard.</p>
+          <label htmlFor="certificate-test-name">Name to print on the test certificate</label>
+          <input
+            id="certificate-test-name"
+            value={testCertificateName}
+            onChange={event => setTestCertificateName(event.target.value)}
+            minLength={3}
+            maxLength={100}
+            placeholder="Enter your display name"
+          />
+          <button type="button" onClick={openTestCertificate} disabled={testCertificateName.trim().length < 3}>Generate test certificate</button>
+          <small>TEST — NOT AN OFFICIAL AWARD. The test uses the same preview, QR, PDF and PNG renderer as student certificates. The name is not submitted or saved.</small>
+        </div>
+      )}
+
+      {profileLoaded && !profile && (
+        <div className="certificate-profile-required" role="status">
+          <strong>First, create your free EDUKEN student username.</strong>
+          <p>Your certificates are linked to your Google sign-in and student profile. Use the student identity section near the top of this CBT page, then return here to save your certificate name.</p>
+          <a href="#cbt-top">Go to student sign-in and setup ↑</a>
+        </div>
+      )}
 
       {profile && !profile.certificate_name_confirmed_at && !profile.certificate_name && (
         <form className="certificate-name-form" onSubmit={confirmName}>
-          <h3>Submit your certificate name</h3>
-          <p>Enter your full name exactly as you want it printed. Your CBT username remains private to your competition profile and will not replace your certificate name.</p>
-          <label htmlFor="certificate-full-name">Full name</label>
+          <h3>What name should appear on your certificate?</h3>
+          <p>Enter your real full name exactly as you want it printed. This is different from your CBT username.</p>
+          <label htmlFor="certificate-full-name">Full name to print on your certificate</label>
           <input id="certificate-full-name" autoComplete="name" value={fullName} onChange={event => setFullName(event.target.value)} minLength={3} maxLength={100} placeholder="e.g. Samuel Adekunle" required />
-          <small>Your name will be saved for EDUKEN admin verification before a certificate is approved. If you have already submitted your name before, please do not submit it again; EDUKEN can reconcile the earlier entry from its original source.</small>
-          <button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit certificate name"}</button>
+          <small>Save your name once. It will be confirmed through your EDUKEN student profile and used for your approved certificates. If you have already submitted your name, please do not submit it again.</small>
+          <button type="submit" disabled={saving}>{saving ? "Saving your name…" : "Save my certificate name"}</button>
         </form>
       )}
 
@@ -405,7 +518,7 @@ export default function StudentCertificates() {
                 <span>{new Date(award.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(award.week_end + "T00:00:00").toLocaleDateString("en-NG")}</span>
                 <small>{award.score}/{award.total} · {Number(award.percentage).toFixed(2)}% · {award.certificate_id}</small>
               </div>
-              <button type="button" onClick={() => setSelected(award)}>View certificate</button>
+              <button type="button" onClick={() => setSelected(award)}>Open certificate</button>
             </article>
           ))}
         </div>
@@ -413,7 +526,7 @@ export default function StudentCertificates() {
         <div className="student-certificates-empty">
           <span aria-hidden="true">🏆</span>
           <strong>Your certificates will appear here.</strong>
-          <p>Finish among the weekly Top 3 in an eligible EDUKEN CBT competition to earn an official certificate.</p>
+          <p>Only approved weekly Top 3 winners receive an official certificate. When your award is approved, it will appear here automatically. You do not need to request it separately.</p>
         </div>
       )}
 
@@ -425,8 +538,9 @@ export default function StudentCertificates() {
             <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
+            {selected.is_test && <p className="certificate-test-preview-banner">TEST PREVIEW — NOT AN OFFICIAL AWARD</p>}
             {previewImage && (
-              <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (selected.certificate_name_snapshot || "verified recipient")} />
+              <img className="eduken-certificate-artwork" src={previewImage} alt={"EDUKEN certificate for " + (verifiedRecipientName(selected) || "verified recipient")} />
             )}
             {previewError ? (
               <div className="certificate-preview-error" role="alert">
@@ -442,7 +556,9 @@ export default function StudentCertificates() {
               <p role="status">{previewLoading ? "Preparing certificate preview…" : "Preparing your certificate…"}</p>
             ) : null}
           </article>
-          <p className="certificate-print-note">Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only.</p>
+          <p className="certificate-print-note">{selected.is_test
+            ? "This is a test-only certificate preview. Its QR check will identify it as a demonstration, not an official EDUKEN award."
+            : "Your certificate preview, PDF and PNG share the same artwork and verification QR. Available for approved awards only."}</p>
         </div>
       )}
     </section>

@@ -28,9 +28,15 @@ export default function CertificateVerificationPage() {
   const certificateId = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).at(-1) || "");
   const [certificate, setCertificate] = useState<VerifiedCertificate | null>(null);
   const [state, setState] = useState<"loading" | "valid" | "invalid" | "error">("loading");
+  const [invalidMessage, setInvalidMessage] = useState("This certificate ID could not be matched to an approved EDUKEN certificate. Check the ID on the document or contact EDUKEN CONSULT.");
 
   useEffect(() => {
     let active = true;
+    if (certificateId === "EDUKEN-TEST-PREVIEW") {
+      setInvalidMessage("This is a demonstration certificate only. It is not an official EDUKEN award and is not included in competition results.");
+      setState("invalid");
+      return () => { active = false; };
+    }
     if (!/^[A-Za-z0-9-]{6,100}$/.test(certificateId)) {
       setState("invalid");
       return () => { active = false; };
@@ -42,6 +48,7 @@ export default function CertificateVerificationPage() {
           setCertificate(result.data.certificate);
           setState("valid");
         } else {
+          setInvalidMessage(typeof result.data?.message === "string" ? result.data.message : "This certificate ID could not be matched to an approved EDUKEN certificate. Check the ID on the document or contact EDUKEN CONSULT.");
           setState("invalid");
         }
       })
@@ -80,7 +87,7 @@ export default function CertificateVerificationPage() {
         {state === "invalid" && <>
           <span className="certificate-verification-symbol is-invalid">!</span>
           <h1>Certificate not verified</h1>
-          <p>This certificate ID could not be matched to an approved EDUKEN certificate. Check the ID on the document or contact EDUKEN CONSULT.</p>
+          <p>{invalidMessage}</p>
           <p className="certificate-verification-id">{certificateId || "No certificate ID supplied"}</p>
         </>}
         {state === "error" && <>

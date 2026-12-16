@@ -226,7 +226,10 @@ test("issued certificate artwork uses the immutable approved name snapshot", () 
   const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
   assert.match(api, /select\("certificate_id,certificate_name_snapshot,week_start/);
   assert.match(studentUi, /certificate_name_snapshot: string/);
-  assert.match(studentUi, /const recipient = selected\.certificate_name_snapshot\?\.trim\(\)/);
+  assert.match(studentUi, /function verifiedRecipientName\(award: CertificateAward\)/);
+  assert.match(studentUi, /const recipient = verifiedRecipientName\(selected\)/);
+  assert.match(studentUi, /profile\?\.certificate_name_confirmed_at/);
+  assert.match(studentUi, /nextAwards\.find\(award => award\.certificate_id === current\.certificate_id\)/);
   assert.match(studentUi, /if \(!recipient\)/);
   assert.doesNotMatch(studentUi, /\|\| "Student"/);
   const certificatesRoute = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
