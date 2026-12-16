@@ -3911,7 +3911,8 @@ Deno.serve(async (req) => {
         uploadToken: signedUpload.token,
         storagePath,
         publicUrl: publicObject.publicUrl,
-        expiresInSeconds: 120,
+        // Supabase signed upload URLs remain valid for two hours.
+        expiresInSeconds: 7200,
       }, 201);
     }
 
