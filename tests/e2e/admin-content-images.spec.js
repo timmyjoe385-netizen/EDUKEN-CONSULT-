@@ -6,6 +6,7 @@ test('admin can publish, replace and remove post images through the secure uploa
   const imageBase = 'https://wpktzogarfqrgkirzdpy.supabase.co/storage/v1/object/public/eduken-content-images/posts/';
   let savedItem = null;
   let uploadCount = 0;
+  let failStorageTransfer = false;
   const uploadRequests = [];
   const uploadTransfers = [];
   const createPayloads = [];
@@ -104,6 +105,10 @@ test('admin can publish, replace and remove post images through the secure uploa
       contentType: route.request().headers()['content-type'],
       bytes: (await route.request().postDataBuffer())?.length || 0,
     });
+    if (failStorageTransfer) {
+      await route.fulfill({ status: 503, body: 'Simulated storage upload failure' });
+      return;
+    }
     await route.fulfill({ status: 200, body: '' });
   });
 
@@ -167,4 +172,19 @@ test('admin can publish, replace and remove post images through the secure uploa
   expect(updatePayloads.at(-1).imageUrl).toBeNull();
   expect(savedItem.image_url).toBeNull();
   expect(savedItem.is_published).toBe(true);
+
+  // A failed Storage transfer must stop before the post is created or published.
+  await page.getByRole('button', { name: 'New' }).click();
+  await page.getByLabel('Title').fill('EDUKEN image upload failure test');
+  await page.locator('.admin-content-image__dropzone input[type="file"]').setInputFiles({
+    name: 'eduken-failed-upload.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=', 'base64'),
+  });
+  failStorageTransfer = true;
+  await page.getByRole('button', { name: 'Publish Item' }).click();
+  await expect(page.getByText(/The image upload failed\. Your post has not been saved/i)).toBeVisible();
+  expect(uploadRequests).toHaveLength(3);
+  expect(uploadTransfers).toHaveLength(3);
+  expect(createPayloads).toHaveLength(1);
 });
