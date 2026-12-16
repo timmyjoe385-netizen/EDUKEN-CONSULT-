@@ -133,7 +133,6 @@ export default function StudentCertificates() {
     if (profileResult.status === "fulfilled") {
       const nextProfile = profileResult.value.data?.profile || null;
       setProfile(nextProfile);
-      setTestCertificateName(current => current.trim() || nextProfile?.certificate_name?.trim() || "");
       setProfileLoaded(true);
     } else {
       criticalErrors.push("Your student profile could not be loaded.");
