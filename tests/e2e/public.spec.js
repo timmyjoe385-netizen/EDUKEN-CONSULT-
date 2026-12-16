@@ -2459,3 +2459,15 @@ test('public opportunities hub only accepts recognised opportunity categories', 
   expect(page).toContain('matchesCategory(kind, category)');
   expect(page).not.toContain("String(item.category||'').toLowerCase().includes(category.toLowerCase().replace(/s$/,''))");
 });
+
+
+test('authenticated admin dashboard is not shadowed by the signed-out /admin entrance', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const privateEntrance = "if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && !adminView)";
+  const dashboard = "if (adminView) {";
+  expect(app).toContain(privateEntrance);
+  expect(app.indexOf(privateEntrance), 'signed-out entrance must be checked before the dashboard branch').toBeGreaterThanOrEqual(0);
+  expect(app.indexOf(dashboard), 'authenticated dashboard branch must render before the signed-out entrance check').toBeLessThan(app.indexOf(privateEntrance));
+  expect(app).toContain('setAdminView(true)');
+  expect(app).toContain("api.get('/api/admin/session')");
+});

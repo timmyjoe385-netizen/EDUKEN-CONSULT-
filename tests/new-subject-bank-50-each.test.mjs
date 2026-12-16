@@ -81,11 +81,61 @@ test("no exact or high-threshold near-duplicate stems occur within a subject",()
   }
 });
 
-test("production prepared-import control uses the exact live hostname in both visibility and click guards", async () => {
+test("corrected 120-question import is restricted to the isolated preview or exact official production origin", async () => {
   const component = await readFile(new URL("../src/CbtQuestionBankAdmin.tsx", import.meta.url), "utf8");
   const productionHost = "https://eduken-consult.timmyjoe385.workers.dev";
-  assert.ok(component.includes("window.location.origin === '" + productionHost + "'"), "production import button must be visible on the official production origin");
-  assert.ok(component.includes("window.location.origin !== '" + productionHost + "'"), "production import handler must reject every other origin");
-  assert.ok(!component.includes("eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
+  assert.ok(component.includes("window.location.origin === '" + productionHost + "'"), "official production origin must be matched exactly");
+  assert.ok(component.includes("const canImportPrepared120 = usesIsolatedTestBackend || isOfficialProduction"), "120-question import must be limited to isolated preview or official production");
+  assert.ok(component.includes("if (!canImportPrepared120 || (isOfficialProduction && usesIsolatedTestBackend))"), "120-question import handler must enforce the origin/backend safety guard");
+  assert.ok(component.includes("Import corrected 120 drafts"), "corrected 120-question import control must remain");
+  assert.ok(!component.includes("Import next 150 to live bank"), "obsolete 150-question import control must be absent");
+  assert.ok(!component.includes("Review publication of 150-question batch"), "obsolete 150-question publication control must be absent");
+  assert.ok(!component.includes("https://eduken-consult.timmy385.workers.dev"), "the misspelled hostname must not remain");
   assert.ok(component.includes("usesIsolatedTestBackend"), "isolated-backend safety guard must remain active");
+});
+
+
+const corrected120CsvPath = new URL("../public/cbt/eduken-next-120-crs-commerce-poa.csv", import.meta.url);
+const corrected120Rows = parseCsv(await readFile(corrected120CsvPath, "utf8"));
+
+test("corrected next batch contains exactly 40 questions per subject", () => {
+  assert.equal(corrected120Rows.length, 120);
+  for (const subject of SUBJECTS) {
+    assert.equal(corrected120Rows.filter(q => q.subject === subject).length, 40, subject);
+  }
+});
+
+test("corrected next batch has complete fields, four distinct options and valid answer keys", () => {
+  for (const [index, q] of corrected120Rows.entries()) {
+    for (const field of REQUIRED) assert.ok(q[field], `120-batch row ${index + 2}: missing ${field}`);
+    const options = LETTERS.map(letter => normalize(q["option_" + letter]));
+    assert.equal(new Set(options).size, 4, `120-batch row ${index + 2}: options must be distinct`);
+    assert.ok(LETTERS.includes(q.correct_option), `120-batch row ${index + 2}: invalid answer key`);
+    assert.ok(q.explanation.length >= 12, `120-batch row ${index + 2}: explanation too short`);
+    assert.equal(q.source_type, "original");
+    assert.ok(["easy", "medium", "hard", "very_hard"].includes(q.difficulty));
+  }
+});
+
+test("corrected next batch follows the 5/20/55/20 difficulty blueprint", () => {
+  const expected = { easy: 6, medium: 24, hard: 66, very_hard: 24 };
+  for (const [level, count] of Object.entries(expected)) {
+    assert.equal(corrected120Rows.filter(q => q.difficulty === level).length, count, level);
+  }
+});
+
+test("corrected next batch has no exact or high-threshold near-duplicate stems within a subject", () => {
+  const exact = new Set();
+  for (const q of corrected120Rows) {
+    const key = q.subject + "|" + normalize(q.question_text);
+    assert.ok(!exact.has(key), "duplicate stem: " + q.question_text);
+    exact.add(key);
+  }
+  for (let i = 0; i < corrected120Rows.length; i++) {
+    for (let j = i + 1; j < corrected120Rows.length; j++) {
+      if (corrected120Rows[i].subject !== corrected120Rows[j].subject) continue;
+      assert.ok(similarity(corrected120Rows[i].question_text, corrected120Rows[j].question_text) < 0.88,
+        `possible near duplicate 120-batch rows ${i + 2} and ${j + 2}`);
+    }
+  }
 });
