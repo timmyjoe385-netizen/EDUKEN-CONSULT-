@@ -176,5 +176,5 @@ test('My EDUKEN mobile navigation exposes live JAMB services and a dedicated Upd
   const originalResultService = serviceDetails.getByRole('link', { name: 'JAMB Original Result Printing' });
   await expect(originalResultService).toBeVisible();
   await expect(originalResultService).toHaveAttribute('href', '/services#available-services');
-  await expect(serviceDetails.locator('a')).toHaveCount(10);
+  await expect(serviceDetails.locator('a')).toHaveCount(11);
 });
