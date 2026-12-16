@@ -217,6 +217,11 @@ test('a PNG download error remains visible over the preview and the student can 
 
 test('signed-in owner can run a test certificate preview and download both formats without issuing an award', async ({ page }) => {
   await prepareCertificateStudent(page);
+  await page.route('**/functions/v1/eduken-api/api/admin/cbt/certificate-test-access', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ allowed: true, profile: { username: 'certificate-owner', certificate_name: 'Ada Example' } }),
+  }));
   const certificateWrites = [];
   page.on('request', request => {
     if (request.url().includes('/api/cbt/') && request.method() !== 'GET') {
@@ -256,4 +261,16 @@ test('signed-in owner can run a test certificate preview and download both forma
   await page.goto('/verify/certificate/EDUKEN-TEST-PREVIEW', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Certificate not verified' })).toBeVisible();
   await expect(page.locator('.certificate-verification-card')).toContainText('not an official EDUKEN award');
+});
+
+test('certificate self-test tools stay hidden for students without admin access', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.route('**/functions/v1/eduken-api/api/admin/cbt/certificate-test-access', route => route.fulfill({
+    status: 403,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Admin access required.' }),
+  }));
+  await page.goto('/cbt?certificateTest=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'My Certificates & Achievements' })).toBeVisible();
+  await expect(page.locator('.certificate-test-tools')).toHaveCount(0);
 });
