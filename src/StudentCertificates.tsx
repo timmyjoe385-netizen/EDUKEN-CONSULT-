@@ -532,10 +532,10 @@ export default function StudentCertificates() {
 
       {selected && (
         <div className="certificate-preview-backdrop" role="dialog" aria-modal="true" aria-label="EDUKEN certificate preview">
-          <div className="certificate-preview-actions">
-            <button type="button" onClick={() => setSelected(null)}>Close</button>
-            <button type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving || imageSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
-            <button type="button" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing image…" : "Download Image (PNG)"}</button>
+          <div className="certificate-preview-actions" aria-label="Certificate preview controls">
+            <button className="certificate-preview-close" type="button" onClick={() => setSelected(null)} aria-label="Close certificate preview">Close preview</button>
+            <button className="certificate-preview-download" type="button" onClick={() => void downloadCertificatePdf()} disabled={pdfSaving || imageSaving}>{pdfSaving ? "Preparing PDF…" : "Download PDF"}</button>
+            <button className="certificate-preview-download" type="button" aria-label="Download Image (PNG)" onClick={() => void downloadCertificateImage()} disabled={pdfSaving || imageSaving}>{imageSaving ? "Preparing PNG…" : "Download PNG"}</button>
           </div>
           <article className="eduken-certificate-print" aria-label="Certificate artwork preview">
             {selected.is_test && <p className="certificate-test-preview-banner">TEST PREVIEW — NOT AN OFFICIAL AWARD</p>}

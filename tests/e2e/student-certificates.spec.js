@@ -277,3 +277,38 @@ test('certificate self-test tools stay hidden for students without admin access'
   await expect(page.getByRole('heading', { name: 'My Certificates & Achievements' })).toBeVisible();
   await expect(page.locator('.certificate-test-tools')).toHaveCount(0);
 });
+
+
+test('mobile certificate preview keeps Close, PDF and PNG controls fully visible and tappable', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await card.getByRole('button', { name: 'Open certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  const close = dialog.getByRole('button', { name: 'Close certificate preview' });
+  const pdf = dialog.getByRole('button', { name: 'Download PDF' });
+  const png = dialog.getByRole('button', { name: 'Download Image (PNG)' });
+
+  await expect(close).toBeVisible();
+  await expect(pdf).toBeVisible();
+  await expect(png).toBeVisible();
+
+  const dialogBox = await dialog.boundingBox();
+  const closeBox = await close.boundingBox();
+  const pdfBox = await pdf.boundingBox();
+  const pngBox = await png.boundingBox();
+  expect(dialogBox && closeBox && pdfBox && pngBox).toBeTruthy();
+  for (const box of [closeBox, pdfBox, pngBox]) {
+    expect(box.x).toBeGreaterThanOrEqual(dialogBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width);
+    expect(box.y).toBeGreaterThanOrEqual(dialogBox.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(dialogBox.y + dialogBox.height);
+    expect(box.height).toBeGreaterThanOrEqual(42);
+  }
+  expect(pdfBox.x).toBeLessThan(pngBox.x);
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+});
