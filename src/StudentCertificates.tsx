@@ -185,17 +185,20 @@ export default function StudentCertificates() {
     if (!certificateTestRequested) return;
     let active = true;
     // The synthetic certificate tool is available only to an authenticated EDUKEN admin.
-    void api.get("/api/admin/cbt/certificate-test-access").then(result => {
-      if (!active || result.data?.allowed !== true) return;
-      const ownerProfile = result.data?.profile;
-      setOwnerStudentUsername(typeof ownerProfile?.username === "string" ? ownerProfile.username : "");
-      setTestCertificateName(current => current.trim() || (typeof ownerProfile?.certificate_name === "string" ? ownerProfile.certificate_name.trim() : ""));
+    void api.get("/api/admin/cbt/weekly-recognition/candidates").then(() => {
+      if (!active) return;
+      // This existing endpoint is server-protected by requireAdmin; a successful
+      // response proves the current session belongs to an EDUKEN administrator.
       setCertificateTestMode(true);
     }).catch(() => {
       if (active) setCertificateTestMode(false);
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (certificateTestMode) setOwnerStudentUsername(profile?.username || "");
+  }, [certificateTestMode, profile]);
 
   async function confirmName(event: React.FormEvent) {
     event.preventDefault();
