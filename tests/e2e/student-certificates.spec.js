@@ -213,3 +213,56 @@ test('a PNG download error remains visible over the preview and the student can 
   expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
+
+
+test('signed-in owner can run a test certificate preview and download both formats without issuing an award', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  const certificateWrites = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/cbt/') && request.method() !== 'GET') {
+      certificateWrites.push(request.method() + ' ' + request.url());
+    }
+  });
+
+  await page.goto('/cbt?certificateTest=1', { waitUntil: 'domcontentloaded' });
+  const testPanel = page.getByLabel('Owner certificate test');
+  await expect(testPanel).toBeVisible();
+  await expect(testPanel.locator('#certificate-test-name')).toHaveValue('Ada Example');
+  await testPanel.getByRole('button', { name: 'Generate test certificate' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toBeVisible();
+  await expect(dialog.locator('img.eduken-certificate-artwork')).toHaveAttribute('alt', /Ada Example/);
+  await expect(dialog).toContainText('TEST PREVIEW — NOT AN OFFICIAL AWARD');
+
+  const pdfPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download PDF' }).click();
+  const pdf = await pdfPromise;
+  expect(pdf.suggestedFilename()).toBe('EDUKEN-Certificate-EDUKEN-TEST-PREVIEW.pdf');
+  const pdfPath = await pdf.path();
+  const pdfBytes = await readFile(pdfPath);
+  expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdfBytes.toString('latin1')).toContain('%%EOF');
+
+  const pngPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download Image (PNG)' }).click();
+  const png = await pngPromise;
+  expect(png.suggestedFilename()).toBe('EDUKEN-Certificate-EDUKEN-TEST-PREVIEW.png');
+  const pngPath = await png.path();
+  const pngBytes = await readFile(pngPath);
+  expect(pngBytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(certificateWrites).toEqual([]);
+
+  await page.route('**/functions/v1/eduken-api/api/cbt/certificate/verify/EDUKEN-TEST-PREVIEW', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      valid: false,
+      is_test: true,
+      message: 'This is a demonstration certificate only. It is not an official EDUKEN award and is not included in competition results.',
+    }),
+  }));
+  await page.goto('/verify/certificate/EDUKEN-TEST-PREVIEW', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Certificate not verified' })).toBeVisible();
+  await expect(page.locator('.certificate-verification-card')).toContainText('not an official EDUKEN award');
+});
