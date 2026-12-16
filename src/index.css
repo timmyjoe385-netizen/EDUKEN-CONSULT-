@@ -5312,3 +5312,71 @@ html[data-theme="dark"] .eduken-alert-card-body,html[data-theme="dark"] .eduken-
 html[data-theme="dark"] .eduken-alert-card-icon{background:#173f4a}
 html[data-theme="dark"] .eduken-alerts-push-card{background:#102f38;border-color:#315b59}
 @media(max-width:480px){.eduken-alerts-drawer{width:100vw;padding:16px 14px 24px}.eduken-alerts-hero{grid-template-columns:40px minmax(0,1fr) auto;gap:9px;padding:14px}.eduken-alerts-hero-icon{width:39px;height:39px}.eduken-alerts-hero h2{font-size:17px}.eduken-alerts-hero p{font-size:10px}.eduken-alerts-toolbar{align-items:flex-start}.eduken-alerts-toolbar h3{font-size:15px}.eduken-alerts-mark{padding:7px 8px;font-size:9px}.eduken-alert-card{grid-template-columns:34px minmax(0,1fr) auto;padding:11px;gap:9px}.eduken-alert-card-icon{width:33px;height:33px;font-size:15px}}
+
+ 
+/* EDUKEN mobile navigation palette: off-white surfaces, forest-green controls,
+   and restrained mint states. The drawer remains its own scroll container. */
+@media (max-width: 1350px) {
+  .site .hybrid-nav .nav-links.mobile-drawer-links {
+    background: #f7f8f5;
+    color: #18392d;
+    border: 1px solid #dce8df;
+    border-left: 0;
+    box-shadow: 18px 0 48px rgba(18, 48, 34, .18);
+  }
+  .site .hybrid-nav .mobile-drawer-heading {
+    margin: -18px -16px 12px;
+    padding: 24px 20px 20px;
+    background: #123d2d;
+    color: #fff;
+    border-bottom: 3px solid #b9e8d0;
+  }
+  .site .hybrid-nav .mobile-drawer-brand { color: #fff; letter-spacing: .035em; }
+  .site .hybrid-nav .mobile-drawer-tagline { color: #dceee3; }
+  .site .hybrid-nav .mobile-nav-group-label { color: #527260; }
+  .site .hybrid-nav .nav-links.mobile-drawer-links a { color: #18392d; }
+  .site .hybrid-nav .nav-links.mobile-drawer-links a > svg { color: #176b48; }
+  .site .hybrid-nav .nav-links.mobile-drawer-links a:hover,
+  .site .hybrid-nav .nav-links.mobile-drawer-links a:focus-visible {
+    background: #e7f2eb;
+    color: #123d2d;
+  }
+  .site .hybrid-nav .nav-links.mobile-drawer-links a.is-active {
+    background: #e1f1e7;
+    color: #123d2d;
+    font-weight: 750;
+    box-shadow: inset 3px 0 0 #176b48;
+  }
+  .site .hybrid-nav .nav-links.mobile-drawer-links a small { color: #5b7064; }
+  .site .hybrid-nav .mobile-service-details > summary {
+    background: #e7f2eb;
+    color: #18392d;
+  }
+  .site .hybrid-nav .mobile-service-details[open] > summary { background: #dceee3; }
+  .site .hybrid-nav .mobile-service-submenu a { color: #315442; }
+  .site .hybrid-nav .menu-btn {
+    border-color: #c9d9ce;
+    background: #123d2d;
+    color: #fff;
+  }
+  .site .mobile-bottom-nav {
+    background: #123d2d;
+    border-top: 1px solid #285b43;
+    box-shadow: 0 -8px 24px rgba(18, 48, 34, .18);
+  }
+  .site .mobile-bottom-nav a,
+  .site .mobile-bottom-nav button { color: #fff; }
+  .site .mobile-bottom-nav a.is-active {
+    background: #285b43;
+    color: #b9e8d0;
+  }
+  .site .mobile-bottom-nav a:hover,
+  .site .mobile-bottom-nav button:hover { background: #285b43; color: #b9e8d0; }
+}
+html[data-theme="dark"] .site .mobile-bottom-nav {
+  background: #123d2d;
+  border-top-color: #285b43;
+}
+html[data-theme="dark"] .site .mobile-bottom-nav a,
+html[data-theme="dark"] .site .mobile-bottom-nav button { color: #fff; }
+html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
