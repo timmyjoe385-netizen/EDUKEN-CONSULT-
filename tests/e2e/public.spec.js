@@ -701,15 +701,18 @@ test('mobile navigation opens and closes accessibly', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
+  const originalBodyOverflow = await page.locator('body').evaluate(element => element.style.overflow);
   const toggle = page.getByRole('button', { name: 'Open navigation' });
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.click();
   await expect(page.getByRole('button', { name: 'Close navigation' })).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => page.locator('body').evaluate(element => element.style.overflow)).toBe('hidden');
 
   const navigation = page.locator('#primary-navigation');
   await expect(navigation).toBeVisible();
   await navigation.getByRole('link', { name: 'Admissions' }).click();
+  await expect.poll(() => page.locator('body').evaluate(element => element.style.overflow)).toBe(originalBodyOverflow);
   await expect(page).toHaveURL(/\/admissions$/);
   // Shared navigation remains mounted on every public route; the drawer closes after navigation.
   await expect(page.locator('#primary-navigation')).toHaveCount(1);
@@ -2470,4 +2473,23 @@ test('authenticated admin dashboard is not shadowed by the signed-out /admin ent
   expect(app.indexOf(dashboard), 'authenticated dashboard branch must render before the signed-out entrance check').toBeLessThan(app.indexOf(privateEntrance));
   expect(app).toContain('setAdminView(true)');
   expect(app).toContain("api.get('/api/admin/session')");
+});
+
+ 
+test('mobile navigation drawer stays fixed and independently scrollable at tablet widths', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const toggle = page.getByRole('button', { name: 'Open navigation' });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  const navigation = page.locator('#primary-navigation');
+  await expect(navigation).toBeVisible();
+  const styles = await navigation.evaluate(element => ({
+    position: getComputedStyle(element).position,
+    overflowY: getComputedStyle(element).overflowY,
+    height: getComputedStyle(element).height,
+  }));
+  expect(styles.position).toBe('fixed');
+  expect(['auto', 'scroll']).toContain(styles.overflowY);
+  expect(parseFloat(styles.height)).toBeGreaterThan(700);
 });
