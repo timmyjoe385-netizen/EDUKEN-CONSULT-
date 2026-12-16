@@ -98,7 +98,7 @@ test('a verified profile name recovers an already-open award with a stale empty 
   const dialog = page.getByRole('dialog', { name: 'EDUKEN certificate preview' });
   const artwork = dialog.locator('img.eduken-certificate-artwork');
   await expect(artwork).toBeVisible();
-  await expect(artwork).toHaveAttribute('alt', /Ada Example/);
+  await expect(artwork).toHaveAttribute('alt', /EDUKEN Owner Test/);
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 
   const pdfPromise = page.waitForEvent('download');
@@ -232,7 +232,9 @@ test('signed-in owner can run a test certificate preview and download both forma
   await page.goto('/cbt?certificateTest=1', { waitUntil: 'domcontentloaded' });
   const testPanel = page.locator('.certificate-test-tools');
   await expect(testPanel).toBeVisible();
-  await expect(testPanel.locator('#certificate-test-name')).toHaveValue('Ada Example');
+  const testNameInput = testPanel.locator('#certificate-test-name');
+  await expect(testNameInput).toHaveValue('');
+  await testNameInput.fill('EDUKEN Owner Test');
   await expect(testPanel).toContainText('certificate-winner');
   await testPanel.getByRole('button', { name: 'Generate test certificate' }).click();
 
