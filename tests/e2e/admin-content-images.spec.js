@@ -44,7 +44,7 @@ test('admin OAuth callback restores the private route when Auth returns to the s
 
   // Simulate Supabase falling back to its configured same-origin Site URL (/).
   await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
-  expect(new URL(page.url()).pathname).toBe('/admin');
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/admin');
   await expect(page.locator('.admin-shell')).toBeVisible();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).toBeNull();
 });
