@@ -1,5 +1,54 @@
 import { test, expect } from '@playwright/test';
 
+test('admin OAuth callback restores the private route when Auth returns to the site root', async ({ page }) => {
+  const context = page.context();
+  await context.route('**/auth/v1/user', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      id: 'oauth-admin-route-test',
+      email: 'admin@example.test',
+      app_metadata: { provider: 'google' },
+    }),
+  }));
+  await context.route('**/functions/v1/eduken-api/public-content', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }),
+  }));
+  await context.route('**/functions/v1/eduken-api/api/admin/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const payload = pathname.endsWith('/session')
+      ? { admin: true }
+      : pathname.endsWith('/system-settings')
+        ? { settings: {} }
+        : { items: [] };
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(payload) });
+  });
+
+  await page.addInitScript(() => {
+    localStorage.removeItem('eduken_auth_session');
+    sessionStorage.removeItem('eduken_admin_oauth_pending');
+  });
+  let authorizationUrl = '';
+  await page.route('**/auth/v1/authorize**', async route => {
+    authorizationUrl = route.request().url();
+    await route.abort();
+  });
+
+  await page.goto('/admin', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Continue with Google/i }).click({ noWaitAfter: true });
+  await expect.poll(() => authorizationUrl).toContain('/auth/v1/authorize');
+  expect(new URL(authorizationUrl).searchParams.get('redirect_to')).toMatch(/\\/admin$/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).not.toBeNull();
+
+  // Simulate Supabase falling back to its configured same-origin Site URL (/).
+  await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(/\\/admin$/);
+  await expect(page.locator('.admin-shell')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).toBeNull();
+});
+
 test('admin can publish, replace and remove post images through the secure uploader', async ({ page }) => {
   test.skip(process.env.E2E_ENABLE_ADMIN_IMAGE_WRITES !== 'true', 'Run separately against the isolated fake backend with writes enabled.');
   const context = page.context();
