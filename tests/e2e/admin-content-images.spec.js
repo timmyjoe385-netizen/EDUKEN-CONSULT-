@@ -29,8 +29,10 @@ test('admin OAuth callback restores the private route when Auth returns to the s
   });
 
   await page.addInitScript(() => {
-    localStorage.removeItem('eduken_auth_session');
-    sessionStorage.removeItem('eduken_admin_oauth_pending');
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+      localStorage.removeItem('eduken_auth_session');
+      sessionStorage.removeItem('eduken_admin_oauth_pending');
+    }
   });
   let authorizationUrl = '';
   await page.route('**/auth/v1/authorize**', async route => {
