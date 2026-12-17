@@ -236,3 +236,6 @@ The following is a source-navigation record from direct review of the remaining 
 - A single-page citation/chapter-boundary regression check now reports no remaining mismatches. Multi-chapter evidence ranges remain labelled according to the question's main focus.
 - These automated and source-navigation checks do not replace independent teacher review of every answer, distractor and explanation.
 - The source PDF has not been uploaded to Storage. Written rights clearance remains a release gate because of the copyright notice on the supplied copy.
+
+
+- A first item-level content screen of the 100 staged rows also corrected four source-specific wording/attribution errors (recording context/location, the Nagoma inheritance question, and attribution of Ade's forgiveness statement) and two incorrect Chapter 8 answer keys. The correct answer texts were moved with their keys and answer positions were rebalanced to 25 per letter. This is an internal QA correction pass, not independent teacher sign-off.
