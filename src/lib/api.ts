@@ -235,7 +235,7 @@ export const auth = {
     // Supabase may fall back to its configured site-root URL instead of /admin.
     // Preserve the private-route intent before leaving this origin.
     try {
-      if (window.location.pathname.replace(/\\/+$/, '') === '/admin') {
+      if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
         window.sessionStorage.setItem(ADMIN_OAUTH_PENDING_KEY, String(Date.now()));
       } else {
         window.sessionStorage.removeItem(ADMIN_OAUTH_PENDING_KEY);
@@ -294,7 +294,7 @@ export const auth = {
       const startedAt = Number(window.sessionStorage.getItem(ADMIN_OAUTH_PENDING_KEY));
       const ageMs = Date.now() - startedAt;
       if (
-        callbackPath.replace(/\\/+$/, '') === '' &&
+        callbackPath.replace(/\/+$/, '') === '' &&
         Number.isFinite(startedAt) && startedAt > 0 &&
         ageMs >= 0 && ageMs <= ADMIN_OAUTH_PENDING_MAX_AGE_MS
       ) {
