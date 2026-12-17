@@ -1961,7 +1961,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {})}>
+                  <button className="primary" onClick={() => { setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {}); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2239,7 +2239,7 @@ function App() {
                               <Share2 size={14} /> Share on WhatsApp
                             </button>
                           )}
-                        <button onClick={() => setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item)}>Edit</button>
+                        <button onClick={() => { setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>Edit</button>
                         <button
                           className="danger"
                           onClick={() => setDeleteTarget({ item, table: adminTab })}
