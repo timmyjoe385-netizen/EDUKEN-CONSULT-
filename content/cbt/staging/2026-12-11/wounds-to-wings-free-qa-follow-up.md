@@ -191,3 +191,5 @@ This section supersedes the earlier provisional answer-position counts and workf
 - A second audit compared single-page citations with the book's printed chapter boundaries. Three items had been assigned to the preceding chapter even though their cited event occurs in Chapter 8, *The Written Words*: the adoption-process item (printed p. 48) and two courtroom items (printed p. 45).
 - Corrected those three subtopic labels to Chapter 8. Multi-chapter evidence ranges remain explicitly cross-chapter where the question genuinely connects events across chapters; those were not forced into a single-page classification.
 - No question stem, option, answer key or explanation was changed. These are source-navigation metadata corrections only.
+
+- A further Chapter 7/8 boundary check found the judge-permission-to-testify item cited printed p. 45 (the opening of Chapter 8) while labelled Chapter 7. Its subtopic label was corrected to Chapter 8; the wording and key were unchanged.
