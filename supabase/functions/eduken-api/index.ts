@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
+import { validateContentImageUpload, isAllowedContentImageUrl } from "./content-image-validation.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
 import { isOpportunityVerified, validateOpportunityVerification } from "./opportunity-verification-validation.mjs";
@@ -224,9 +225,9 @@ const toService = (x: any) => ({ ...x });
 
 async function publicContent() {
   const [a, b, c, d, e] = await Promise.all([
-    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
     db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
     db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
   ]);
@@ -253,6 +254,8 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
   delete x.id;
   delete x.created_at;
   delete x.updated_at;
+  if (x.imageUrl !== undefined && x.image_url === undefined) x.image_url = x.imageUrl;
+  delete x.imageUrl;
 
   const toPublishedBoolean = (value: unknown) => {
     if (typeof value === "boolean") return value;
@@ -3996,6 +3999,24 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/admin/content-images/upload-url" && req.method === "POST") {
+      await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const input = parsed.value as Record<string, unknown>;
+      const validation = validateContentImageUpload({ filename: input.filename, mimeType: input.mimeType, fileSizeBytes: input.fileSizeBytes });
+      if (!validation.valid) return json({ error: validation.error }, 400);
+      const storagePath = "posts/" + crypto.randomUUID() + "." + validation.extension;
+      const bucket = "eduken-content-images";
+      const { data: signed, error } = await db.storage.from(bucket).createSignedUploadUrl(storagePath, { upsert: false });
+      if (error || !signed?.signedUrl || !signed?.token) {
+        console.error("Could not create EDUKEN content image upload URL.", error?.message);
+        return json({ error: "Image upload is temporarily unavailable. Please try again later." }, 503);
+      }
+      const { data: object } = db.storage.from(bucket).getPublicUrl(storagePath);
+      return json({ uploadUrl: signed.signedUrl, uploadToken: signed.token, storagePath, publicUrl: object.publicUrl, expiresInSeconds: 7200 }, 201);
+    }
+
     const adminContent = path.match(/^\/api\/admin\/content\/([^/]+)(?:\/([^/]+))?$/);
     if (adminContent) {
       await requireAdmin(req);
@@ -4006,6 +4027,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if (["opportunities", "admissions", "updates"].includes(table) && !isAllowedContentImageUrl(b.image_url, url)) return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
@@ -4056,6 +4078,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if (["opportunities", "admissions", "updates"].includes(table) && !isAllowedContentImageUrl(b.image_url, url)) return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
