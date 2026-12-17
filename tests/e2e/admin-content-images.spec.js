@@ -121,7 +121,7 @@ test('admin can publish, replace and remove post images through the secure uploa
     localStorage.removeItem('eduken_auth_session');
     sessionStorage.removeItem('eduken_admin_oauth_pending');
   });
-  await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
+  await page.goto('/admin#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.admin-shell')).toBeVisible();
   await page.getByRole('button', { name: 'New' }).click();
   await page.getByLabel('Title').fill('Automated EDUKEN image publishing test');
