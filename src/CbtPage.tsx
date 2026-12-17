@@ -193,15 +193,23 @@ export default function CbtPage() {
   // to request more questions than the selected subject currently has.
   const availablePracticeCount = questionPool.filter(question => question.subject === selectedSubject).length;
   const serverCanResolveSubjectCount = !questionLoadError && questionPool.length > 0;
-  const standardPracticeCounts = availablePracticeCount >= 40 || (availablePracticeCount === 0 && serverCanResolveSubjectCount)
+  // Server-backed CBT sessions enforce a 20-question minimum. Smaller local
+  // starter sets are available only when the published-question service is down.
+  const standardPracticeCounts = availablePracticeCount === 0 && serverCanResolveSubjectCount
     ? [40, 50]
-    : [1, 5, 10, 20].filter(count => count <= availablePracticeCount);
-  const practiceCountOptions = availablePracticeCount > 0
-    ? [...new Set([...standardPracticeCounts, ...(availablePracticeCount < 40 ? [availablePracticeCount] : [])])].sort((a, b) => a - b)
-    : serverCanResolveSubjectCount ? [40, 50] : [];
+    : availablePracticeCount >= 50 ? [40, 50]
+      : availablePracticeCount >= 40 ? [40]
+        : serverCanResolveSubjectCount ? [20] : [];
+  const practiceCountOptions = questionLoadError
+    ? [...new Set([...([1, 5, 10, 20].filter(count => count <= availablePracticeCount)), ...(availablePracticeCount > 0 && availablePracticeCount < 20 ? [availablePracticeCount] : [])])].sort((a, b) => a - b)
+    : standardPracticeCounts;
   const effectivePracticeQuestionCount = practiceCountOptions.includes(practiceQuestionCount)
     ? practiceQuestionCount
-    : availablePracticeCount >= 40 || serverCanResolveSubjectCount ? 40 : availablePracticeCount;
+    : questionLoadError
+      ? (availablePracticeCount > 0 ? Math.min(20, availablePracticeCount) : 0)
+      : availablePracticeCount >= 50 ? 40
+        : availablePracticeCount >= 40 ? 40
+          : serverCanResolveSubjectCount ? 20 : 0;
   // The public list is capped/paginated; when it contains other subjects, the server
   // remains authoritative for the selected subject's full availability.
   const canStartSelectedSubject = questionLoadError ? availablePracticeCount > 0 : questionPool.length > 0;
