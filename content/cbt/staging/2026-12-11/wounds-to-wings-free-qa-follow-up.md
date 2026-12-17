@@ -208,3 +208,5 @@ This section supersedes the earlier provisional answer-position counts and workf
 - Corrected the Chapter 11 forgiveness question attribution: the statement about treating people beyond their present position is Ade's response to Mrs Deji's apology, not Mrs Deji's advice (printed p. 64).
 - Two Chapter 8 answer keys were wrong despite their explanations identifying the right evidence: the psychological-wound item now keys to the conscience option, and the adoption-offer item now keys to the supportive-family option. The correct answer text was moved with the key; distractors were retained. The option positions were rebalanced so the full 100-item set remains A:25, B:25, C:25, D:25.
 - These corrections do not constitute independent teacher approval of the full bank. All 100 items still require final editorial sign-off before import/publication.
+
+- A direct image check of printed p. 47 also corrected the provenance references for the psychological-wound item and Mrs Bunmi's adoption offer. Both events occur on p. 47; the legal adoption process begins on p. 48. The item references now point to the page where the tested event actually occurs.
