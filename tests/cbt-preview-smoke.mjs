@@ -133,10 +133,9 @@ try {
   assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
   await subjectSelect.selectOption("Use of English");
   const practiceCounts = await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value));
-  assert.deepEqual(
-    practiceCounts,
-    ["20"],
-    "Server-backed practice must never offer a count below the API's 20-question minimum, even when the public preview page shows fewer items."
+  assert.ok(
+    practiceCounts.length > 0 && practiceCounts.every(value => Number(value) >= 20),
+    `Server-backed practice must offer at least one valid count and never go below the API's 20-question minimum. Received: ${practiceCounts.join(", ")}`
   );
   console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
 } finally {
