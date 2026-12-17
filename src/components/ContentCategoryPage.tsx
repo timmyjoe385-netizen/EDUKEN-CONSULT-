@@ -127,6 +127,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
       {loading ? <div className="content-category-page__empty">Please wait while published information loads.</div> :
         visibleItems.length === 0 ? <div className="content-category-page__empty">{normalizedSearch ? 'No matching information found. Try another search.' : 'There are no matching published items in this section yet. Please check back later as EDUKEN publishes verified updates.'}</div> :
         <div className="content-category-page__grid">{currentItems.map(item => <article className="content-category-card" id={item.kind === 'admission' ? item.id : undefined} key={item.id}>
+      {item.image_url || item.imageUrl ? <img className="public-content-image public-content-image--category" src={item.image_url || item.imageUrl} alt={item.title || item.school || "EDUKEN update"} loading="lazy" /> : null}
           <div className="content-category-card__meta"><span>{item.category}</span>{item.date ? <span>{item.kind === 'admission' ? 'Deadline: ' : 'Date: '}{dateLabel(item.date)}</span> : null}</div>
           {item.verified ? <span className="verified-pill"><span aria-hidden="true">✓</span> Verified by EDUKEN</span> : null}
           <h2>{item.title}</h2>
