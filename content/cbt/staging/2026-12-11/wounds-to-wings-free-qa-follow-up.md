@@ -199,3 +199,12 @@ This section supersedes the earlier provisional answer-position counts and workf
 
 - Directly rechecked the Chapter 5/6 incident and the recording scene against printed pp. 34–36 and 43. The recording was made when Ade switched on his phone to distract himself outside the hotel; he overheard Dominic and the driver discussing the completed operation. It was not a recording of the earlier threat at Jerry's house.
 - Corrected the pilot question stem from "earlier threatening conversation" to "earlier conversation he overheard and recorded outside the hotel". The keyed answer and explanation remain unchanged.
+
+
+### Further item-level corrections from direct page-image review — 17 December 2026
+
+- Corrected the recording-location stem from "outside the orphanage" to "outside the hotel" (printed pp. 36–37).
+- Corrected the Nagoma/employer question to refer to Nagoma's children inheriting Mrs Bunmi's cars, matching her actual question on printed p. 40.
+- Corrected the Chapter 11 forgiveness question attribution: the statement about treating people beyond their present position is Ade's response to Mrs Deji's apology, not Mrs Deji's advice (printed p. 64).
+- Two Chapter 8 answer keys were wrong despite their explanations identifying the right evidence: the psychological-wound item now keys to the conscience option, and the adoption-offer item now keys to the supportive-family option. The correct answer text was moved with the key; distractors were retained. The option positions were rebalanced so the full 100-item set remains A:25, B:25, C:25, D:25.
+- These corrections do not constitute independent teacher approval of the full bank. All 100 items still require final editorial sign-off before import/publication.
