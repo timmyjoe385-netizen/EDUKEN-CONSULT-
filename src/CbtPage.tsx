@@ -200,8 +200,10 @@ export default function CbtPage() {
     : [];
   const effectivePracticeQuestionCount = practiceCountOptions.includes(practiceQuestionCount)
     ? practiceQuestionCount
-    : availablePracticeCount >= 40 ? 40 : availablePracticeCount;
-  const canStartSelectedSubject = availablePracticeCount > 0;
+    : availablePracticeCount >= 40 ? 40 : availablePracticeCount > 0 ? availablePracticeCount : questionLoadError ? 0 : 40;
+  // The public list is capped/paginated; when it contains other subjects, the server
+  // remains authoritative for the selected subject's full availability.
+  const canStartSelectedSubject = questionLoadError ? availablePracticeCount > 0 : questionPool.length > 0;
   const poolForSelection = useMemo(
     () => mode === 'mock' ? questionPool : questionPool.filter(question => question.subject === selectedSubject),
     [mode, selectedSubject, questionPool]
