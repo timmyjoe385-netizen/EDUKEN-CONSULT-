@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('admin OAuth callback restores the private route when Auth returns to the site root', async ({ page }) => {
   const context = page.context();
+  let adminSessionChecks = 0;
   await context.route('**/auth/v1/user', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -18,6 +19,7 @@ test('admin OAuth callback restores the private route when Auth returns to the s
   }));
   await context.route('**/functions/v1/eduken-api/api/admin/**', async route => {
     const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith('/session')) adminSessionChecks += 1;
     const payload = pathname.endsWith('/session')
       ? { admin: true }
       : pathname.endsWith('/system-settings')
@@ -46,6 +48,7 @@ test('admin OAuth callback restores the private route when Auth returns to the s
   await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
   await expect.poll(() => new URL(page.url()).pathname).toBe('/admin');
   await expect(page.locator('.admin-shell')).toBeVisible();
+  expect(adminSessionChecks).toBe(1);
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).toBeNull();
 });
 
