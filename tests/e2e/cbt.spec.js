@@ -459,7 +459,7 @@ test('mixed mock selector starts the exact number of questions selected', async 
   expect(requestedCounts).toEqual([40, 60, 100, 180]);
 });
 
-test('subject practice selector adapts to the exact number of published questions', async ({ page }) => {
+test('small published banks never offer a server-backed practice count below twenty', async ({ page }) => {
   const requestedCounts = [];
   await page.route('**/api/cbt/start*', async route => {
     const payload = route.request().postDataJSON();
@@ -472,17 +472,17 @@ test('subject practice selector adapts to the exact number of published question
     }));
     await route.fulfill({
       status: 201, contentType: 'application/json',
-      body: JSON.stringify({ attemptToken: 'b'.repeat(64), durationSeconds: 900, questions }),
+      body: JSON.stringify({ attemptToken: 'b'.repeat(64), durationSeconds: 800, questions }),
     });
   });
   await page.goto('/cbt?singleQuestion=1', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
   const start = page.locator('.cbt-subject-picker button:not([disabled])');
-  await expect(selector).toHaveValue('1');
+  await expect(selector).toHaveValue('20');
   await expect(selector.locator('option')).toHaveCount(1);
   await start.click();
-  await expect(page.getByText('Question 1 of 1')).toBeVisible();
-  expect(requestedCounts).toEqual([1]);
+  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  expect(requestedCounts).toEqual([20]);
 });
 
 test('CBT calculator performs basic arithmetic and closes', async ({ page }) => {
