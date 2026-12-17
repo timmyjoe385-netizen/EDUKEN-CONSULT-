@@ -37,8 +37,14 @@ test('admin OAuth callback restores /admin when Supabase returns to the site roo
   });
 
   let authorizationUrl = '';
+  let adminIntentWasSaved = false;
   await page.route('**/auth/v1/authorize**', async route => {
     authorizationUrl = route.request().url();
+    // Read the marker before aborting the provider navigation; the aborted
+    // navigation may leave Chromium on an error document with no storage access.
+    adminIntentWasSaved = await page.evaluate(
+      () => window.sessionStorage.getItem('eduken_admin_oauth_pending') !== null,
+    );
     await route.abort();
   });
 
@@ -46,7 +52,7 @@ test('admin OAuth callback restores /admin when Supabase returns to the site roo
   await page.getByRole('button', { name: /Continue with Google/i }).click({ noWaitAfter: true });
   await expect.poll(() => authorizationUrl).toContain('/auth/v1/authorize');
   expect(new URL(new URL(authorizationUrl).searchParams.get('redirect_to')).pathname).toBe('/admin');
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).not.toBeNull();
+  expect(adminIntentWasSaved).toBe(true);
 
   // Supabase may redirect to its configured same-origin Site URL (/).
   await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', {
