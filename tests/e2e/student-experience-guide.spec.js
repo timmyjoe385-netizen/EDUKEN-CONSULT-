@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('Student Assistant opens, guides a website tour and explains JAMB e-PIN requests', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const launcher = page.locator('.eduken-guide-launcher');
   await expect(launcher).toBeVisible();
 
