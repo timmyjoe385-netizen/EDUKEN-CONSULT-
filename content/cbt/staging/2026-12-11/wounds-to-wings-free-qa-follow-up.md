@@ -184,3 +184,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - A cross-file audit against the supplied book's contents page found 8 Chapter 9 question rows labelled "The Written Words" (the title of Chapter 8) and 5 Chapter 3 rows labelled "The Tides" rather than "Through the Tides".
 - Corrected only the subtopic labels in the affected staged CSVs. Question wording, answer options, answer keys, explanations, provenance page references, difficulty labels and licensing notes were not changed.
 - Recount remains 100 rows across 16 CSVs, with the 5/20/55/20 difficulty blueprint and 25/25/25/25 answer-key balance unchanged. These metadata corrections do not constitute editorial approval of question content.
+
+
+### Additional chapter-to-page alignment — 17 December 2026
+
+- A second audit compared single-page citations with the book's printed chapter boundaries. Three items had been assigned to the preceding chapter even though their cited event occurs in Chapter 8, *The Written Words*: the adoption-process item (printed p. 48) and two courtroom items (printed p. 45).
+- Corrected those three subtopic labels to Chapter 8. Multi-chapter evidence ranges remain explicitly cross-chapter where the question genuinely connects events across chapters; those were not forced into a single-page classification.
+- No question stem, option, answer key or explanation was changed. These are source-navigation metadata corrections only.
