@@ -75,7 +75,7 @@ test('student-facing public destinations load the intended page, not the homepag
 
 test('homepage aggregate calculator card and hero CTA open the real calculator on the first click', async ({ page }) => {
   await mockPublicContent(page);
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('link', { name: /Calculate Aggregate/i }).click();
   await expect(page).toHaveURL(/\/aggregate-calculator$/);
   await expect(page.getByRole('heading', { name: 'EDUKEN Aggregate Calculator' })).toBeVisible();
