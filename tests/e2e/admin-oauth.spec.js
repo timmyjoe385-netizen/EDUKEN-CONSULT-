@@ -37,7 +37,12 @@ test('admin OAuth callback restores the private route when Auth returns to the s
   let authorizationUrl = '';
   await page.route('**/auth/v1/authorize**', async route => {
     authorizationUrl = route.request().url();
-    await route.abort();
+    // Simulate the provider returning to the app's own configured Site URL (/)
+    // so sessionStorage remains readable on the same origin.
+    await route.fulfill({
+      status: 302,
+      headers: { location: new URL('/', page.url()).toString() },
+    });
   });
 
   await page.goto('/admin', { waitUntil: 'domcontentloaded' });
