@@ -86,11 +86,11 @@ const request = async (path, body) => {
   return { response, data };
 };
 
-const started = await request("/api/cbt/start", { mode: "practice", subject: "Use of English", questionCount: 1 });
+const started = await request("/api/cbt/start", { mode: "practice", subject: "Use of English", questionCount: 20 });
 assert.equal(started.response.status, 201, "A one-question practice session should start from the published isolated sample.");
 assert.match(started.data.attemptToken || "", /^[a-f0-9]{64}$/i, "The server should issue an opaque attempt token.");
-assert.equal(started.data.durationSeconds, 40, "A one-question practice session should use the standard 40-second per-question timer.");
-assert.ok(Array.isArray(started.data.questions) && started.data.questions.length === 1, "The session should include exactly one published question.");
+assert.equal(started.data.durationSeconds, 800, "A one-question practice session should use the standard 40-second per-question timer.");
+assert.ok(Array.isArray(started.data.questions) && started.data.questions.length === 20, "The session should include exactly 20 published questions.");
 
 for (const question of started.data.questions) {
   assert.equal(Object.hasOwn(question, "correct_option"), false, "Correct answers must not be exposed before submission.");
@@ -111,8 +111,8 @@ const answers = Object.fromEntries(started.data.questions.map(question => [
 const submitted = await request("/api/cbt/submit", { attemptToken: started.data.attemptToken, answers });
 assert.equal(submitted.response.status, 200, "The server should accept and grade the practice submission.");
 assert.equal(submitted.data.score, 1, "The server should award one point for the known correct answer.");
-assert.equal(submitted.data.total, 1);
-assert.equal(submitted.data.percent, 100);
+assert.equal(submitted.data.total, 20);
+assert.equal(submitted.data.percent, 5);
 const reviewedFixture = submitted.data.review.find(question => String(question.id) === String(fixture.id));
 assert.equal(reviewedFixture?.selectedOption, ["A", "B", "C", "D"][correctIndex]);
 assert.equal(reviewedFixture?.correctOption, ["A", "B", "C", "D"][correctIndex]);
