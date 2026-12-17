@@ -458,6 +458,9 @@ test('mixed mock selector starts the exact number of questions selected', async 
 
 test('subject practice selector adapts to the exact number of published questions', async ({ page }) => {
   const requestedCounts = [];
+  // Remove the shared 40-question fixture installed by beforeEach so this case
+  // exercises the deliberately small one-question response below.
+  await page.unroute('**/api/cbt/questions*');
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{
       id: 'available-practice-question', subject: 'Use of English', question_text: 'Available practice question?',
