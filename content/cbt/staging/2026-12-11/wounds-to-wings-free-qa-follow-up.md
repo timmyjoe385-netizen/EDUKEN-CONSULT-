@@ -193,3 +193,9 @@ This section supersedes the earlier provisional answer-position counts and workf
 - No question stem, option, answer key or explanation was changed. These are source-navigation metadata corrections only.
 
 - A further Chapter 7/8 boundary check found the judge-permission-to-testify item cited printed p. 45 (the opening of Chapter 8) while labelled Chapter 7. Its subtopic label was corrected to Chapter 8; the wording and key were unchanged.
+
+
+### Item-level source correction — 17 December 2026
+
+- Directly rechecked the Chapter 5/6 incident and the recording scene against printed pp. 34–36 and 43. The recording was made when Ade switched on his phone to distract himself outside the hotel; he overheard Dominic and the driver discussing the completed operation. It was not a recording of the earlier threat at Jerry's house.
+- Corrected the pilot question stem from "earlier threatening conversation" to "earlier conversation he overheard and recorded outside the hotel". The keyed answer and explanation remain unchanged.
