@@ -30,7 +30,7 @@ test('admin OAuth callback restores /admin when Supabase returns to the site roo
   });
 
   await page.addInitScript(() => {
-    if (window.location.pathname.replace(/\\/+$/, '') === '/admin') {
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       localStorage.removeItem('eduken_auth_session');
       sessionStorage.removeItem('eduken_admin_oauth_pending');
     }
