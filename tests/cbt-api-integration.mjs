@@ -72,55 +72,16 @@ for (const path of [
 
 
 
-// The isolated fixture contains one published Use of English sample. Exercise a
-// one-question guest session without creating or publishing any extra fixtures.
-const request = async (path, body) => {
-  const response = await fetch(endpoint + path, {
+// CBT session creation must not be available to anonymous callers.
+// The real session flow is exercised by authenticated browser tests; this isolated
+// API integration has only the public publishable key and deliberately no user JWT.
+{
+  const response = await fetch(endpoint + "/api/cbt/start", {
     method: "POST",
     headers: { apikey: key, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ mode: "practice", subject: "Use of English", questionCount: 20 }),
   });
-  const text = await response.text();
-  let data;
-  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
-  return { response, data };
-};
-
-const started = await request("/api/cbt/start", { mode: "practice", subject: "Use of English", questionCount: 20 });
-assert.equal(started.response.status, 201, "A one-question practice session should start from the published isolated sample.");
-assert.match(started.data.attemptToken || "", /^[a-f0-9]{64}$/i, "The server should issue an opaque attempt token.");
-assert.equal(started.data.durationSeconds, 800, "A one-question practice session should use the standard 40-second per-question timer.");
-assert.ok(Array.isArray(started.data.questions) && started.data.questions.length === 20, "The session should include exactly 20 published questions.");
-
-for (const question of started.data.questions) {
-  assert.equal(Object.hasOwn(question, "correct_option"), false, "Correct answers must not be exposed before submission.");
-  assert.equal(Object.hasOwn(question, "correctOption"), false, "Correct answers must not be exposed before submission.");
-  assert.equal(Object.hasOwn(question, "explanation"), false, "Explanations must remain hidden until submission.");
+  assert.equal(response.status, 401, "CBT session creation must require a verified Google account.");
 }
 
-const fixture = started.data.questions.find(question => question.prompt === "Which word names a person, place, or thing?");
-assert.ok(fixture, "The isolated original Use of English fixture should be included in the practice session.");
-// Option order is randomized per attempt, so identify the answer by displayed text.
-const correctIndex = fixture.options.findIndex(option => option === "Happiness");
-assert.ok(correctIndex >= 0, "The shuffled options should still contain the known correct answer.");
-const answers = Object.fromEntries(started.data.questions.map(question => [
-  String(question.id),
-  String(question.id) === String(fixture.id) ? correctIndex : null,
-]));
-
-const submitted = await request("/api/cbt/submit", { attemptToken: started.data.attemptToken, answers });
-assert.equal(submitted.response.status, 200, "The server should accept and grade the practice submission.");
-assert.equal(submitted.data.score, 1, "The server should award one point for the known correct answer.");
-assert.equal(submitted.data.total, 20);
-assert.equal(submitted.data.percent, 5);
-const reviewedFixture = submitted.data.review.find(question => String(question.id) === String(fixture.id));
-assert.equal(reviewedFixture?.selectedOption, ["A", "B", "C", "D"][correctIndex]);
-assert.equal(reviewedFixture?.correctOption, ["A", "B", "C", "D"][correctIndex]);
-assert.equal(reviewedFixture?.isCorrect, true);
-
-const repeated = await request("/api/cbt/submit", { attemptToken: started.data.attemptToken, answers: {} });
-assert.equal(repeated.response.status, 200, "A repeated submission should return the stored result safely.");
-assert.equal(repeated.data.alreadySubmitted, true, "A repeated submission should be marked as already submitted.");
-assert.equal(repeated.data.score, submitted.data.score, "A repeated submission must not change the stored score.");
-
-console.log("CBT API integration passed: public-safe arena reads, one-question guest practice, hidden answer key, server grading, repeat submission and leaderboard privacy.");
+console.log("CBT API integration passed: public-safe arena reads, authenticated CBT session protection and leaderboard privacy.");
