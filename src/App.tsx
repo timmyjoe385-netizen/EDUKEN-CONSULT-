@@ -18,6 +18,7 @@ import {
   ChevronDown,
   GraduationCap,
   Home,
+  ImagePlus,
   Laptop,
   Newspaper,
   LogOut,
@@ -130,6 +131,8 @@ function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [adminView, setAdminView] = useState(false);
   const [adminTab, setAdminTab] = useState('opportunities');
+  // Reuse OAuth callback processing across React StrictMode effect replay.
+  const oauthCallbackPromiseRef = useRef<Promise<any> | null>(null);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState<string | null>(null);
@@ -161,6 +164,9 @@ function App() {
   const [pendingEmailAction, setPendingEmailAction] = useState<{ type: 'verify' | 'unsubscribe'; token: string } | null>(null);
   const [emailActionSubmitting, setEmailActionSubmitting] = useState(false);
   const [form, setForm] = useState<Record<string, any>>({});
+  const [contentImageFile, setContentImageFile] = useState<File | null>(null);
+  const [contentImagePreview, setContentImagePreview] = useState('');
+  const [contentImageError, setContentImageError] = useState('');
   const contentEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const serviceDeepLinkHandled = useRef(false);
 
@@ -612,7 +618,10 @@ function App() {
         token: (verificationToken || unsubscribeToken)!,
       });
     }
-    void auth.completeOAuthCallback().then(async (result: any) => {
+    if (!oauthCallbackPromiseRef.current) {
+      oauthCallbackPromiseRef.current = auth.completeOAuthCallback();
+    }
+    void oauthCallbackPromiseRef.current.then(async (result: any) => {
       if (!active || !result) return;
       // OAuth can also be used by customers from the public wallet. Completing that
       // callback establishes their customer session, but must never switch the public
@@ -1303,6 +1312,21 @@ function App() {
         if (!payload.description)
           payload.description = (payload.content || '').split(/\r?\n/)[0].slice(0, 180);
       }
+      if (['opportunities', 'admissions', 'updates'].includes(table)) {
+        if (contentImageFile) {
+          const prepared = await api.post('/api/admin/content-images/upload-url', {
+            filename: contentImageFile.name, mimeType: contentImageFile.type, fileSizeBytes: contentImageFile.size,
+          });
+          const uploadUrl = String(prepared.data?.uploadUrl || '');
+          const publicUrl = String(prepared.data?.publicUrl || '');
+          if (!uploadUrl.startsWith('https://') || !publicUrl.startsWith('https://')) throw new Error('Secure image upload is unavailable. Your post has not been saved.');
+          const transfer = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentImageFile.type, 'x-upsert': 'false' }, body: contentImageFile });
+          if (!transfer.ok) throw new Error('Image upload failed. Your post has not been saved.');
+          payload.imageUrl = publicUrl;
+        } else if (payload.imageUrl === undefined && payload.image_url === undefined) {
+          payload.imageUrl = form.imageUrl ?? form.image_url ?? null;
+        }
+      }
       const saveResponse = form.id
         ? await api.put('/api/admin/content/' + table + '/' + form.id, payload)
         : await api.post('/api/admin/content/' + table, payload);
@@ -1311,6 +1335,7 @@ function App() {
         : [];
 
       setForm({});
+      setContentImageFile(null); setContentImagePreview(''); setContentImageError('');
       await loadAdmin(table);
       await loadContent();
 
@@ -1941,7 +1966,7 @@ function App() {
                       {addingServiceTemplates ? 'Adding templates…' : 'Add JAMB service templates'}
                     </button>
                   )}
-                  <button className="primary" onClick={() => setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {})}>
+                  <button className="primary" onClick={() => { setForm(['opportunities', 'admissions', 'updates'].includes(adminTab) ? { ...(adminTab === 'opportunities' ? { notifyOnPublish: systemSettings.defaultNotifyOnPublish } : {}), notifyBrowserPush: true } : {}); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>
                     <Plus size={17} /> New
                   </button>
                 </div>
@@ -2219,7 +2244,7 @@ function App() {
                               <Share2 size={14} /> Share on WhatsApp
                             </button>
                           )}
-                        <button onClick={() => setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item)}>Edit</button>
+                        <button onClick={() => { setForm(adminTab === 'opportunities' ? { ...item, status: (item.is_published === true || String(item.is_published).toLowerCase() === 'true' || String(item.is_published) === '1') ? 'PUBLISHED' : 'DRAFT' } : item); setContentImageFile(null); setContentImagePreview(''); setContentImageError(''); }}>Edit</button>
                         <button
                           className="danger"
                           onClick={() => setDeleteTarget({ item, table: adminTab })}
@@ -2232,6 +2257,25 @@ function App() {
                 </div>
                 <div className="admin-editor">
                   <h2>{form.id ? 'Edit item' : 'Create item'}</h2>
+                  {['opportunities', 'admissions', 'updates'].includes(adminTab) ? (
+                    <section className="admin-content-image" aria-label="Post image">
+                      <strong><ImagePlus size={17} /> Featured image (optional)</strong>
+                      {(contentImagePreview || form.imageUrl || form.image_url) ? <div className="admin-content-image__preview">
+                        <img src={contentImagePreview || form.imageUrl || form.image_url} alt="Post image preview" />
+                        <button type="button" className="secondary" onClick={() => { setContentImageFile(null); setContentImagePreview(''); setForm(current => ({...current, imageUrl:null, image_url:null})); }}>Remove image</button>
+                      </div> : null}
+                      <label className="admin-content-image__dropzone">
+                        <span>Choose JPG, PNG, WebP or GIF · Maximum 8 MB</span>
+                        <input aria-label="Featured post image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => {
+                          const file = event.target.files?.[0]; if (!file) return;
+                          if (!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) { setContentImageError('Choose a JPG, PNG, WebP or GIF image.'); event.target.value=''; return; }
+                          if (file.size < 1 || file.size > 8*1024*1024) { setContentImageError('The image must be 8 MB or smaller.'); event.target.value=''; return; }
+                          setContentImageFile(file); setContentImagePreview(URL.createObjectURL(file)); setContentImageError('');
+                        }} />
+                      </label>
+                      {contentImageError ? <p role="alert">{contentImageError}</p> : null}
+                    </section>
+                  ) : null}
                   {fields.map(field => {
                     const booleanFields = [
                       'verified',

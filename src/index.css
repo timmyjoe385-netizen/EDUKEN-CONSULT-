@@ -5380,3 +5380,13 @@ html[data-theme="dark"] .site .mobile-bottom-nav {
 html[data-theme="dark"] .site .mobile-bottom-nav a,
 html[data-theme="dark"] .site .mobile-bottom-nav button { color: #fff; }
 html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
+
+
+/* EDUKEN editorial image attachments */
+.site .public-content-image { display:block; width:100%; max-height:280px; object-fit:cover; border-radius:14px; margin:0 0 14px; }
+.admin-content-image { display:grid; gap:10px; padding:14px; margin:12px 0 18px; border:1px solid #cbd9cf; border-radius:14px; background:#f7faf7; }
+.admin-content-image__dropzone { display:grid; gap:8px; padding:16px; border:1px dashed #7b9b86; border-radius:12px; cursor:pointer; }
+.admin-content-image__dropzone input { max-width:100%; }
+.admin-content-image__preview { display:grid; gap:8px; }
+.admin-content-image__preview img { width:100%; max-height:220px; object-fit:contain; border-radius:10px; background:#e8eee9; }
+.admin-content-image p[role="alert"] { color:#a22b2b; margin:0; }

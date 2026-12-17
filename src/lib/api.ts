@@ -211,6 +211,12 @@ export const api = {
   delete: (path: string) => request(path, { method: 'DELETE' }),
 };
 
+// Keep the private admin destination through Supabase's configured Site URL fallback.
+// The pending marker is same-origin and short-lived; the server-side admin session
+// endpoint still decides whether the signed-in account is actually an administrator.
+const ADMIN_OAUTH_PENDING_KEY = 'eduken_admin_oauth_pending';
+const ADMIN_OAUTH_PENDING_MAX_AGE_MS = 10 * 60 * 1000;
+
 export const auth = {
   isSignedIn: () => Boolean(readSession()?.access_token),
   isGoogleSignedIn: () => {
@@ -225,6 +231,15 @@ export const auth = {
     ));
   },
   signIn: async (_options?: any) => {
+    // A provider may return to Supabase's configured site-root URL instead of the
+    // requested /admin path. Remember admin intent on this origin before leaving.
+    try {
+      if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+        window.sessionStorage.setItem(ADMIN_OAUTH_PENDING_KEY, String(Date.now()));
+      } else {
+        window.sessionStorage.removeItem(ADMIN_OAUTH_PENDING_KEY);
+      }
+    } catch { /* session storage can be unavailable in hardened browser contexts */ }
     const redirectTo = window.location.origin + window.location.pathname;
     const currentSession = readSession();
 
@@ -270,9 +285,25 @@ export const auth = {
     const isOAuthResponse = hash.has('access_token') || hash.has('refresh_token') ||
       hash.has('error') || hash.has('error_description');
     if (!isOAuthResponse) return null;
+    // Supabase can fall back to its configured site URL (often "/") when the
+    // requested redirect is not in its allow-list. Restore /admin only when this
+    // same browser session explicitly started sign-in there and the marker is fresh.
+    let callbackPath = window.location.pathname;
+    try {
+      const startedAt = Number(window.sessionStorage.getItem(ADMIN_OAUTH_PENDING_KEY));
+      const ageMs = Date.now() - startedAt;
+      if (
+        callbackPath.replace(/\/+$/, '') === '' &&
+        Number.isFinite(startedAt) && startedAt > 0 &&
+        ageMs >= 0 && ageMs <= ADMIN_OAUTH_PENDING_MAX_AGE_MS
+      ) {
+        callbackPath = '/admin';
+      }
+      window.sessionStorage.removeItem(ADMIN_OAUTH_PENDING_KEY);
+    } catch { /* continue with the provider-returned path if storage is unavailable */ }
     // Clear OAuth response data before making network requests, but preserve
     // ordinary SPA hashes such as #opportunities and #opportunity/article-slug.
-    window.history.replaceState({}, document.title, window.location.pathname);
+    window.history.replaceState({}, document.title, callbackPath);
     if (!accessToken) {
       const oauthError = hash.get('error_description') || hash.get('error');
       if (oauthError) {
