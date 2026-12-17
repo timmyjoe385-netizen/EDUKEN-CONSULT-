@@ -21,10 +21,13 @@ test.beforeEach(async ({ page }) => {
     contentType: 'application/json',
     body: JSON.stringify({ profile: { username: 'PlaywrightStudent', created_at: '2026-11-20T00:00:00.000Z' } }),
   }));
-  await page.route('**/api/cbt/questions*', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('default-question', 'Use of English') }),
-  }));
+  await page.route('**/api/cbt/questions*', route => {
+    const singleQuestion = new URL(page.url()).searchParams.get('singleQuestion') === '1';
+    const items = singleQuestion
+      ? [{ id: 'single-published-question', subject: 'Use of English', question_text: 'Choose the correct option.', options: { A: 'Wrong', B: 'Right', C: 'Also wrong', D: 'Not this one' } }]
+      : questionRows('default-question', 'Use of English');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items }) });
+  });
 });
 
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
@@ -458,15 +461,6 @@ test('mixed mock selector starts the exact number of questions selected', async 
 
 test('subject practice selector adapts to the exact number of published questions', async ({ page }) => {
   const requestedCounts = [];
-  // Remove the shared 40-question fixture installed by beforeEach so this case
-  // exercises the deliberately small one-question response below.
-  await page.unroute('**/api/cbt/questions*');
-  await page.route('**/api/cbt/questions*', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{
-      id: 'available-practice-question', subject: 'Use of English', question_text: 'Available practice question?',
-      options: { A: 'A', B: 'B', C: 'C', D: 'D' },
-    }] }),
-  }));
   await page.route('**/api/cbt/start*', async route => {
     const payload = route.request().postDataJSON();
     requestedCounts.push(payload.questionCount);
@@ -481,7 +475,7 @@ test('subject practice selector adapts to the exact number of published question
       body: JSON.stringify({ attemptToken: 'b'.repeat(64), durationSeconds: 900, questions }),
     });
   });
-  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await page.goto('/cbt?singleQuestion=1', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
   const start = page.locator('.cbt-subject-picker button:not([disabled])');
   await expect(selector).toHaveValue('1');
