@@ -112,6 +112,23 @@ test("the staged bank follows the approved 5/20/55/20 difficulty blueprint", () 
   assert.deepEqual(counts, { easy: 5, medium: 20, hard: 55, very_hard: 20 });
 });
 
+test("single-page source references agree with the chapter printed-page boundaries", () => {
+  const bounds = {
+    1: [4, 11], 2: [12, 15], 3: [16, 22], 4: [23, 30], 5: [31, 36],
+    6: [37, 40], 7: [41, 44], 8: [45, 48], 9: [49, 54], 10: [55, 60], 11: [61, 65],
+  };
+  for (const row of staged.questions) {
+    const chapter = Number(row.subtopic.match(/Ch\.\s*(\d+)/i)?.[1]);
+    const singlePage = row.provenance_notes.match(/printed p\.\s*(\d+)\./i);
+    if (!singlePage) continue; // Multi-page evidence may intentionally cross chapter boundaries.
+    const range = bounds[chapter];
+    assert.ok(range, "chapter number must be recognised: " + row.subtopic);
+    const page = Number(singlePage[1]);
+    assert.ok(page >= range[0] && page <= range[1],
+      row.question_text + " cites printed p. " + page + " outside Chapter " + chapter + ".");
+  }
+});
+
 test("answer positions remain balanced and staged stems are unique after normalisation", () => {
   const answerCounts = prepared.valid.reduce((result, item) => {
     result[item.question.correct_option] = (result[item.question.correct_option] || 0) + 1;
