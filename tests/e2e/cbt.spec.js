@@ -98,10 +98,10 @@ test('new JAMB subjects appear in practice and mixed-mock selectors', async ({ p
   expect(mockOptions).toContain('Principles of Accounts');
 });
 
-test('CBT question selectors omit the 20-question option', async ({ page }) => {
+test('CBT practice selector offers the exact count available in a 40-question published bank', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
-  await expect(page.locator('#cbt-practice-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 50]);
+  await expect(page.locator('#cbt-practice-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40]);
   await expect(page.locator('#cbt-mock-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 60, 100, 180]);
 });
 
