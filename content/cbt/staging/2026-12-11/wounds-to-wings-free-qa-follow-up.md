@@ -177,3 +177,10 @@ This section supersedes the earlier provisional answer-position counts and workf
 - The production deployment job was skipped. The current PR head after the final QA-document-only updates is `f49851fd284ad81dad7f76a4f35bcc6c2bc4eb22`; no application code or staged question data changed after the tested source/test commit.
 - The isolated preview Edge Function is version 84 with JWT verification enabled. Post-test read-only counts remain 1,863 question rows, 10 import batches and 0 objects in `student-library`; no Wounds to Wings import or PDF upload occurred.
 - Automated checks are complete for this checkpoint. Release gates still open: independent editorial approval of every question; an authenticated admin `dryRun: true` request with a verified no-write response; PDF upload to the isolated private bucket; and signed-in student reading/download verification.
+
+
+## Chapter-label metadata correction — 17 December 2026
+
+- A cross-file audit against the supplied book's contents page found 8 Chapter 9 question rows labelled "The Written Words" (the title of Chapter 8) and 5 Chapter 3 rows labelled "The Tides" rather than "Through the Tides".
+- Corrected only the subtopic labels in the affected staged CSVs. Question wording, answer options, answer keys, explanations, provenance page references, difficulty labels and licensing notes were not changed.
+- Recount remains 100 rows across 16 CSVs, with the 5/20/55/20 difficulty blueprint and 25/25/25/25 answer-key balance unchanged. These metadata corrections do not constitute editorial approval of question content.
