@@ -258,7 +258,7 @@ test("service worker cache version is bumped to retire stale preview notificatio
 
 test("admin OAuth success closes the sign-in overlay before showing the dashboard", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-  const callbackStart = app.indexOf("void auth.completeOAuthCallback()");
+  const callbackStart = app.indexOf("void oauthCallbackPromiseRef.current.then(async (result: any) => {");
   const callbackEnd = app.indexOf("}).catch((error: unknown)", callbackStart);
   assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, "OAuth callback handler exists");
   const callback = app.slice(callbackStart, callbackEnd);
