@@ -4,7 +4,7 @@
 - Title shown on cover: *Wounds to Wings: A Journey of Reclamation and Rise*
 - Author shown on cover: Samuel Adekoya
 - PDF supplied by the project owner: 67 scanned pages.
-- The PDF is image-based; ordinary text extraction returns almost no body text. OCR and human page checking are required before writing source-specific questions.
+- The PDF is image-based; ordinary text extraction returns almost no body text. OCR was used as a navigation aid, followed by page-image review across all 11 chapters. OCR remains imperfect and must never be treated as the final authority.
 
 ## Table of contents transcribed from the supplied PDF
 | Chapter | Title | Printed page |
@@ -35,11 +35,12 @@ Student Dashboard → CBT Board → Wounds to Wings:
 - Practise questions: separate book-only practice and inclusion in ordinary Use of English practice/mocks once reviewed questions are published.
 
 ## Release gates
-- Complete source OCR and chapter-by-chapter editorial verification.
-- Generate and structurally validate the question set against the approved 5/20/55/20 difficulty blueprint.
-- Complete duplicate screening and subject review.
+- Source navigation and page-image review across all 11 chapters are complete; item-by-item evidence checks against the cited page images and independent teacher/editor approval remain outstanding.
+- The 100-question draft set has passed structural validation against the approved 5/20/55/20 difficulty blueprint and exact-stem screening; these checks do not approve answers or explanations.
+- Complete subject review, resolve all flagged corrections and record reviewer sign-off before import or publication.
 - Create a private Storage bucket and short-lived signed-URL endpoint.
-- Upload the PDF to the private bucket and verify access as a signed-in student and as a signed-out visitor.
+- First obtain and retain written permission from the actual copyright holder/publisher for EDUKEN's proposed student access. The scanned copyright page attributes copyright to JAMB and states all rights reserved; the project owner's representation alone is not documentary clearance.
+- Only after that rights gate is satisfied, upload the PDF to the private bucket and verify access as a signed-in student and as a signed-out visitor.
 - Do not publish the book PDF or question bank until the relevant checks pass.
 
 
@@ -63,7 +64,7 @@ The following points were recovered from the supplied page images using OCR. OCR
 - OCR has been run on most body-text pages, with alternate OCR settings needed on several pages.
 - Some pages remain poorly recognised or need re-running, particularly portions of the opening chapters and the final chapter.
 - These chapter notes are a navigation aid only. They are not a substitute for checking the printed page images.
-- No Wounds to Wings questions have been written or marked complete yet. Question drafting will begin only after the chapter passages, names, sequence of events and answer evidence have been manually checked.
+- A 100-question draft set is staged in 16 CSV files. It is not item-approved: each stem, answer, distractor and explanation still requires direct checking against its cited page image and independent editorial approval.
 
 
 ## Manual page-image verification — 11 December 2026
@@ -103,7 +104,7 @@ The following details were checked against the original scanned page images, not
 - Ade sees family photographs showing Mr Fredrick with his wife and two children, who Simi says live abroad.
 - Ade is unsure whether to greet Mr Fredrick with a Yoruba prostration or a handshake because Ade is Yoruba and Mr Fredrick is Igbo. He trips at the threshold and inadvertently performs a prostration. Mr Fredrick appreciates the traditional greeting.
 - On printed p. 24, Mr Fredrick shows Ade his daily agenda, which he calls a time-management chart. He says he spends five minutes after morning devotion drafting it to avoid wasting time. He explains that relying only on memory can cause planned activities to fade and time to be wasted.
-- This is only the opening of Chapter 4. Continue page-image verification before treating the chapter's later lessons or the chapter synopsis as fully checked.
+- This early note records the first verification pass only; the continuation section below records later page-image checks through the end of Chapter 4.
 
 ### Name and continuity cautions
 - The scanned text uses the name Ade throughout these passages, but the printed p. 19–20 dialogue includes the name “Sam” in a few lines. Preserve the source as printed and flag the inconsistency for editorial review; do not silently standardise it in question stems.
@@ -136,7 +137,7 @@ The following details were checked against the original scanned page images, not
 - Ade goes to Mr Fredrick's house but discovers that the rented apartment has been occupied by a new family.
 - He searches for work at shops, cafés, hotels and small restaurants, but repeatedly hears that they are not hiring or already have staff.
 - As evening approaches, exhausted and hungry, Ade finds a building identified by a sign as “The Pathfinder Orphanage” and sits on a nearby bench to rest.
-- This is only the opening page of Chapter 5. The necklace incident, discovery of the white substance and subsequent events need further page-image checking before question drafting.
+- This early note records the first verification pass only; the continuation section below records later page-image checks through the remainder of Chapter 5.
 
 
 ## Manual page-image verification — continuation through the end of the supplied book
@@ -226,3 +227,12 @@ The following is a source-navigation record from direct review of the remaining 
 - Printed pp. 53–54 discuss temptation and the value of focusing on the stage of life when one should be building potential. The advice is to learn to be strengthened by temptation rather than brought down by it, and to heal from the past, embrace the present and prepare for the future.
 - On printed p. 54, Ade recognises the street hawker as Simi (Similoluwa). She recognises him as “Brother Ade”; they embrace, and Ade tells Mrs Bunmi and Mr Nagoma how much Simi contributed to his growth. Mrs Bunmi invites Simi to join their prison visit.
 - Editorial caution: although the chapter title refers to “The Four Letters of Love”, these pages do not present a clearly defined four-letter acronym or a numbered list of four meanings. Do not invent one. Questions should assess the actual discussions and analogies above unless another verified passage establishes the four letters.
+
+
+## Audit update — 17 December 2026
+
+- The 100 staged questions were re-counted across 16 CSV files: 5 easy, 20 medium, 55 hard and 20 very hard. Correct-option positions are balanced at 25 each for A, B, C and D. Structural checks found no missing required fields, invalid answer keys, empty options or exact duplicate stems.
+- A source-contents comparison corrected 5 Chapter 3 labels, 8 Chapter 9 labels, and 4 Chapter 8 boundary labels (17 subtopic labels total). Question stems, options, keys and explanations were not changed during these metadata corrections.
+- A single-page citation/chapter-boundary regression check now reports no remaining mismatches. Multi-chapter evidence ranges remain labelled according to the question's main focus.
+- These automated and source-navigation checks do not replace independent teacher review of every answer, distractor and explanation.
+- The source PDF has not been uploaded to Storage. Written rights clearance remains a release gate because of the copyright notice on the supplied copy.
