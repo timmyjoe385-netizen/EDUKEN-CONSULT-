@@ -144,14 +144,14 @@ test('admin can publish, replace and remove post images through the secure uploa
   expect(savedItem.is_published).toBe(true);
 
   const publicPage = await context.newPage();
-  await publicPage.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(publicPage.locator('.home-post-image').first()).toBeVisible();
-  await expect(publicPage.locator('.home-post-image').first()).toHaveAttribute('src', imageBase + 'image-1.png');
+  await publicPage.goto('/opportunities', { waitUntil: 'domcontentloaded' });
+  await expect(publicPage.locator('.public-content-image--opportunity').first()).toBeVisible();
+  await expect(publicPage.locator('.public-content-image--opportunity').first()).toHaveAttribute('src', imageBase + 'image-1.png');
   await publicPage.close();
 
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
-  await page.locator('.admin-content-image__replace input[type="file"]').setInputFiles({
+  await page.locator('.admin-content-image__dropzone input[type="file"]').setInputFiles({
     name: 'eduken-replacement.jpg',
     mimeType: 'image/jpeg',
     buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
