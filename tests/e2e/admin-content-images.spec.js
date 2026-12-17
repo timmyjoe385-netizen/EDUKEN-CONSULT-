@@ -125,6 +125,7 @@ test('admin can publish, replace and remove post images through the secure uploa
   await expect(page.locator('.admin-shell')).toBeVisible();
   await page.getByRole('button', { name: 'New' }).click();
   await page.getByLabel('Title').fill('Automated EDUKEN image publishing test');
+  await page.getByLabel('Category').fill('Scholarship');
   await page.locator('.admin-content-image__dropzone input[type="file"]').setInputFiles({
     name: 'eduken-test.png',
     mimeType: 'image/png',
