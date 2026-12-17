@@ -184,7 +184,7 @@ test('admin can publish, replace and remove post images through the secure uploa
   });
   failStorageTransfer = true;
   await page.getByRole('button', { name: 'Publish Item' }).click();
-  await expect(page.getByText(/The image upload failed\. Your post has not been saved/i)).toBeVisible();
+  await expect(page.getByText(/Could not save this item: Image upload failed\. Your post has not been saved/i)).toBeVisible();
   expect(uploadRequests).toHaveLength(3);
   expect(uploadTransfers).toHaveLength(3);
   expect(createPayloads).toHaveLength(1);
