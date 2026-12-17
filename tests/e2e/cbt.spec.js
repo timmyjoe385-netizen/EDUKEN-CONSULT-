@@ -95,43 +95,6 @@ test('new JAMB subjects appear in practice and mixed-mock selectors', async ({ p
   expect(mockOptions).toContain('Principles of Accounts');
 });
 
-test('CBT practice count adapts to a single published question', async ({ page }) => {
-  await page.route('**/api/cbt/questions*', route => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ items: [{
-      id: 'single-published-question',
-      subject: 'Use of English',
-      question_text: 'Choose the correct option.',
-      options: { A: 'Wrong', B: 'Right', C: 'Also wrong', D: 'Not this one' },
-    }] }),
-  }));
-  await page.route('**/api/cbt/start*', async route => {
-    const payload = route.request().postDataJSON();
-    expect(payload.questionCount).toBe(1);
-    await route.fulfill({
-      status: 201,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        attemptToken: 'c'.repeat(64),
-        durationSeconds: 60,
-        questions: [{
-          id: 'single-published-question',
-          subject: 'Use of English',
-          prompt: 'Choose the correct option.',
-          options: ['Wrong', 'Right', 'Also wrong', 'Not this one'],
-        }],
-      }),
-    });
-  });
-  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  const countSelect = page.getByLabel('Questions per subject practice');
-  await expect(countSelect).toHaveValue('1');
-  await expect(countSelect.locator('option')).toHaveCount(1);
-  await page.getByRole('button', { name: /Start free practice/i }).click();
-  await expect(page.getByText('Question 1 of 1')).toBeVisible();
-});
-
 test('CBT question selectors omit the 20-question option', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
@@ -184,7 +147,7 @@ test('Google-authenticated students claim one unique EDUKEN username', async ({ 
   expect(claimed).toBe(true);
 });
 
-test('CBT blocks local fallback when it cannot supply the 40-question minimum', async ({ page }) => {
+test('CBT offers clearly labelled two-question local fallback when the published bank is unavailable', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/api/cbt/questions*', route =>
     route.fulfill({
       status: 200,
@@ -197,10 +160,12 @@ test('CBT blocks local fallback when it cannot supply the 40-question minimum', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: /Prepare with purpose/i })).toBeVisible();
-  await expect(page.getByText(/question bank is currently unavailable.*40-question minimum.*temporarily disabled/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
+  await expect(page.getByText(/question bank is unavailable.*not server-graded or saved/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start free practice/i })).toBeEnabled();
   await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
+  await expect(page.locator('#cbt-practice-count')).toHaveValue('2');
+  await page.getByRole('button', { name: /Start free practice/i }).click();
+  await expect(page.getByText('Question 1 of 2')).toBeVisible();
 
   const dimensions = await page.evaluate(() => ({
     viewport: window.innerWidth,
@@ -213,13 +178,15 @@ test('CBT blocks local fallback when it cannot supply the 40-question minimum', 
   ).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
 
-test('CBT practice fallback does not start an undersized sample set', async ({ page }) => {
+test('CBT network failure still offers the two-question local starter practice', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/api/cbt/questions*', route => route.abort());
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByText(/published question bank is currently unavailable/i)).toBeVisible();
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
-  await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
+  await expect(page.getByText(/published question bank is unavailable/i)).toBeVisible();
+  await expect(page.locator('#cbt-practice-count')).toHaveValue('2');
+  await expect(page.getByRole('button', { name: /Start free practice/i })).toBeEnabled();
+  await page.getByRole('button', { name: /Start free practice/i }).click();
+  await expect(page.getByText('Question 1 of 2')).toBeVisible();
 });
 
 test('published CBT questions are graded by the server after submission', async ({ page }) => {
@@ -489,7 +456,7 @@ test('mixed mock selector starts the exact number of questions selected', async 
   expect(requestedCounts).toEqual([40, 60, 100, 180]);
 });
 
-test('subject practice selector starts the exact number of questions selected', async ({ page }) => {
+test('subject practice selector adapts to the exact number of published questions', async ({ page }) => {
   const requestedCounts = [];
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ items: [{
@@ -514,16 +481,11 @@ test('subject practice selector starts the exact number of questions selected', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
   const start = page.locator('.cbt-subject-picker button:not([disabled])');
-  for (const count of [40, 50]) {
-    await selector.selectOption(String(count));
-    await expect(selector).toHaveValue(String(count));
-    await start.click();
-    await expect(page.getByText('Question 1 of ' + count)).toBeVisible();
-    await page.once('dialog', dialog => dialog.accept());
-    await page.getByRole('button', { name: /Exit/i }).click();
-    await expect(selector).toBeVisible();
-  }
-  expect(requestedCounts).toEqual([40, 50]);
+  await expect(selector).toHaveValue('1');
+  await expect(selector.locator('option')).toHaveCount(1);
+  await start.click();
+  await expect(page.getByText('Question 1 of 1')).toBeVisible();
+  expect(requestedCounts).toEqual([1]);
 });
 
 test('CBT calculator performs basic arithmetic and closes', async ({ page }) => {
