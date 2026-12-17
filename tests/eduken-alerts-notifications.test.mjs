@@ -262,8 +262,8 @@ test("admin OAuth success closes the sign-in overlay before showing the dashboar
   const callbackEnd = app.indexOf("}).catch((error: unknown)", callbackStart);
   assert.ok(callbackStart >= 0 && callbackEnd > callbackStart, "StrictMode-safe OAuth callback handler exists");
   const callback = app.slice(callbackStart, callbackEnd);
-  assert.match(callback, /oauthCallbackPromiseRef\\.current = auth\\.completeOAuthCallback\\(\\)/);
-  assert.match(callback, /void oauthCallbackPromiseRef\\.current\\.then/);
+  assert.match(callback, /oauthCallbackPromiseRef\.current = auth\.completeOAuthCallback\(\)/);
+  assert.match(callback, /void oauthCallbackPromiseRef\.current\.then/);
   const adminSuccessStart = callback.indexOf("setUser(result.user);");
   const adminSuccessEnd = callback.indexOf("void loadAdmin('opportunities');", adminSuccessStart);
   assert.ok(adminSuccessStart >= 0 && adminSuccessEnd > adminSuccessStart, "admin success transition exists");
