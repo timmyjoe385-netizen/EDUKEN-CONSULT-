@@ -24,7 +24,8 @@ test("Biology pilot contains 50 original JAMB questions with complete options an
 test("Biology pilot follows the approved 5/20/55/20 difficulty mix", () => {
   const actual = Object.fromEntries(["easy", "medium", "hard", "very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
   assert.deepEqual(actual, getDifficultyTargets(50));
-  assert.deepEqual(actual, { easy: 3, medium: 10, hard: 27, very_hard: 10 });
+  assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
+  assert.ok(rows.every(question => question.difficulty !== "easy"), "Hard pilot must not contain easy questions.");
 });
 
 
