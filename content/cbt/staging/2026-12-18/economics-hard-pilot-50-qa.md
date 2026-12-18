@@ -1,0 +1,23 @@
+# Economics Hard Pilot — 50 Questions
+
+**Status:** Draft / subject-specialist review required. Not imported, approved or published.
+
+## Validation snapshot
+
+- Questions: 50 original EDUKEN items.
+- Difficulty: 0 Easy, 13 Medium, 27 Hard, 10 Very Hard (the current 50-item no-easy target).
+- Answer positions: A 13, B 13, C 12, D 12.
+- Options: four distinct A–D options per question.
+- Explanations: supplied for all 50 items.
+- Duplicate stems: none in the normalized-stem check.
+- Source/licensing: all items are original EDUKEN wording; no past-question or textbook exercise text is reproduced.
+
+## Syllabus coverage
+
+The pilot samples the official JAMB Economics syllabus across basic economic concepts, economic systems, demand and supply, price determination, consumer behaviour, production, cost and revenue, market structures, national income, money and inflation, financial institutions, public finance, population and labour, agriculture and industrialisation, market failure, income distribution, balance of payments and international trade.
+
+Official syllabus reference: [JAMB IBASS Economics syllabus](https://ibass.jamb.gov.ng/assets/uploads/Economics.pdf). The IBASS portal is the authoritative JAMB syllabus source.
+
+## Review boundary
+
+This is a staged candidate set, not a claim of final examiner approval. A subject specialist must independently verify every calculation, answer key, explanation and syllabus placement before import. It is intended as a possible replacement pool for weak existing Economics drafts; do not import it additively against the 200-question subject target without an explicit replacement decision. No database rows were changed by creating this file.
