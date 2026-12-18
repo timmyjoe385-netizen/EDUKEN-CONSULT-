@@ -21,6 +21,15 @@ test.beforeEach(async ({ page }) => {
     contentType: 'application/json',
     body: JSON.stringify({ profile: { username: 'PlaywrightStudent', created_at: '2026-11-20T00:00:00.000Z' } }),
   }));
+  await page.route('**/functions/v1/cbt-question-counts', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ counts: {
+      'Use of English': 50, Mathematics: 50, Biology: 20, Chemistry: 19, Physics: 40,
+      Government: 50, Economics: 0, 'Literature in English': 40,
+      'Christian Religious Studies': 50, Commerce: 50, 'Principles of Accounts': 50,
+    } }),
+  }));
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({
