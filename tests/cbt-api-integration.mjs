@@ -6,6 +6,18 @@ const endpoint = base + "/functions/v1/eduken-api";
 assert.ok(base && key, "Isolated CBT test URL and publishable key must be configured.");
 assert.equal(new URL(base).hostname, "wpktzogarfqrgkirzdpy.supabase.co", "Refusing to run CBT integration writes against anything except the isolated test project.");
 
+// Published question counts are a public-safe aggregate used to keep practice selectors accurate.
+{
+  const response = await fetch(endpoint + "/api/cbt/questions", { headers: { apikey: key } });
+  assert.equal(response.status, 200, "Published CBT questions and subject counts should be publicly readable.");
+  const payload = await response.json();
+  assert.ok(Array.isArray(payload.items), "Question response should include the public question list.");
+  assert.ok(payload.counts && typeof payload.counts === "object" && !Array.isArray(payload.counts), "Question response should include exact per-subject counts.");
+  for (const subject of ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"]) {
+    assert.ok(Number.isInteger(payload.counts[subject]) && payload.counts[subject] >= 0, "Published count must be a non-negative integer for " + subject + ".");
+  }
+}
+
 // Profile reads and claims must reject callers without an EDUKEN session.
 for (const [method, path, body] of [
   ["GET", "/api/cbt/student-profile", undefined],
