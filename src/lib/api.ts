@@ -352,7 +352,6 @@ export const auth = {
 export const getCbtQuestionCounts = async (): Promise<Record<string, number>> => {
   const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/cbt-question-counts', {
     headers: { apikey: SUPABASE_KEY },
-    cache: 'no-store',
   });
   const text = await response.text();
   let payload: any = {};
