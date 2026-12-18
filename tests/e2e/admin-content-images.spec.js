@@ -35,12 +35,16 @@ test('admin OAuth callback restores the private route when Auth returns to the s
     }
   });
   let authorizationUrl = '';
+  let appRoot = '';
   await page.route('**/auth/v1/authorize**', async route => {
     authorizationUrl = route.request().url();
-    await route.abort();
+    // Keep the browser on the app's own origin so the test can verify the
+    // same-tab sessionStorage marker after the provider navigation returns.
+    await route.fulfill({ status: 302, headers: { location: appRoot } });
   });
 
   await page.goto('/admin', { waitUntil: 'domcontentloaded' });
+  appRoot = new URL('/', page.url()).toString();
   await page.getByRole('button', { name: /Continue with Google/i }).click({ noWaitAfter: true });
   await expect.poll(() => authorizationUrl).toContain('/auth/v1/authorize');
   expect(new URL(new URL(authorizationUrl).searchParams.get('redirect_to')).pathname).toBe('/admin');
