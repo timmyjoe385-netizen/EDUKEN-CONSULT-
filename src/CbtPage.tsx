@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, Calculator, CheckCircle2, Clock3, Flag, GraduationCap, RotateCcw, ShieldCheck, Target, X } from 'lucide-react';
 import './cbt.css';
-import { api } from './lib/api';
+import { api, getCbtQuestionCounts } from './lib/api';
 import StudentArena from './StudentArena';
 import CbtIdentityGate from './CbtIdentityGate';
 
@@ -45,6 +45,7 @@ type Attempt = { date: string; mode: string; subject: string; score: number; tot
 export default function CbtPage() {
   const [publishedQuestions, setPublishedQuestions] = useState<Question[] | null>(null);
   const [publishedQuestionCounts, setPublishedQuestionCounts] = useState<Record<string, number> | null>(null);
+  const [questionCountLoadError, setQuestionCountLoadError] = useState(false);
   const [questionLoadError, setQuestionLoadError] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState('Use of English');
   const [mode, setMode] = useState<'practice' | 'mock'>('practice');
@@ -158,43 +159,46 @@ export default function CbtPage() {
 
   useEffect(() => {
     let active = true;
-    api.get('/api/cbt/questions')
-      .then((result) => {
-        if (!active) return;
-        const rows = Array.isArray(result.data?.items) ? result.data.items : [];
-        const rawCounts = result.data?.counts;
-        if (rawCounts && typeof rawCounts === 'object' && !Array.isArray(rawCounts)) {
-          setPublishedQuestionCounts(Object.fromEntries(Object.entries(rawCounts).map(([subject, count]) => {
-            const parsed = Number(count);
-            return [subject, Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0];
-          })));
-        } else {
-          setPublishedQuestionCounts(null);
-        }
-        const mapped: Question[] = rows.map((row: any, index: number) => ({
-          id: String(row.id || index + 1),
-          subject: String(row.subject || ''),
-          prompt: String(row.question_text || ''),
-          options: ['A', 'B', 'C', 'D'].map(key => String(row.options?.[key] || '')),
-          answer: -1,
-          explanation: '',
-        })).filter((question: Question) => question.subject && question.prompt && question.options.every(Boolean));
-        if (mapped.length === 0) {
-          // An empty published bank is not a usable server-backed student experience.
-          // Keep original questions available as clearly labelled local practice until
-          // an administrator publishes reviewed questions.
-          setPublishedQuestions(QUESTIONS);
-          setQuestionLoadError(true);
-          return;
-        }
-        setPublishedQuestions(mapped);
-      })
-      .catch(() => {
-        if (!active) return;
-        // Keep the original sample set available when the question API cannot be reached.
+    Promise.allSettled([
+      api.get('/api/cbt/questions'),
+      getCbtQuestionCounts(),
+    ]).then(([questionsResult, countsResult]) => {
+      if (!active) return;
+      if (countsResult.status === 'fulfilled' && countsResult.value && typeof countsResult.value === 'object') {
+        const rawCounts = countsResult.value.counts ?? countsResult.value;
+        setPublishedQuestionCounts(Object.fromEntries(Object.entries(rawCounts).map(([subject, count]) => {
+          const parsed = Number(count);
+          return [subject, Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0];
+        })));
+        setQuestionCountLoadError(false);
+      } else {
+        setPublishedQuestionCounts(null);
+        setQuestionCountLoadError(true);
+      }
+
+      if (questionsResult.status === 'rejected') {
         setPublishedQuestions(QUESTIONS);
         setQuestionLoadError(true);
-      });
+        return;
+      }
+      const rows = Array.isArray(questionsResult.value.data?.items) ? questionsResult.value.data.items : [];
+      const mapped: Question[] = rows.map((row: any, index: number) => ({
+        id: String(row.id || index + 1),
+        subject: String(row.subject || ''),
+        prompt: String(row.question_text || ''),
+        options: ['A', 'B', 'C', 'D'].map(key => String(row.options?.[key] || '')),
+        answer: -1,
+        explanation: '',
+      })).filter((question: Question) => question.subject && question.prompt && question.options.every(Boolean));
+      if (mapped.length === 0) {
+        // An empty published bank is not a usable server-backed student experience.
+        setPublishedQuestions(QUESTIONS);
+        setQuestionLoadError(true);
+        return;
+      }
+      setPublishedQuestions(mapped);
+      setQuestionLoadError(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -209,11 +213,11 @@ export default function CbtPage() {
         : [];
   // When the API is unavailable, retain the standard choices but keep practice disabled;
   // local starter samples are not a substitute for a server-graded question bank.
-  const practiceCountOptions = questionLoadError ? [40, 50] : serverPracticeCountOptions;
+  const practiceCountOptions = questionLoadError || questionCountLoadError ? [40, 50] : serverPracticeCountOptions;
   const effectivePracticeQuestionCount = practiceCountOptions.includes(practiceQuestionCount)
     ? practiceQuestionCount
     : practiceCountOptions[0] ?? 0;
-  const canStartSelectedSubject = !questionLoadError && serverPracticeCountOptions.length > 0;
+  const canStartSelectedSubject = !questionLoadError && !questionCountLoadError && serverPracticeCountOptions.length > 0;
   const poolForSelection = useMemo(
     () => mode === 'mock' ? questionPool : questionPool.filter(question => question.subject === selectedSubject),
     [mode, selectedSubject, questionPool]
@@ -545,7 +549,7 @@ export default function CbtPage() {
           <div className="cbt-hero-copy"><span className="cbt-eyebrow"><span /> JAMB PREPARATION STARTS HERE</span><h1>Prepare with purpose.<br /><em>Practise with confidence.</em></h1><p>Build your confidence with focused subject practice, timed mock tests and clear explanations — designed for Nigerian students preparing for entrance examinations.</p><CbtIdentityGate onReady={handleIdentityReady} /><div className="cbt-hero-actions"><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin('practice', selectedSubject, effectivePracticeQuestionCount)}><BookOpen size={17} /> {starting ? 'Starting…' : 'Start free practice'}</button><button className="cbt-secondary-button" disabled={starting || !studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount)} onClick={() => void begin('mock', 'Use of English', ([40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40))}><Clock3 size={17} /> {starting ? 'Starting…' : 'Try a timed mock'}</button><a className="student-certificates-shortcut" href="#student-certificates-access"><Award size={19} /><span><strong>My Certificates & Achievements</strong><small>Save your name, view awards and download certificates</small></span><ArrowRight size={17} /></a></div>{startError && <p className="cbt-disclaimer" role="alert">{startError}</p>}<div className="cbt-trust-row"><span><ShieldCheck size={16} /> Free starter practice</span><span><CheckCircle2 size={16} /> Instant results</span></div></div>
           <div className="cbt-hero-visual"><div className="cbt-visual-orbit" /><div className="cbt-preview-panel"><div className="cbt-preview-top"><span>EDUKEN CBT</span><span className="cbt-live-pill">PRACTICE</span></div><div className="cbt-preview-title">Your next step<br /><b>starts here.</b></div><div className="cbt-preview-metrics"><div><BookOpen size={18} /><b>Subject practice</b><small>Learn topic by topic</small></div><div><Target size={18} /><b>Timed mock tests</b><small>Build exam confidence</small></div></div><div className="cbt-preview-footer"><span><CheckCircle2 size={15} /> Answer explanations</span><span>Built for mobile</span></div></div><div className="cbt-floating-note"><GraduationCap size={19} /><span><b>Stay consistent</b><small>One practice at a time</small></span></div></div>
         </section>
-        <section className="cbt-subject-section" id="subjects"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">CHOOSE YOUR SUBJECT</span><h2>Start where you need it most.</h2></div><p>Choose a subject to practise, or take a mixed mock to check your current understanding.</p></div>{questionLoadError && <p className="cbt-disclaimer" role="status">The published question bank is currently unavailable. The small local starter set does not meet the 20-question minimum, so server-graded practice and mocks are temporarily disabled until enough reviewed questions are available.</p>}{publishedQuestions !== null && !questionLoadError && questionPool.length === 0 && <p className="cbt-disclaimer" role="status">No questions have been published yet. Your admin can add and approve questions in the CBT Question Bank.</p>}<div className="cbt-practice-count"><label htmlFor="cbt-practice-count">Questions per subject practice</label><select id="cbt-practice-count" className="cbt-count-select" value={effectivePracticeQuestionCount || ""} onChange={event => setPracticeQuestionCount(Number(event.target.value))}>{practiceCountOptions.length ? practiceCountOptions.map(count => <option key={count} value={count}>{count} questions — {estimatedDuration(count)}</option>) : <option value="" disabled>Not enough published questions</option>}</select></div>{!questionLoadError && availablePracticeCount < 20 && <p className="cbt-disclaimer" role="status">{availablePracticeCount === 0 ? "No published questions are available for this subject yet." : "This subject has only " + availablePracticeCount + " published question" + (availablePracticeCount === 1 ? "" : "s") + "."} At least 20 published questions are required for server-graded practice.</p>}<div className="cbt-subject-picker"><div className="cbt-subject-picker-copy"><label htmlFor="cbt-subject-select">Choose a subject to practise</label><p>{SUBJECTS.find(subject => subject.name === selectedSubject)?.detail || "Choose a subject to begin focused practice."}</p></div><select id="cbt-subject-select" className="cbt-count-select cbt-subject-select" value={selectedSubject} onChange={event => setSelectedSubject(event.target.value)}>{SUBJECTS.map(subject => <option key={subject.name} value={subject.name}>{subject.label || subject.name}</option>)}</select><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin("practice", selectedSubject, effectivePracticeQuestionCount)}><BookOpen size={16} /> {starting ? "Starting…" : "Practise selected subject"} <ArrowRight size={15} /></button></div><div className="cbt-mock-banner"><div><span className="cbt-eyebrow">READY FOR A CHALLENGE?</span><h3>Build your mixed mock.</h3><p>Use of English is included automatically. Select exactly three additional subjects.</p><div className="cbt-mock-subjects cbt-mock-subject-selects" aria-label="Choose three additional subjects">{[0, 1, 2].map(index => <label className="cbt-mock-subject-field" key={index} htmlFor={`cbt-mock-subject-${index + 1}`}><span>Subject {index + 1}</span><select id={`cbt-mock-subject-${index + 1}`} className="cbt-count-select" value={mockSubjects[index] || ''} onChange={event => setMockSubjects(previous => previous.map((value, position) => position === index ? event.target.value : value))}><option value="" disabled>Select a subject</option>{SUBJECTS.filter(subject => subject.name !== 'Use of English').map(subject => <option key={subject.name} value={subject.name} disabled={mockSubjects.some((selected, position) => position !== index && selected === subject.name)}>{subject.name}</option>)}</select></label>)}</div><label className="cbt-count-label" htmlFor="cbt-mock-count">Questions per mock</label><select id="cbt-mock-count" className="cbt-count-select" value={[40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40} onChange={event => setMockQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={60}>60 questions — {estimatedDuration(60)}</option><option value={100}>100 questions — {estimatedDuration(100)}</option><option value={180}>180 questions — {estimatedDuration(180)} · Full UTME mock</option></select></div><button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>Start mixed mock <ArrowRight size={16} /></button></div></section>
+        <section className="cbt-subject-section" id="subjects"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">CHOOSE YOUR SUBJECT</span><h2>Start where you need it most.</h2></div><p>Choose a subject to practise, or take a mixed mock to check your current understanding.</p></div>{questionLoadError && <p className="cbt-disclaimer" role="status">The published question bank is currently unavailable. The small local starter set does not meet the 20-question minimum, so server-graded practice and mocks are temporarily disabled until enough reviewed questions are available.</p>}{publishedQuestions !== null && !questionLoadError && questionPool.length === 0 && <p className="cbt-disclaimer" role="status">No questions have been published yet. Your admin can add and approve questions in the CBT Question Bank.</p>}<div className="cbt-practice-count"><label htmlFor="cbt-practice-count">Questions per subject practice</label><select id="cbt-practice-count" className="cbt-count-select" value={effectivePracticeQuestionCount || ""} onChange={event => setPracticeQuestionCount(Number(event.target.value))}>{practiceCountOptions.length ? practiceCountOptions.map(count => <option key={count} value={count}>{count} questions — {estimatedDuration(count)}</option>) : <option value="" disabled>Not enough published questions</option>}</select></div>{questionCountLoadError && <p className="cbt-disclaimer" role="status">Unable to verify the published question count. Refresh the page and try again.</p>}{!questionLoadError && !questionCountLoadError && availablePracticeCount < 20 && <p className="cbt-disclaimer" role="status">{availablePracticeCount === 0 ? "No published questions are available for this subject yet." : "This subject has only " + availablePracticeCount + " published question" + (availablePracticeCount === 1 ? "" : "s") + "."} At least 20 published questions are required for server-graded practice.</p>}<div className="cbt-subject-picker"><div className="cbt-subject-picker-copy"><label htmlFor="cbt-subject-select">Choose a subject to practise</label><p>{SUBJECTS.find(subject => subject.name === selectedSubject)?.detail || "Choose a subject to begin focused practice."}</p></div><select id="cbt-subject-select" className="cbt-count-select cbt-subject-select" value={selectedSubject} onChange={event => setSelectedSubject(event.target.value)}>{SUBJECTS.map(subject => <option key={subject.name} value={subject.name}>{subject.label || subject.name}</option>)}</select><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin("practice", selectedSubject, effectivePracticeQuestionCount)}><BookOpen size={16} /> {starting ? "Starting…" : "Practise selected subject"} <ArrowRight size={15} /></button></div><div className="cbt-mock-banner"><div><span className="cbt-eyebrow">READY FOR A CHALLENGE?</span><h3>Build your mixed mock.</h3><p>Use of English is included automatically. Select exactly three additional subjects.</p><div className="cbt-mock-subjects cbt-mock-subject-selects" aria-label="Choose three additional subjects">{[0, 1, 2].map(index => <label className="cbt-mock-subject-field" key={index} htmlFor={`cbt-mock-subject-${index + 1}`}><span>Subject {index + 1}</span><select id={`cbt-mock-subject-${index + 1}`} className="cbt-count-select" value={mockSubjects[index] || ''} onChange={event => setMockSubjects(previous => previous.map((value, position) => position === index ? event.target.value : value))}><option value="" disabled>Select a subject</option>{SUBJECTS.filter(subject => subject.name !== 'Use of English').map(subject => <option key={subject.name} value={subject.name} disabled={mockSubjects.some((selected, position) => position !== index && selected === subject.name)}>{subject.name}</option>)}</select></label>)}</div><label className="cbt-count-label" htmlFor="cbt-mock-count">Questions per mock</label><select id="cbt-mock-count" className="cbt-count-select" value={[40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40} onChange={event => setMockQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={60}>60 questions — {estimatedDuration(60)}</option><option value={100}>100 questions — {estimatedDuration(100)}</option><option value={180}>180 questions — {estimatedDuration(180)} · Full UTME mock</option></select></div><button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>Start mixed mock <ArrowRight size={16} /></button></div></section>
         <StudentArena />
         <section className="cbt-how-section" id="how-it-works"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">A SIMPLE ROUTINE</span><h2>Practise. Review. Improve.</h2></div></div><div className="cbt-steps"><article><span>01</span><h3>Sign in and set your username</h3><p>Sign in with Google once, then choose one free, unique username that EDUKEN reuses automatically across your CBT activities.</p></article><article><span>02</span><h3>Choose your practice</h3><p>Focus on a subject or build a mixed mock using your selected subjects.</p></article><article><span>03</span><h3>Practise and improve</h3><p>Answer questions, review your results and track progress under your username.</p></article></div><div className="cbt-disclaimer"><ShieldCheck size={18} /><p>EDUKEN CBT is an independent practice resource and is not affiliated with or endorsed by JAMB. Questions shown from the question bank are published only after admin review. If the service is unavailable in preview, original starter samples may be shown; this is not a complete past-question bank or a prediction of the official examination.</p></div></section>
       </main>
