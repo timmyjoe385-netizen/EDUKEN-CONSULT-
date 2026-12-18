@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fingerprintQuestion, parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "../supabase/functions/eduken-api/question-bank-validation.mjs";
+import { fingerprintQuestion, fingerprintQuestionStem, parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "../supabase/functions/eduken-api/question-bank-validation.mjs";
 
 const sample = {
   exam_type: "JAMB", subject: "Use of English", topic: "Grammar", subtopic: "Nouns",
@@ -32,6 +32,29 @@ test("import parser reports duplicate rows and never auto-publishes", () => {
   assert.equal(result.errors.length, 1);
   assert.equal(result.errors[0].type, "duplicate_in_file");
   assert.equal(result.valid[0].question.status, "draft");
+});
+
+test("stem fingerprints ignore topic and option changes so alternate copies are caught", () => {
+  const first = validateQuestionInput(sample).question;
+  const second = validateQuestionInput({
+    ...sample,
+    topic: "A different topic label",
+    options: { A: "another distractor", B: "happiness", C: "a different option", D: "something else" },
+  }).question;
+  assert.notEqual(first.question_fingerprint, second.question_fingerprint);
+  assert.equal(fingerprintQuestionStem(first), fingerprintQuestionStem(second));
+});
+
+test("import parser rejects a repeated stem even when topic and options differ", () => {
+  const variant = {
+    ...sample,
+    topic: "Another topic",
+    options: { A: "another distractor", B: "happiness", C: "a different option", D: "something else" },
+  };
+  const result = parseQuestionImportRows([sample, variant]);
+  assert.equal(result.valid.length, 1);
+  assert.equal(result.errors.length, 1);
+  assert.equal(result.errors[0].type, "duplicate_in_file");
 });
 
 test("status transitions require review and approval before publication", () => {
