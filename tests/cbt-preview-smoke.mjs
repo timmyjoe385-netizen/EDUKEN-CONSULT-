@@ -158,15 +158,17 @@ try {
   const subjectSelect = page.locator("#cbt-subject-select");
   assert.ok(await subjectSelect.count(), "Subject practice must use its separate dropdown.");
   const expectedOptions = (count) => count >= 50 ? ["40", "50"] : count >= 40 ? ["40"] : count >= 20 ? ["20"] : [""];
-  await subjectSelect.selectOption("Economics");
-  assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
-  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), expectedOptions(counts.Economics), "Economics practice options must match its exact published count.");
-  await subjectSelect.selectOption("Use of English");
-  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), expectedOptions(counts["Use of English"]), "Use of English practice options must match its exact published count.");
-  if (counts["Use of English"] < 20) {
-    assert.match((await page.locator(".cbt-disclaimer").allTextContents()).join(" "), /at least 20 published questions are required/i);
+  const allSubjects = ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"];
+  for (const subject of allSubjects) {
+    await subjectSelect.selectOption(subject);
+    assert.equal(await subjectSelect.inputValue(), subject, subject + " must remain selectable.");
+    const actualOptions = await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value));
+    assert.deepEqual(actualOptions, expectedOptions(counts[subject]), subject + " practice options must match its exact published count.");
+    if (counts[subject] < 20) {
+      assert.match((await page.locator(".cbt-disclaimer").allTextContents()).join(" "), /at least 20 published questions are required/i, subject + " must explain why practice is unavailable.");
+    }
   }
-  console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
+  console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention and exact count options for all 11 subjects.");
 } finally {
   await browser.close();
 }
