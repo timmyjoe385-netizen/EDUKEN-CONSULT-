@@ -92,6 +92,10 @@ try {
   assert.equal(questionsResponse.status(), 200, "The deployed preview must load published CBT questions from the isolated API.");
   const payload = await questionsResponse.json();
   assert.ok(Array.isArray(payload.items) && payload.items.length > 0, "Published questions must be available in the preview.");
+  assert.ok(payload.counts && typeof payload.counts === "object" && !Array.isArray(payload.counts), "The public question response must include exact per-subject counts.");
+  for (const subject of ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"]) {
+    assert.ok(Number.isInteger(payload.counts[subject]) && payload.counts[subject] >= 0, "A non-negative published count must be returned for " + subject + ".");
+  }
 
   for (const question of payload.items) {
     assert.equal(Object.hasOwn(question, "correct_option"), false, "The live browser API must not expose the answer key.");
@@ -129,10 +133,15 @@ try {
   await page.locator("#cbt-subject-select").waitFor({ timeout: 10_000 });
   const subjectSelect = page.locator("#cbt-subject-select");
   assert.ok(await subjectSelect.count(), "Subject practice must use its separate dropdown.");
+  const expectedOptions = (count) => count >= 50 ? ["40", "50"] : count >= 40 ? ["40"] : count >= 20 ? ["20"] : [""];
   await subjectSelect.selectOption("Economics");
   assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
+  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), expectedOptions(payload.counts.Economics), "Economics practice options must match its exact published count.");
   await subjectSelect.selectOption("Use of English");
-  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), ["40", "50"], "Practice counts must enforce the 40-question minimum.");
+  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), expectedOptions(payload.counts["Use of English"]), "Use of English practice options must match its exact published count.");
+  if (payload.counts["Use of English"] < 20) {
+    assert.match((await page.locator(".cbt-disclaimer").allTextContents()).join(" "), /at least 20 published questions are required/i);
+  }
   console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
 } finally {
   await browser.close();
