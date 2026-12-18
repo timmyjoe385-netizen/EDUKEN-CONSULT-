@@ -1873,6 +1873,51 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
   expect(authUrl.searchParams.get('redirect_to')).toBe(siteOrigin + '/admin');
 });
 
+test('admin OAuth restores the private dashboard when Supabase returns to the site root', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Supabase may return to the configured site root even when /admin was requested.
+    // This marker represents the same-tab admin sign-in that began before leaving EDUKEN.
+    window.sessionStorage.setItem('eduken_admin_oauth_pending', String(Date.now()));
+  });
+
+  await page.route('**/auth/v1/user', route =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'oauth-admin-fallback-fixture',
+        email: 'admin-fallback@example.test',
+        app_metadata: { provider: 'google', providers: ['google'] },
+        user_metadata: { full_name: 'EDUKEN Admin Test' },
+      }),
+    }),
+  );
+
+  await page.route('**/functions/v1/eduken-api/api/admin/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/api/admin/session')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true }) });
+    }
+    if (path.endsWith('/api/admin/system-settings')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ settings: {} }) });
+    }
+    if (path.endsWith('/api/admin/content/opportunities')) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
+  });
+
+  // Supabase fallback: OAuth tokens arrive on "/" instead of the requested "/admin".
+  await page.goto('/#access_token=fixture-access-token&refresh_token=fixture-refresh-token&expires_in=3600&token_type=bearer', {
+    waitUntil: 'domcontentloaded',
+  });
+
+  await expect(page).toHaveURL(/\\/admin\\/?$/);
+  await expect(page.locator('.admin-shell')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toHaveCount(0);
+  await expect(page.locator('.site')).toHaveCount(0);
+});
+
 test('appearance stays light-only and the removed theme switch is absent', async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem('eduken-theme', 'dark');
