@@ -24,7 +24,8 @@ test("Physics pilot has 50 complete original questions", () => {
 test("Physics pilot follows the approved 5/20/55/20 difficulty mix", () => {
   const actual = Object.fromEntries(["easy","medium","hard","very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
   assert.deepEqual(actual, getDifficultyTargets(50));
-  assert.deepEqual(actual, { easy: 3, medium: 10, hard: 27, very_hard: 10 });
+  assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
+  assert.ok(rows.every(question => question.difficulty !== "easy"), "Hard pilot must not contain easy questions.");
 });
 
 test("Physics pilot has varied syllabus coverage and balanced answer positions", () => {
