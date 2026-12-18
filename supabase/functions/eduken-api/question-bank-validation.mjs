@@ -54,7 +54,7 @@ export function fingerprintQuestionStem(question) {
     question.exam_type,
     question.subject,
     question.question_text,
-  ].map((value) => String(value || "").normalize("NFKC").toLowerCase().replace(/\\s+/g, " ").trim()).join("|");
+  ].map((value) => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()).join("|");
   let a = 0x811c9dc5;
   let b = 0x9e3779b9;
   for (let i = 0; i < canonical.length; i++) {
