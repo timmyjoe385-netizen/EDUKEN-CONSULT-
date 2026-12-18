@@ -1874,6 +1874,10 @@ test('public navigation hides Admin Login while direct /admin keeps the OAuth re
 });
 
 test('admin OAuth restores the private dashboard when Supabase returns to the site root', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-api/public-content', route =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ opportunities: [], admissions: [], updates: [], faqs: [], services: [] }) }),
+  );
+
   await page.addInitScript(() => {
     // Supabase may return to the configured site root even when /admin was requested.
     // This marker represents the same-tab admin sign-in that began before leaving EDUKEN.
