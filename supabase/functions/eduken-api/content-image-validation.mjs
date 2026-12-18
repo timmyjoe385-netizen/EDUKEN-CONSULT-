@@ -27,3 +27,15 @@ export function isAllowedContentImageUrl(value, supabaseUrl) {
       /\.(jpg|png|webp|gif)$/i.test(candidate.pathname);
   } catch { return false; }
 }
+
+export function getContentImageStoragePath(value, supabaseUrl) {
+  if (value === null || value === undefined || value === "") return null;
+  try {
+    const candidate = new URL(String(value));
+    const origin = new URL(String(supabaseUrl)).origin;
+    const prefix = "/storage/v1/object/public/eduken-content-images/";
+    if (candidate.origin !== origin || !candidate.pathname.startsWith(prefix)) return null;
+    const objectPath = candidate.pathname.slice(prefix.length);
+    return /^posts\/[0-9a-f-]+\.(jpg|png|webp|gif)$/i.test(objectPath) ? objectPath : null;
+  } catch { return null; }
+}
