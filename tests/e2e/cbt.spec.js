@@ -162,7 +162,7 @@ test('Google-authenticated students claim one unique EDUKEN username', async ({ 
   expect(claimed).toBe(true);
 });
 
-test('CBT blocks local fallback when it cannot supply the 40-question minimum', async ({ page }) => {
+test('CBT blocks local fallback when it cannot supply the 20-question minimum', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/api/cbt/questions*', route =>
     route.fulfill({
       status: 200,
@@ -175,7 +175,7 @@ test('CBT blocks local fallback when it cannot supply the 40-question minimum', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: /Prepare with purpose/i })).toBeVisible();
-  await expect(page.getByText(/question bank is currently unavailable.*40-question minimum.*temporarily disabled/i)).toBeVisible();
+  await expect(page.getByText(/question bank is currently unavailable.*20-question minimum.*temporarily disabled/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
