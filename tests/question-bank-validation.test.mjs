@@ -39,6 +39,7 @@ test("stem fingerprints ignore topic and option changes so alternate copies are 
   const second = validateQuestionInput({
     ...sample,
     topic: "A different topic label",
+    question_text: "  WHICH   word is a noun?  ",
     options: { A: "another distractor", B: "happiness", C: "a different option", D: "something else" },
   }).question;
   assert.notEqual(first.question_fingerprint, second.question_fingerprint);
