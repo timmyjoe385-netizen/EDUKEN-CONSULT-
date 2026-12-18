@@ -3,8 +3,9 @@
 - Status: **Draft / review required — not published**
 - Exam: JAMB Physics
 - Questions: 50
-- Difficulty split: {"easy":3,"medium":10,"hard":27,"very_hard":10}
+- Difficulty split: {"easy":0,"medium":13,"hard":27,"very_hard":10}
 - Answer-key split: {"A":13,"B":13,"C":12,"D":12}
+- Revision note: the three former easy recall items were replaced with medium application/calculation items to match the current no-easy expansion target; this remains a draft, not a reviewer approval.
 - Exact duplicate stems: 0
 - Four distinct options per item: passed
 - Answer-key format: passed
