@@ -14,7 +14,7 @@
 
 ## Syllabus coverage
 
-The pilot samples the official JAMB Economics syllabus across basic economic concepts, economic systems, demand and supply, price determination, consumer behaviour, production, cost and revenue, market structures, national income, money and inflation, financial institutions, public finance, population and labour, agriculture and industrialisation, market failure, income distribution, balance of payments and international trade.
+The pilot samples the official JAMB Economics syllabus across basic economic concepts, economic systems, demand and supply, price determination, consumer behaviour, production, cost and revenue, market structures, national income, money and inflation, financial institutions, public finance, population and labour, agriculture and industrialisation, corrective taxation, income distribution, balance of payments and international trade.
 
 Official syllabus reference: [JAMB IBASS Economics syllabus](https://ibass.jamb.gov.ng/assets/uploads/Economics.pdf). The IBASS portal is the authoritative JAMB syllabus source.
 
