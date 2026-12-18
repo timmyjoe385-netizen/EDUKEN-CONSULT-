@@ -49,6 +49,22 @@ export function fingerprintQuestion(question) {
   return "qfp-" + a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
 
+export function fingerprintQuestionStem(question) {
+  const canonical = [
+    question.exam_type,
+    question.subject,
+    question.question_text,
+  ].map((value) => String(value || "").normalize("NFKC").toLowerCase().replace(/\\s+/g, " ").trim()).join("|");
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  for (let i = 0; i < canonical.length; i++) {
+    const code = canonical.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    b = Math.imul(b ^ (code + i), 0x85ebca6b) >>> 0;
+  }
+  return "qst-" + a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+
 export function validateQuestionInput(raw, { allowStatus = false } = {}) {
   const question = normalizeQuestionInput(raw);
   const errors = [];
@@ -95,6 +111,7 @@ export function parseQuestionImportRows(rows) {
   const errors = [];
   const valid = [];
   const seen = new Set();
+  const seenStems = new Set();
   rows.forEach((raw, index) => {
     const rowNumber = index + 2;
     const result = validateQuestionInput(raw);
@@ -102,11 +119,13 @@ export function parseQuestionImportRows(rows) {
       errors.push({ row: rowNumber, type: "invalid", errors: result.errors });
       return;
     }
-    if (seen.has(result.question.question_fingerprint)) {
-      errors.push({ row: rowNumber, type: "duplicate_in_file", errors: ["Duplicate question in this import file."] });
+    const stemFingerprint = fingerprintQuestionStem(result.question);
+    if (seen.has(result.question.question_fingerprint) || seenStems.has(stemFingerprint)) {
+      errors.push({ row: rowNumber, type: "duplicate_in_file", errors: ["Duplicate question stem in this import file, even if its topic or options differ."] });
       return;
     }
     seen.add(result.question.question_fingerprint);
+    seenStems.add(stemFingerprint);
     valid.push({ row: rowNumber, question: result.question });
   });
   return { valid, errors, totalRows: rows.length };
