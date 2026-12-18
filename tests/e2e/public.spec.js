@@ -1912,7 +1912,7 @@ test('admin OAuth restores the private dashboard when Supabase returns to the si
     waitUntil: 'domcontentloaded',
   });
 
-  await expect(page).toHaveURL(/\\/admin\\/?$/);
+  await expect(page).toHaveURL(/\/admin\/?$/);
   await expect(page.locator('.admin-shell')).toBeVisible();
   await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toHaveCount(0);
   await expect(page.locator('.site')).toHaveCount(0);
