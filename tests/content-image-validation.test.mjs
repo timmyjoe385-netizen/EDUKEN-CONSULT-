@@ -22,10 +22,12 @@ test("accepts only image URLs from the EDUKEN bucket on the configured Supabase 
   assert.equal(isAllowedContentImageUrl(null,root),true);
 });
 
-test("extracts only generated image objects from the configured EDUKEN bucket", () => {
+test("extracts only generated UUIDv4 image objects from the configured EDUKEN bucket", () => {
   const root = "https://project.supabase.co";
-  assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/123e4567-e89b-12d3-a456-426614174000.png", root), "posts/123e4567-e89b-12d3-a456-426614174000.png");
-  assert.equal(getContentImageStoragePath("https://evil.example/storage/v1/object/public/eduken-content-images/posts/123e4567-e89b-12d3-a456-426614174000.png", root), null);
+  assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/123e4567-e89b-42d3-a456-426614174000.png", root), "posts/123e4567-e89b-42d3-a456-426614174000.png");
+  assert.equal(getContentImageStoragePath("https://evil.example/storage/v1/object/public/eduken-content-images/posts/123e4567-e89b-42d3-a456-426614174000.png", root), null);
   assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/../other.png", root), null);
   assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/user-uploaded.png", root), null);
+  assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/dead-beef.png", root), null);
+  assert.equal(getContentImageStoragePath(root + "/storage/v1/object/public/eduken-content-images/posts/123e4567-e89b-12d3-a456-426614174000.png", root), null);
 });
