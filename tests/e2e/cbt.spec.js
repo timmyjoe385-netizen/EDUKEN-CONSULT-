@@ -21,9 +21,25 @@ test.beforeEach(async ({ page }) => {
     contentType: 'application/json',
     body: JSON.stringify({ profile: { username: 'PlaywrightStudent', created_at: '2026-11-20T00:00:00.000Z' } }),
   }));
+  await page.route('**/functions/v1/cbt-question-counts', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ counts: {
+      'Use of English': 50, Mathematics: 50, Biology: 20, Chemistry: 19, Physics: 40,
+      Government: 50, Economics: 0, 'Literature in English': 40,
+      'Christian Religious Studies': 50, Commerce: 50, 'Principles of Accounts': 50,
+    } }),
+  }));
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: questionRows('default-question', 'Use of English') }),
+    body: JSON.stringify({
+      items: questionRows('default-question', 'Use of English'),
+      counts: {
+        'Use of English': 50, Mathematics: 50, Biology: 20, Chemistry: 19, Physics: 40,
+        Government: 50, Economics: 0, 'Literature in English': 40,
+        'Christian Religious Studies': 50, Commerce: 50, 'Principles of Accounts': 50,
+      },
+    }),
   }));
 });
 
@@ -95,10 +111,19 @@ test('new JAMB subjects appear in practice and mixed-mock selectors', async ({ p
   expect(mockOptions).toContain('Principles of Accounts');
 });
 
-test('CBT question selectors omit the 20-question option', async ({ page }) => {
+test('CBT practice count options follow exact published counts for the selected subject', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
-  await expect(page.locator('#cbt-practice-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 50]);
+  const selector = page.locator('#cbt-practice-count');
+  await expect(selector).toHaveAttribute('data-counts-ready', 'true');
+  await expect(selector).toHaveValue('40');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40', '50']);
+  await page.locator('#cbt-subject-select').selectOption('Biology');
+  await expect(selector).toHaveValue('20');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['20']);
+  await page.locator('#cbt-subject-select').selectOption('Chemistry');
+  await expect(selector).toHaveValue('');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
+  await expect(page.getByText(/at least 20 published questions are required/i)).toBeVisible();
   await expect(page.locator('#cbt-mock-count option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([40, 60, 100, 180]);
 });
 
@@ -147,7 +172,7 @@ test('Google-authenticated students claim one unique EDUKEN username', async ({ 
   expect(claimed).toBe(true);
 });
 
-test('CBT blocks local fallback when it cannot supply the 40-question minimum', async ({ page }) => {
+test('CBT blocks local fallback when it cannot supply the 20-question minimum', async ({ page }) => {
   await page.route('**/functions/v1/eduken-api/api/cbt/questions*', route =>
     route.fulfill({
       status: 200,
@@ -160,7 +185,7 @@ test('CBT blocks local fallback when it cannot supply the 40-question minimum', 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
   await expect(page.getByRole('heading', { name: /Prepare with purpose/i })).toBeVisible();
-  await expect(page.getByText(/question bank is currently unavailable.*40-question minimum.*temporarily disabled/i)).toBeVisible();
+  await expect(page.getByText(/question bank is currently unavailable.*20-question minimum.*temporarily disabled/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   await expect(page.locator('#cbt-practice-count')).toHaveValue('40');
@@ -300,7 +325,7 @@ test('hero timed-mock button sends the displayed default question count', async 
     body: JSON.stringify({ items: [{
       id: 'mock-question-1', subject: 'Use of English', question_text: 'Mock question?',
       options: { A: 'A', B: 'B', C: 'C', D: 'D' },
-    }] }),
+    }], counts: { 'Use of English': 50 } }),
   }));
   let startPayload;
   await page.route('**/api/cbt/start*', async route => {
@@ -546,7 +571,7 @@ test('Finish and see results also warns about unanswered questions', async ({ pa
 test('subject practice remains available when the initial question list contains only another subject', async ({ page }) => {
   await page.route('**/api/cbt/questions*', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ items: [{ id: 'biology-only', subject: 'Biology', question_text: 'Biology question?', options: { A: 'A', B: 'B', C: 'C', D: 'D' } }] }),
+    body: JSON.stringify({ items: [{ id: 'biology-only', subject: 'Biology', question_text: 'Biology question?', options: { A: 'A', B: 'B', C: 'C', D: 'D' } }], counts: { 'Use of English': 40, Biology: 1 } }),
   }));
   let startPayload;
   await page.route('**/api/cbt/start*', async route => {

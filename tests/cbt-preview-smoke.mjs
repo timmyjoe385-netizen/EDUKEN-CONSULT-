@@ -8,7 +8,7 @@ try {
   const apiNetworkEvents = [];
   const scriptAssetResponses = [];
   page.on("request", request => {
-    if (request.url().includes("/functions/v1/eduken-api/")) {
+    if (request.url().includes("/functions/v1/eduken-api/") || request.url().includes("/functions/v1/cbt-question-counts")) {
       const headers = request.headers();
       apiNetworkEvents.push("request " + request.method() + " " + request.url() +
         (request.method() === "OPTIONS" ? " :: origin=" + (headers.origin || "") +
@@ -17,7 +17,7 @@ try {
     }
   });
   page.on("requestfailed", request => {
-    if (request.url().includes("/functions/v1/eduken-api/")) apiNetworkEvents.push("requestfailed " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "unknown"));
+    if ((request.url().includes("/functions/v1/eduken-api/") || request.url().includes("/functions/v1/cbt-question-counts"))) apiNetworkEvents.push("requestfailed " + request.method() + " " + request.url() + " :: " + (request.failure()?.errorText || "unknown"));
   });
   page.on("console", message => {
     if (message.type() === "error") apiNetworkEvents.push("console error " + message.text());
@@ -27,7 +27,7 @@ try {
     if (response.request().resourceType() === "script") {
       scriptAssetResponses.push({ status: response.status(), url: response.url(), contentType: response.headers()["content-type"] || "" });
     }
-    if (response.url().includes("/functions/v1/eduken-api/")) {
+    if (response.url().includes("/functions/v1/eduken-api/") || response.url().includes("/functions/v1/cbt-question-counts")) {
       const headers = response.headers();
       apiNetworkEvents.push("response " + response.status() + " " + response.request().method() + " " + response.url() +
         (response.request().method() === "OPTIONS" ? " :: allow-origin=" + (headers["access-control-allow-origin"] || "") +
@@ -43,10 +43,16 @@ try {
       response.url().includes("/functions/v1/eduken-api/api/cbt/questions"),
     { timeout: 25_000 },
   ).then(response => ({ response }), error => ({ error }));
+  const countsResponsePromise = page.waitForResponse(
+    response => response.request().method() === "GET" &&
+      response.url().includes("/functions/v1/cbt-question-counts"),
+    { timeout: 25_000 },
+  ).then(response => ({ response }), error => ({ error }));
 
   const smokeUrl = new URL(url);
   smokeUrl.searchParams.set("__arena_smoke", String(Date.now()));
   const apiUrl = "https://wpktzogarfqrgkirzdpy.supabase.co/functions/v1/eduken-api/api/cbt/questions";
+  const countsApiUrl = "https://wpktzogarfqrgkirzdpy.supabase.co/functions/v1/cbt-question-counts";
   const preflight = await fetch(apiUrl, {
     method: "OPTIONS",
     headers: {
@@ -66,6 +72,17 @@ try {
   assert.match(corsHeaders["access-control-allow-methods"] || "", /GET/i, "The isolated API must allow GET requests.");
   assert.match(corsHeaders["access-control-allow-headers"] || "", /apikey/i, "The isolated API must allow the Supabase API key header.");
   assert.match(corsHeaders["access-control-allow-headers"] || "", /content-type/i, "The isolated API must allow JSON content type.");
+  const countsPreflight = await fetch(countsApiUrl, {
+    method: "OPTIONS",
+    headers: {
+      Origin: smokeUrl.origin,
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "apikey",
+    },
+  });
+  assert.equal(countsPreflight.status, 200, "The read-only count function must answer browser CORS preflight.");
+  assert.equal(countsPreflight.headers.get("access-control-allow-origin"), "*");
+  assert.match(countsPreflight.headers.get("access-control-allow-methods") || "", /GET/i);
   await page.goto(smokeUrl.toString(), { waitUntil: "domcontentloaded", timeout: 45_000 });
   const arena = page.locator(".student-arena");
   try {
@@ -92,6 +109,17 @@ try {
   assert.equal(questionsResponse.status(), 200, "The deployed preview must load published CBT questions from the isolated API.");
   const payload = await questionsResponse.json();
   assert.ok(Array.isArray(payload.items) && payload.items.length > 0, "Published questions must be available in the preview.");
+  const countsResult = await countsResponsePromise;
+  if (countsResult.error) throw new Error(String(countsResult.error) + "\nCBT count API network events:\n" + apiNetworkEvents.join("\n"));
+  const countsResponse = countsResult.response;
+  assert.equal(countsResponse.status(), 200, "The deployed preview must load exact subject counts.");
+  await page.waitForFunction(() => document.querySelector("#cbt-practice-count")?.getAttribute("data-counts-ready") === "true", { timeout: 10_000 });
+  const countsPayload = await countsResponse.json();
+  const counts = countsPayload.counts;
+  assert.ok(counts && typeof counts === "object" && !Array.isArray(counts), "The count function must return a counts object.");
+  for (const subject of ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"]) {
+    assert.ok(Number.isInteger(counts[subject]) && counts[subject] >= 0, "A non-negative published count must be returned for " + subject + ".");
+  }
 
   for (const question of payload.items) {
     assert.equal(Object.hasOwn(question, "correct_option"), false, "The live browser API must not expose the answer key.");
@@ -129,11 +157,18 @@ try {
   await page.locator("#cbt-subject-select").waitFor({ timeout: 10_000 });
   const subjectSelect = page.locator("#cbt-subject-select");
   assert.ok(await subjectSelect.count(), "Subject practice must use its separate dropdown.");
-  await subjectSelect.selectOption("Economics");
-  assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
-  await subjectSelect.selectOption("Use of English");
-  assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), ["40", "50"], "Practice counts must enforce the 40-question minimum.");
-  console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
+  const expectedOptions = (count) => count >= 50 ? ["40", "50"] : count >= 40 ? ["40"] : count >= 20 ? ["20"] : [""];
+  const allSubjects = ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"];
+  for (const subject of allSubjects) {
+    await subjectSelect.selectOption(subject);
+    assert.equal(await subjectSelect.inputValue(), subject, subject + " must remain selectable.");
+    const actualOptions = await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value));
+    assert.deepEqual(actualOptions, expectedOptions(counts[subject]), subject + " practice options must match its exact published count.");
+    if (counts[subject] < 20) {
+      assert.match((await page.locator(".cbt-disclaimer").allTextContents()).join(" "), /at least 20 published questions are required/i, subject + " must explain why practice is unavailable.");
+    }
+  }
+  console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention and exact count options for all 11 subjects.");
 } finally {
   await browser.close();
 }
