@@ -96,13 +96,14 @@ jobs:
           const comments = await response.json();
           let previewUrl;
           for (const comment of comments) {
+            if (comment.user?.login !== 'cloudflare-workers-and-pages[bot]') continue;
             const encoded = comment.body?.match(/\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)/)?.[1];
             if (!encoded) continue;
             let data;
             try { data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')); } catch { continue; }
             const deployment = data.rows?.find(row => row.commit_hash === process.env.PR_HEAD_SHA);
             const candidate = deployment?.deployment_urls?.find(url => {
-              try { return new URL(url).hostname.endsWith('.workers.dev'); } catch { return false; }
+              try { return /^[a-f0-9]+-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(new URL(url).hostname); } catch { return false; }
             });
             if (candidate) { previewUrl = candidate; break; }
           }
