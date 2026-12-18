@@ -13,7 +13,7 @@ test("Use of English pilot B contains 50 original questions with complete option
     assert.equal(q.subject, "Use of English", `row ${index + 2} subject`);
     assert.ok(q.topic && q.subtopic && q.question_text && q.explanation.length >= 40);
     assert.equal(["A", "B", "C", "D"].map(k => q["option_" + k]).filter(Boolean).length, 4);
-    assert.equal(new Set(["A", "B", "C", "D"].map(k => q["option_" + k].trim().replace(/\\s+/g, " "))).size, 4);
+    assert.equal(new Set(["A", "B", "C", "D"].map(k => q["option_" + k].trim().replace(/\s+/g, " "))).size, 4);
     assert.ok(["A", "B", "C", "D"].includes(q.correct_option));
     assert.equal(q.source_type, "original");
     assert.equal(q.source_name, "EDUKEN original question bank");
@@ -29,7 +29,7 @@ test("Use of English pilot B follows the no-easy 0/13/27/10 target", () => {
 });
 
 test("Use of English pilot B balances answer positions and uses unique stems", () => {
-  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().replace(/\\s+/g, " ").trim());
+  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim());
   assert.equal(new Set(stems).size, rows.length);
   const answerCounts = Object.fromEntries(["A", "B", "C", "D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
