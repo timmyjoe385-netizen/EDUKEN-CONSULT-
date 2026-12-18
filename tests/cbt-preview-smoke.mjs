@@ -8,7 +8,7 @@ try {
   const apiNetworkEvents = [];
   const scriptAssetResponses = [];
   page.on("request", request => {
-    if ((request.url().includes("/functions/v1/eduken-api/") || request.url().includes("/functions/v1/cbt-question-counts")) || request.url().includes("/functions/v1/cbt-question-counts")) {
+    if (request.url().includes("/functions/v1/eduken-api/") || request.url().includes("/functions/v1/cbt-question-counts")) {
       const headers = request.headers();
       apiNetworkEvents.push("request " + request.method() + " " + request.url() +
         (request.method() === "OPTIONS" ? " :: origin=" + (headers.origin || "") +
@@ -27,7 +27,7 @@ try {
     if (response.request().resourceType() === "script") {
       scriptAssetResponses.push({ status: response.status(), url: response.url(), contentType: response.headers()["content-type"] || "" });
     }
-    if (response.url().includes("/functions/v1/eduken-api/")) {
+    if (response.url().includes("/functions/v1/eduken-api/") || response.url().includes("/functions/v1/cbt-question-counts")) {
       const headers = response.headers();
       apiNetworkEvents.push("response " + response.status() + " " + response.request().method() + " " + response.url() +
         (response.request().method() === "OPTIONS" ? " :: allow-origin=" + (headers["access-control-allow-origin"] || "") +
@@ -113,6 +113,7 @@ try {
   if (countsResult.error) throw new Error(String(countsResult.error) + "\nCBT count API network events:\n" + apiNetworkEvents.join("\n"));
   const countsResponse = countsResult.response;
   assert.equal(countsResponse.status(), 200, "The deployed preview must load exact subject counts.");
+  await page.waitForFunction(() => document.querySelector("#cbt-practice-count")?.getAttribute("data-counts-ready") === "true", { timeout: 10_000 });
   const countsPayload = await countsResponse.json();
   const counts = countsPayload.counts;
   assert.ok(counts && typeof counts === "object" && !Array.isArray(counts), "The count function must return a counts object.");
