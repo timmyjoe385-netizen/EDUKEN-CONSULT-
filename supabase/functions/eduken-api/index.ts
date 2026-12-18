@@ -12,7 +12,7 @@ import { normalizeContentDeadline } from "./content-deadline-validation.mjs";
 import { runContentSaveSideEffects } from "./content-save-side-effects.mjs";
 import { parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
-import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
+import { CBT_OPTIONAL_SUBJECTS, validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
@@ -33,6 +33,7 @@ const url = Deno.env.get("SUPABASE_URL")!;
 const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!);
 const db = createClient(url, secretKeys.default);
 const ADMIN_EMAILS = new Set(["timmyjoe385@gmail.com", "edukenconsult00@gmail.com"]);
+const CBT_ALL_SUBJECTS = ["Use of English", ...CBT_OPTIONAL_SUBJECTS];
 const CONTENT_TABLES = new Set(["opportunities", "admissions", "updates", "faqs", "services"]);
 const DEFAULT_SYSTEM_SETTINGS = {
   subscriberNotificationsEnabled: true,
@@ -3991,9 +3992,19 @@ Deno.serve(async (req) => {
         const value = params.get(key)?.trim();
         if (value) query = query.eq(key, value);
       }
-      const { data, error } = await query;
+      const [{ data, error }, counts] = await Promise.all([
+        query,
+        Promise.all(CBT_ALL_SUBJECTS.map(async subject => {
+          const { count, error: countError } = await db.from("cbt_questions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "published")
+            .eq("subject", subject);
+          if (countError) throw countError;
+          return [subject, count ?? 0] as const;
+        })),
+      ]);
       if (error) throw error;
-      return json({ items: data ?? [] });
+      return json({ items: data ?? [], counts: Object.fromEntries(counts) });
     }
 
     const adminContent = path.match(/^\/api\/admin\/content\/([^/]+)(?:\/([^/]+))?$/);
