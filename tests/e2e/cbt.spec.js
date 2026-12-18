@@ -114,6 +114,7 @@ test('new JAMB subjects appear in practice and mixed-mock selectors', async ({ p
 test('CBT practice count options follow exact published counts for the selected subject', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
+  await expect(selector).toHaveAttribute('data-counts-ready', 'true');
   await expect(selector).toHaveValue('40');
   await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40', '50']);
   await page.locator('#cbt-subject-select').selectOption('Biology');
