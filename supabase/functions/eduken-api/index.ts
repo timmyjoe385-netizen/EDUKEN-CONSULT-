@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
-import { validateContentImageUpload, isAllowedContentImageUrl } from "./content-image-validation.mjs";
+import { validateContentImageUpload, isAllowedContentImageUrl, getContentImageStoragePath } from "./content-image-validation.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
 import { isOpportunityVerified, validateOpportunityVerification } from "./opportunity-verification-validation.mjs";
@@ -4097,7 +4097,7 @@ Deno.serve(async (req) => {
         let previousEditorialItem: any = null;
         if (table === "admissions" || table === "updates") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published")
+            .select("is_published,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4106,7 +4106,7 @@ Deno.serve(async (req) => {
         }
         if (table === "opportunities") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published,notify_on_publish,verified,official_source,deadline,category")
+            .select("is_published,notify_on_publish,verified,official_source,deadline,category,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4118,6 +4118,18 @@ Deno.serve(async (req) => {
         const { data, error } = await db.from(table).update(b).eq("id", id).select().maybeSingle();
         if (error) throw error;
         if (!data) return json({ error: "Record not found." }, 404);
+        let imageCleanupWarning: string | null = null;
+        const previousImageUrl = table === "opportunities" ? previousOpportunity?.image_url : previousEditorialItem?.image_url;
+        if (["opportunities", "admissions", "updates"].includes(table) && previousImageUrl && previousImageUrl !== data.image_url) {
+          const oldPath = getContentImageStoragePath(previousImageUrl, url);
+          if (oldPath) {
+            const { error: cleanupError } = await db.storage.from("eduken-content-images").remove([oldPath]);
+            if (cleanupError) {
+              console.error("Could not remove replaced EDUKEN content image.", cleanupError.message);
+              imageCleanupWarning = "The post was saved, but its previous image could not be removed from storage.";
+            }
+          }
+        }
         let warnings: string[] = [];
         if (table === "opportunities") {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [];
@@ -4152,11 +4164,28 @@ Deno.serve(async (req) => {
             warning: "Subscriber notifications could not be completed.",
           }]);
         }
-        return json({ ok: true, ...(warnings.length ? { warnings } : {}) });
+        return json({ ok: true, ...((warnings.length || imageCleanupWarning) ? { warnings: [...warnings, ...(imageCleanupWarning ? [imageCleanupWarning] : [])] } : {}) });
       }
       if (req.method === "DELETE" && id) {
+        let imageUrl: string | null = null;
+        if (["opportunities", "admissions", "updates"].includes(table)) {
+          const { data: existing, error: readError } = await db.from(table).select("image_url").eq("id", id).maybeSingle();
+          if (readError) throw readError;
+          if (!existing) return json({ error: "Record not found." }, 404);
+          imageUrl = existing.image_url || null;
+        }
         const { error } = await db.from(table).delete().eq("id", id);
         if (error) throw error;
+        if (imageUrl) {
+          const storagePath = getContentImageStoragePath(imageUrl, url);
+          if (storagePath) {
+            const { error: cleanupError } = await db.storage.from("eduken-content-images").remove([storagePath]);
+            if (cleanupError) {
+              console.error("Could not remove deleted EDUKEN content image.", cleanupError.message);
+              return json({ ok: true, warnings: ["The post was deleted, but its image could not be removed from storage."] });
+            }
+          }
+        }
         return json({ ok: true });
       }
     }
