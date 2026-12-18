@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
@@ -74,9 +75,43 @@ jobs:
         run: |
           npx playwright install chromium
           node tests/cbt-preview-smoke.mjs
+      - name: Resolve Cloudflare PR-specific preview URL
+        id: resolve-preview
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_OUTPUT"
+          const api = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${process.env.PR_NUMBER}/comments?per_page=100`;
+          const response = await fetch(api, {
+            headers: {
+              authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+              accept: 'application/vnd.github+json',
+              'x-github-api-version': '2022-11-28',
+            },
+          });
+          if (!response.ok) throw new Error(`Could not read PR comments: HTTP ${response.status}`);
+          const comments = await response.json();
+          let previewUrl;
+          for (const comment of comments) {
+            const encoded = comment.body?.match(/\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)/)?.[1];
+            if (!encoded) continue;
+            let data;
+            try { data = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')); } catch { continue; }
+            const deployment = data.rows?.find(row => row.commit_hash === process.env.PR_HEAD_SHA);
+            const candidate = deployment?.deployment_urls?.find(url => {
+              try { return new URL(url).hostname.endsWith('.workers.dev'); } catch { return false; }
+            });
+            if (candidate) { previewUrl = candidate; break; }
+          }
+          if (!previewUrl) throw new Error(`No Cloudflare preview URL found for PR head ${process.env.PR_HEAD_SHA}. Refusing to test the shared preview Worker instead.`);
+          console.log(`url=${previewUrl}`);
+          NODE
       - name: Verify deployed public preview in mobile Chromium
         env:
-          EDUKEN_PREVIEW_URL: https://eduken-consult-preview.timmyjoe385.workers.dev/
+          EDUKEN_PREVIEW_URL: ${{ steps.resolve-preview.outputs.url }}
           GITHUB_SHA: ${{ github.sha }}
         run: node tests/deployed-preview-smoke.mjs
       - name: Upload deployed-preview mobile screenshot
