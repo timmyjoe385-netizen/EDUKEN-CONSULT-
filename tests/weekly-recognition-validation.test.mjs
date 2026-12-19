@@ -150,8 +150,10 @@ test("recognition admin shows pending names and requires verification before app
   assert.match(admin, /certificate_name_status/);
   assert.match(admin, /Name submitted · awaiting admin verification/);
   assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /candidate\.certificate_name_confirmed \|\| busy === candidate\.user_id/);
-  assert.match(admin, /Verify name/);
+  assert.match(admin, /Approve name & issue certificate/);
+  assert.match(admin, /weekly-recognition\\/verify-name/);
+  assert.match(admin, /weekly-recognition\\/approve/);
+  assert.match(admin, /candidate\.certificate_name_status !== "pending"/);
 });
 
 test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
