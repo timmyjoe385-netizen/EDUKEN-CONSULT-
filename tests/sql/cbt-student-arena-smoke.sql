@@ -16,7 +16,7 @@ with week as (
   select date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos' as starts_at
 )
 insert into public.cbt_attempts (user_id, mode, subject, score, total, duration_seconds, submitted_at)
-select v.user_id, v.mode, v.subject, v.score, v.total, v.duration_seconds, week.starts_at + v.offset
+select v.user_id, v.mode, v.subject, v.score, v.total, v.duration_seconds, week.starts_at + v.submitted_offset
 from week
 cross join (values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'::uuid, 'mock'::text, 'Mixed mock'::text, 170, 180, 7000, interval '90 minutes'),
@@ -24,7 +24,7 @@ cross join (values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'::uuid, 'mock'::text, 'Mixed mock'::text, 150, 180, 7000, interval '2 hours'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'::uuid, 'mock'::text, 'Mixed mock'::text, 145, 180, 7050, interval '1 hour'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'::uuid, 'mock'::text, 'Mixed mock'::text, 146, 180, 7040, interval '2 hours')
-) as v(user_id,mode,subject,score,total,duration_seconds,offset);
+) as v(user_id,mode,subject,score,total,duration_seconds,submitted_offset);
 
 do $$
 declare
