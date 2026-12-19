@@ -12,6 +12,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
     ],
   };
   let savedSettings = null;
+  let settingsWriteRequests = 0;
   let authorizationUrl = '';
   let appRoot = '';
 
@@ -34,8 +35,8 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
     contentType: 'application/json',
     body: JSON.stringify({ highlights: initialHighlights }),
   }));
-  await page.route('**/functions/v1/eduken-api/api/admin/**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
+  await page.route('**/api/admin/**', async route => {
+    const pathname = new URL(route.request().url()).pathname.replace(/\\/+$/, '');
     if (pathname.endsWith('/session')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true }) });
     }
@@ -52,7 +53,9 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
       });
     }
     if (pathname.endsWith('/system-settings') && route.request().method() === 'PUT') {
-      savedSettings = route.request().postDataJSON().settings;
+      settingsWriteRequests += 1;
+      const payload = route.request().postDataJSON();
+      savedSettings = payload?.settings ?? payload;
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -88,6 +91,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
   await page.getByLabel('Highlight 1 value').fill('12');
   await page.getByRole('button', { name: 'Save homepage highlights' }).click();
 
+  await expect.poll(() => settingsWriteRequests).toBe(1);
   await expect.poll(() => savedSettings?.homepageHighlights?.items?.[0]?.value).toBe('12');
   expect(savedSettings.subscriberNotificationsEnabled).toBe(true);
   expect(savedSettings.deadlineEmailAlertsEnabled).toBe(true);
