@@ -47,15 +47,15 @@ page.on('response', response => {
 });
 
 try {
+  const highlightsResponsePromise = page.waitForResponse(
+    response => response.request().method() === 'GET' && response.url().includes('/api/public/community-highlights'),
+    { timeout: 25000 },
+  ).then(response => ({ response }), error => ({ error }));
   const response = await page.goto(target.toString(), { waitUntil: 'domcontentloaded', timeout: 60000 });
   if (!response || !response.ok()) {
     throw new Error(`Preview returned HTTP ${response?.status() ?? 'no response'}.`);
   }
 
-  const highlightsResponsePromise = page.waitForResponse(
-    response => response.request().method() === 'GET' && response.url().includes('/api/public/community-highlights'),
-    { timeout: 25000 },
-  ).then(response => ({ response }), error => ({ error }));
   await page.locator('.hero h1').waitFor({ state: 'visible', timeout: 45000 });
   await page.waitForTimeout(1200);
 
