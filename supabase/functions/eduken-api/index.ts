@@ -4142,16 +4142,24 @@ Deno.serve(async (req) => {
     if (cbtMonitoring) {
       await requireAdmin(req);
       if (req.method !== "GET") return json({ error: "Method not allowed." }, 405);
-      const [profilesResult, attemptsResult, subjectScoresResult, sessionsResult] = await Promise.all([
-        db.from("cbt_student_profiles").select("user_id,username").order("username").limit(2000),
-        db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds").not("user_id", "is", null).order("submitted_at", { ascending: false }).limit(10000),
-        db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds").order("submitted_at", { ascending: false }).limit(20000),
-        db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at").not("user_id", "is", null).limit(10000),
-      ]);
-      for (const result of [profilesResult, attemptsResult, subjectScoresResult, sessionsResult]) {
+      const params = new URL(req.url).searchParams;
+      const page = Math.max(0, Math.min(100000, Number.parseInt(params.get("page") || "0", 10) || 0));
+      const pageSize = Math.max(10, Math.min(50, Number.parseInt(params.get("limit") || "25", 10) || 25));
+      const search = (params.get("q") || "").trim().replace(/[,%()]/g, " ").slice(0, 80);
+      let profileQuery = db.from("cbt_student_profiles").select("user_id,username", { count: "exact" }).order("username");
+      if (search) profileQuery = profileQuery.ilike("username", `%${search}%`);
+      const profilesResult = await profileQuery.range(page * pageSize, page * pageSize + pageSize - 1);
+      if (profilesResult.error) throw profilesResult.error;
+      const profiles = profilesResult.data ?? [];
+      const userIds = profiles.map((profile: any) => profile.user_id).filter(Boolean);
+      const [attemptsResult, subjectScoresResult, sessionsResult] = userIds.length ? await Promise.all([
+        db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(10000),
+        db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(20000),
+        db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at").in("user_id", userIds).limit(10000),
+      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+      for (const result of [attemptsResult, subjectScoresResult, sessionsResult]) {
         if (result.error) throw result.error;
       }
-      const profiles = profilesResult.data ?? [];
       const attempts = attemptsResult.data ?? [];
       const subjectScores = subjectScoresResult.data ?? [];
       const sessions = sessionsResult.data ?? [];
@@ -4198,10 +4206,17 @@ Deno.serve(async (req) => {
       const active7d = rows.filter((student: any) => student.last_active && now - Date.parse(student.last_active) <= 7 * day).length;
       return json({
         summary: {
-          students: profiles.length, attempts: attempts.length, questions: allQuestions,
+          students: profilesResult.count ?? 0, page_students: profiles.length, attempts: attempts.length, questions: allQuestions,
           average_accuracy: allQuestions ? Math.round(allCorrect / allQuestions * 10000) / 100 : 0,
           active_7d: active7d,
           incomplete: rows.reduce((sum: number, student: any) => sum + student.incomplete_attempts, 0),
+        },
+        pagination: { page, page_size: pageSize, total_students: profilesResult.count ?? 0, total_pages: Math.ceil((profilesResult.count ?? 0) / pageSize), search },
+        data_scope: "Summary activity metrics describe the students on this page only; registered student count and pagination totals are global.",
+        truncation: {
+          attempts: attempts.length === 10000,
+          subject_scores: subjectScores.length === 20000,
+          sessions: sessions.length === 10000,
         },
         students: rows,
       });
