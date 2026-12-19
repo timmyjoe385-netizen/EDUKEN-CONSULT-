@@ -67,6 +67,11 @@ test("certificate QR opens the canonical public verification page", () => {
   const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
   assert.doesNotMatch(publicVerifyHandler, /certificate_name_snapshot/);
+  assert.doesNotMatch(publicVerifyHandler, /score|percentage/);
+  const studentCertificatesHandler = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
+  assert.doesNotMatch(studentCertificatesHandler, /score|percentage/);
+  assert.doesNotMatch(studentUi, /award\.score|award\.total|award\.percentage/);
+  assert.doesNotMatch(verificationPage, /certificate\.score|certificate\.total|certificate\.percentage|<dt>Result<\/dt>/);
   assert.match(app, /CertificateVerificationPage/);
   assert.match(app, /A-Za-z0-9/);
 });
@@ -242,8 +247,8 @@ test("issued certificate artwork uses the immutable approved name snapshot", () 
 test("student certificate API does not select a recognition label absent from weekly award records", () => {
   const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
   const certificatesRoute = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
-  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status/);
-  assert.doesNotMatch(certificatesRoute, /recognition_label/);
+  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,status,issued_at,created_at/);
+  assert.doesNotMatch(certificatesRoute, /score|percentage|recognition_label/);
 });
 
 
@@ -253,8 +258,8 @@ test("public champions and certificate verification queries use columns present 
   const verify = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/admin/browser-push-test"')[0] || "";
   assert.match(champions, /username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at/);
   assert.doesNotMatch(champions, /recognition_label/);
-  assert.match(verify, /certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at/);
-  assert.doesNotMatch(verify, /recognition_label/);
+  assert.match(verify, /certificate_id,week_start,week_end,award_rank,status,issued_at/);
+  assert.doesNotMatch(verify, /score|percentage|recognition_label/);
 });
 
 

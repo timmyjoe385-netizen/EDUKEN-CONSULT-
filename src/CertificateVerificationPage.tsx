@@ -7,9 +7,6 @@ type VerifiedCertificate = {
   week_start: string;
   week_end: string;
   award_rank: number;
-  score: number;
-  total: number;
-  percentage: number;
   status: string;
   issued_at?: string | null;
 };
@@ -78,7 +75,6 @@ export default function CertificateVerificationPage() {
             <div><dt>Recognition</dt><dd>{rankLabel(certificate.award_rank)}</dd></div>
             <div><dt>Competition</dt><dd>EDUKEN Weekly CBT Competition</dd></div>
             <div><dt>Award period</dt><dd>{formatDate(certificate.week_start)} – {formatDate(certificate.week_end)}</dd></div>
-            <div><dt>Result</dt><dd>{certificate.score}/{certificate.total} ({Number(certificate.percentage).toFixed(2)}%)</dd></div>
             <div><dt>Certificate ID</dt><dd className="certificate-verification-id">{certificate.certificate_id}</dd></div>
             <div><dt>Record status</dt><dd>Approved / issued</dd></div>
             {certificate.issued_at && <div><dt>Issue date</dt><dd>{new Date(certificate.issued_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}</dd></div>}
