@@ -22,7 +22,6 @@ for (const subject of subjects) {
     await expect(page).toHaveTitle(subject.title);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
     await expect(page.getByRole('heading', { level: 1, name: `JAMB ${subject.name} CBT Practice` })).toBeVisible();
-    await expect(page.locator('.cbt-subject-topic-list li')).toHaveCount(await page.locator('.cbt-subject-topic-list li').count());
     expect(await page.locator('.cbt-subject-topic-list li').count()).toBeGreaterThanOrEqual(6);
     await expect(page.locator('.cbt-subject-related-grid a')).toHaveCount(10);
     await expect(page.locator('#eduken-page-schema')).toHaveCount(1);
