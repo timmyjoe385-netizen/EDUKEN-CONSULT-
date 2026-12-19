@@ -26,13 +26,14 @@ jobs:
         shell: bash
         env:
           CRON_SECRET: ${{ secrets.EDUKEN_PRODUCTION_PAYMENT_NOTIFICATIONS_CRON_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.EDUKEN_PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$CRON_SECRET" ]; then
+          if [ -z "$CRON_SECRET" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Production payment notification retry is dormant: production cron secret is not configured."
+            echo "Production payment notification retry is dormant: required production credentials are not configured."
             exit 0
           fi
-          if [ "${#CRON_SECRET}" -lt 32 ]; then
+          if [ "${#CRON_SECRET}" -lt 32 ] || [[ ! "$SUPABASE_ANON_KEY" =~ ^eyJ ]]; then
             echo "Production cron secret must be at least 32 characters."
             exit 1
           fi
@@ -42,9 +43,12 @@ jobs:
         shell: bash
         env:
           CRON_SECRET: ${{ secrets.EDUKEN_PRODUCTION_PAYMENT_NOTIFICATIONS_CRON_SECRET }}
+          SUPABASE_ANON_KEY: ${{ secrets.EDUKEN_PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
           curl --fail-with-body --silent --show-error --max-time 60 \
             --request POST "https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/api/internal/payment-notifications/process" \
-            --header "Authorization: Bearer $CRON_SECRET" \
+            --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "X-EDUKEN-Cron-Secret: $CRON_SECRET" \
             --header "Content-Type: application/json" \
             --data '{}'
