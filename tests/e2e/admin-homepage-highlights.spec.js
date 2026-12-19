@@ -76,8 +76,12 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
   appRoot = new URL('/', page.url()).toString();
   await page.getByRole('button', { name: /Continue with Google/i }).click({ noWaitAfter: true });
   await expect.poll(() => authorizationUrl).toContain('/auth/v1/authorize');
+  expect(new URL(new URL(authorizationUrl).searchParams.get('redirect_to')).pathname).toBe('/admin');
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).not.toBeNull();
   await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/admin');
   await expect(page.locator('.admin-shell')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).toBeNull();
 
   await page.getByRole('button', { name: /Manage System/i }).click();
   await expect(page.getByRole('heading', { name: 'Homepage highlights' })).toBeVisible();
