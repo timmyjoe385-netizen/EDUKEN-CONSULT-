@@ -4775,6 +4775,12 @@ html[data-theme="dark"] .hub-empty-state p { color: #b4c7b8; }
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+/* Keep source links on their own row so they cannot collide with verification badges. */
+.newsroom-route .update-card__signals > a,
+.newsroom-page .update-card__signals > a {
+  flex: 0 0 100%;
+  width: fit-content;
+}
  .newsroom-route .update-card__signals .verified-pill,
 .newsroom-route .update-card__signals .source-pill,
 .newsroom-route .update-card__signals > a,
