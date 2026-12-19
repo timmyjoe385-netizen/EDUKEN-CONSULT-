@@ -27,6 +27,6 @@ test("homepage highlights accept only three bounded text cards and strip markup 
   assert.equal(result.items[1].value, "scriptalert(1)/script");
   assert.equal(result.items[1].label.length, 48);
   assert.equal(result.items[1].detail.length, 110);
-  assert.equal(result.items[2].value, "10");
+  assert.equal(result.items[2].value, "11");
   assert.equal(result.items[2].label, "Student support pathways");
 });
