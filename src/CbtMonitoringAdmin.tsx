@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
 
@@ -29,18 +29,27 @@ export default function CbtMonitoringAdmin() {
   const [selected, setSelected] = useState('');
   const [sort, setSort] = useState<'recent' | 'accuracy' | 'attempts'>('recent');
   const [page, setPage] = useState(0);
+  const requestSequence = useRef(0);
 
   const load = async (requestedPage = page, requestedSearch = search) => {
+    const requestId = ++requestSequence.current;
     setLoading(true); setError('');
     try {
       const query = new URLSearchParams({ page: String(requestedPage), limit: '25', q: requestedSearch.trim() });
       const result = await api.get('/api/admin/cbt-monitoring?' + query.toString());
-      setData(result.data as Payload);
+      if (requestId === requestSequence.current) setData(result.data as Payload);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load CBT monitoring.');
-    } finally { setLoading(false); }
+      if (requestId === requestSequence.current) {
+        setError(reason instanceof Error ? reason.message : 'Could not load CBT monitoring.');
+      }
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false);
+    }
   };
-  useEffect(() => { void load(page, search); }, [page, search]);
+  useEffect(() => {
+    void load(page, search);
+    return () => { requestSequence.current += 1; };
+  }, [page, search]);
 
   const students = useMemo(() => {
     const rows = [...(data?.students || [])];
