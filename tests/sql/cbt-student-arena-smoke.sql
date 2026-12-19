@@ -11,14 +11,20 @@ insert into public.cbt_student_profiles (user_id, username) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'arena_improved'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'arena_consistent');
 
--- Anchor fixtures inside the current week. Hour offsets from now() can cross
--- the Monday week boundary when CI runs shortly after midnight UTC.
-insert into public.cbt_attempts (user_id, mode, subject, score, total, duration_seconds, submitted_at) values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'mock', 'Mixed mock', 170, 180, 7000, date_trunc('week', now()) + interval '90 minutes'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 120, 180, 7100, date_trunc('week', now()) + interval '1 hour'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 150, 180, 7000, date_trunc('week', now()) + interval '2 hours'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 145, 180, 7050, date_trunc('week', now()) + interval '1 hour'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 146, 180, 7040, date_trunc('week', now()) + interval '2 hours');
+-- Anchor fixtures to the actual Nigeria-local Monday boundary used by the live arena.
+with week as (
+  select date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos' as starts_at
+)
+insert into public.cbt_attempts (user_id, mode, subject, score, total, duration_seconds, submitted_at)
+select v.user_id, v.mode, v.subject, v.score, v.total, v.duration_seconds, week.starts_at + v.submitted_offset
+from week
+cross join (values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'::uuid, 'mock'::text, 'Mixed mock'::text, 170, 180, 7000, interval '90 minutes'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'::uuid, 'mock'::text, 'Mixed mock'::text, 120, 180, 7100, interval '1 hour'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'::uuid, 'mock'::text, 'Mixed mock'::text, 150, 180, 7000, interval '2 hours'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'::uuid, 'mock'::text, 'Mixed mock'::text, 145, 180, 7050, interval '1 hour'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'::uuid, 'mock'::text, 'Mixed mock'::text, 146, 180, 7040, interval '2 hours')
+) as v(user_id,mode,subject,score,total,duration_seconds,submitted_offset);
 
 do $$
 declare

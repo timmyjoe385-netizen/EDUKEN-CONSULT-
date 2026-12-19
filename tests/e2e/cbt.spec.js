@@ -607,6 +607,32 @@ test('signed-in students without a username are blocked while still seeing perso
 });
 
 
+test('Student Arena clearly separates completed-week certificate winners from the live current-week competition', async ({ page }) => {
+  await page.route('**/api/cbt/weekly-champions', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ champions: [
+      { username_snapshot: 'first_winner', week_start: '2026-12-07', week_end: '2026-12-13', award_rank: 1, score: 153, total: 180, percentage: 85 },
+      { username_snapshot: 'second_winner', week_start: '2026-12-07', week_end: '2026-12-13', award_rank: 2, score: 140, total: 180, percentage: 77.78 },
+    ] }),
+  }));
+  await page.route('**/api/cbt/arena/champions', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ champions: [] }),
+  }));
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+
+  const official = page.getByRole('region', { name: 'Latest completed week official certificate winners' });
+  await expect(official.getByRole('heading', { name: "Latest completed week's Top 3 🏆" })).toBeVisible();
+  await expect(official).toContainText('@first_winner');
+  await expect(official).toContainText('@second_winner');
+  await expect(official).toContainText('Awaiting approval');
+  await expect(official).toContainText('live standings for the current week');
+
+  const live = page.getByRole('region', { name: "This week's champions" });
+  await expect(live).toContainText('Live competition:');
+  await expect(live).toContainText('Qualifying 180-question mocks');
+});
+
 test('Student Arena displays the three public-safe weekly champion categories', async ({ page }) => {
   await page.route('**/api/cbt/arena/champions', route => route.fulfill({
     status: 200,

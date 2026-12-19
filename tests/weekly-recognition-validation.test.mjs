@@ -119,7 +119,7 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
   assert.match(arena, /\/api\/cbt\/weekly-champions/);
   assert.match(arena, /EDUKEN RECOGNITION/);
-  assert.match(arena, /Weekly Top 3/);
+  assert.match(arena, /Latest completed week.s Top 3/);
   assert.match(arena, /username_snapshot/);
 });
 
