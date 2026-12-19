@@ -17,9 +17,6 @@ type CertificateAward = {
   week_end: string;
   award_rank: number;
   recognition_label?: string | null;
-  score: number;
-  total: number;
-  percentage: number;
   status: string;
   issued_at?: string | null;
   is_test?: boolean;
@@ -211,7 +208,7 @@ export default function StudentCertificates() {
         certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
         certificate_name_confirmed_at: result.data?.submission?.status === "verified" ? (result.data?.submission?.submitted_at || new Date().toISOString()) : null,
       } : current);
-      setNotice("Your certificate name is confirmed. If you qualify for a weekly award, EDUKEN will process your certificate automatically.");
+      setNotice(result.data?.submission?.status === "verified" ? "Your certificate name has been submitted and is awaiting EDUKEN admin approval. You do not need to submit it again." : "Your certificate name has been submitted. EDUKEN will review it before issuing any certificate.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
@@ -236,9 +233,6 @@ export default function StudentCertificates() {
       week_end: "2026-12-16",
       award_rank: 0,
       recognition_label: "TEST — NOT AN OFFICIAL AWARD",
-      score: 0,
-      total: 0,
-      percentage: 0,
       status: "test",
       is_test: true,
     });
@@ -323,10 +317,10 @@ export default function StudentCertificates() {
 
     const startDate = new Date(selected.week_start + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     const endDate = new Date(selected.week_end + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const weekAndScore = selected.is_test
+    const weekAndPeriod = selected.is_test
       ? "DEMONSTRATION ONLY — NO COMPETITION PERIOD"
       : "Competition period: " + startDate + " – " + endDate;
-    text(weekAndScore, 770, 739, fitText(weekAndScore, 690, 25, 15, "Georgia"), "#171717");
+    text(weekAndPeriod, 770, 739, fitText(weekAndPeriod, 690, 25, 15, "Georgia"), "#171717");
 
     ctx.drawImage(qrImage, 29, 850, 126, 126);
     // Keep the verification instruction and branded frame from the master artwork.
@@ -516,7 +510,7 @@ export default function StudentCertificates() {
               <div className="student-certificate-info">
                 <strong>{awardLabel(award.award_rank, award.recognition_label)}</strong>
                 <span>{new Date(award.week_start + "T00:00:00").toLocaleDateString("en-NG")} – {new Date(award.week_end + "T00:00:00").toLocaleDateString("en-NG")}</span>
-                <small>{award.score}/{award.total} · {Number(award.percentage).toFixed(2)}% · {award.certificate_id}</small>
+                <small>{award.certificate_id}</small>
               </div>
               <button type="button" onClick={() => setSelected(award)}>Open certificate</button>
             </article>

@@ -3617,7 +3617,7 @@ Deno.serve(async (req) => {
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
+        .select("certificate_id,week_start,week_end,award_rank,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
       if (error) throw error;
       if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
@@ -3692,7 +3692,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,status,issued_at,created_at")
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
@@ -3779,7 +3779,7 @@ Deno.serve(async (req) => {
       const { data: submissions, error: submissionsError } = userIds.length
         ? await db.from("cbt_certificate_name_submissions")
           .select("user_id,submitted_name,status,submitted_at,submission_source")
-          .in("user_id", userIds).in("status", ["pending", "verified"])
+          .in("user_id", userIds).in("status", ["pending", "verified", "rejected"])
           .order("submitted_at", { ascending: false })
         : { data: [], error: null };
       if (submissionsError) throw submissionsError;
@@ -3792,7 +3792,12 @@ Deno.serve(async (req) => {
         : { data: [], error: null };
       if (awardsError) throw awardsError;
       const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
-      const submissionMap = new Map((submissions ?? []).map((row: any) => [row.user_id, row]));
+      // Results are newest-first. Keep the first submission per student so an
+      // older pending/verified row cannot overwrite the latest decision.
+      const submissionMap = new Map<string, any>();
+      for (const submission of submissions ?? []) {
+        if (!submissionMap.has(submission.user_id)) submissionMap.set(submission.user_id, submission);
+      }
       const awardMap = new Map((awards ?? []).map((row: any) => [row.user_id, row]));
       return json({ candidates: (data ?? []).map((row: any) => {
         const profile = profileMap.get(row.user_id);
@@ -3800,9 +3805,11 @@ Deno.serve(async (req) => {
         const award = awardMap.get(row.user_id);
         return {
           ...row,
-          certificate_name: submission?.submitted_name ?? profile?.certificate_name ?? null,
+          certificate_name: profile?.certificate_name_confirmed_at
+            ? profile.certificate_name ?? null
+            : submission?.submitted_name ?? profile?.certificate_name ?? null,
           certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at),
-          certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
+          certificate_name_status: profile?.certificate_name_confirmed_at ? "verified" : submission?.status ?? null,
           certificate_name_submitted_at: submission?.submitted_at ?? null,
           certificate_name_submission_source: submission?.submission_source ?? null,
           certificate_status: award?.status ?? null,
