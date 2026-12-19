@@ -3340,12 +3340,18 @@ Deno.serve(async (req) => {
       const existingStems = new Set<string>();
       const subjects = [...new Set(prepared.valid.map(item => item.question.subject))];
       for (const subject of subjects) {
-        const { data, error } = await db.from("cbt_questions")
-          .select("exam_type,subject,question_text")
-          .eq("subject", subject)
-          .limit(1000);
-        if (error) throw error;
-        for (const row of data ?? []) existingStems.add(fingerprintQuestionStem(row));
+        const pageSize = 1000;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await db.from("cbt_questions")
+            .select("exam_type,subject,question_text")
+            .eq("subject", subject)
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          const rows = data ?? [];
+          for (const row of rows) existingStems.add(fingerprintQuestionStem(row));
+          if (rows.length < pageSize) break;
+        }
       }
       const seenInBatch = new Set<string>();
       const seenStemsInBatch = new Set<string>();
