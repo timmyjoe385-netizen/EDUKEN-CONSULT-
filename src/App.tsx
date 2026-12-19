@@ -2074,7 +2074,6 @@ function App() {
                       <span className="admin-toggle-control"><input type="checkbox" role="switch" checked={systemSettings.defaultNotifyOnPublish} disabled={settingsSaving !== null} onChange={event => void updateSystemSetting('defaultNotifyOnPublish', event.target.checked)} /><span>{settingsSaving === 'defaultNotifyOnPublish' ? 'SAVING…' : systemSettings.defaultNotifyOnPublish ? 'ON' : 'OFF'}</span></span>
                     </label>
                   </div>
-                )}
                   <section className="homepage-highlights-admin" aria-labelledby="homepage-highlights-admin-title">
                     <div className="system-settings-intro">
                       <h3 id="homepage-highlights-admin-title">Homepage highlights</h3>
@@ -2108,6 +2107,7 @@ function App() {
                       <span className="homepage-highlights-admin__hint">Only the public homepage section is updated. The values are not linked to live analytics.</span>
                     </div>
                   </section>
+                )}
                 <p className="system-settings-footnote">Content publishing remains available in its own manager tabs. These settings do not grant admin access; server-side Google-account authorization remains required.</p>
               </section>
             ) : adminTab === 'analytics' ? (
