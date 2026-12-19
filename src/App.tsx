@@ -9,6 +9,8 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import CbtSubjectPage from './CbtSubjectPage';
+import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
   ArrowRight,
   BookOpen,
@@ -230,7 +232,8 @@ function App() {
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
       '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
     };
-    const meta = pages[path] || pages['/'];
+    const subjectPageMeta = CBT_SUBJECT_PAGES.find((item) => path === `/cbt/${item.slug}`);
+    const meta = subjectPageMeta ? { title: subjectPageMeta.seoTitle, description: subjectPageMeta.seoDescription } : pages[path] || pages['/'];
     document.title = meta.title;
     const setMeta = (name: string, content: string, property = false) => {
       const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
@@ -250,6 +253,27 @@ function App() {
     setMeta('twitter:card', 'summary');
     setMeta('twitter:title', meta.title);
     setMeta('twitter:description', meta.description);
+
+    const pageSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: meta.title,
+      description: meta.description,
+      url: canonicalUrl,
+      isPartOf: {
+        '@type': 'WebSite',
+        name: 'EDUKEN CONSULT',
+        url: window.location.origin + '/',
+      },
+    };
+    let pageSchemaElement = document.getElementById('eduken-page-schema') as HTMLScriptElement | null;
+    if (!pageSchemaElement) {
+      pageSchemaElement = document.createElement('script');
+      pageSchemaElement.id = 'eduken-page-schema';
+      pageSchemaElement.type = 'application/ld+json';
+      document.head.appendChild(pageSchemaElement);
+    }
+    pageSchemaElement.textContent = JSON.stringify(pageSchema) ?? '{}';
   }, []);
 
   useEffect(() => {
@@ -2855,6 +2879,20 @@ function App() {
 
   if (/^\/verify\/certificate\/[A-Za-z0-9-]+\/?$/.test(window.location.pathname)) {
     return <Suspense fallback={<SectionLoading />}><CertificateVerificationPage /></Suspense>;
+  }
+
+  const cbtSubjectPath = window.location.pathname.endsWith('/') ? window.location.pathname.slice(0, -1) : window.location.pathname;
+  if (cbtSubjectPath.startsWith('/cbt/')) {
+    const slug = cbtSubjectPath.slice('/cbt/'.length);
+    if (getCbtSubjectPage(slug)) {
+      return (
+        <div className="site cbt-subject-route">
+          {sharedPublicNavigation}
+          <CbtSubjectPage slug={slug} />
+          <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/cbt">Back to CBT practice</a></div></footer>
+        </div>
+      );
+    }
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
