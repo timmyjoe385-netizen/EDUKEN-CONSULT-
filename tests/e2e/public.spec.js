@@ -1650,7 +1650,10 @@ test('admin system settings are separate, persisted, and protected by backend au
   const route = handler.slice(start, end);
   expect(start).toBeGreaterThan(-1);
   expect(route).toContain('await requireAdmin(req)');
-  expect(route).toContain('.upsert({ id: "global", settings: incoming, updated_by: user.id');
+  expect(route).toContain('const supportedKeys = new Set([...allowedKeys, "homepageHighlights"]);');
+  expect(route).toContain('...(currentSettings?.settings || {})');
+  expect(route).toContain('homepageHighlights: normalizeHomepageHighlights(');
+  expect(route).toContain('.upsert({ id: "global", settings: settingsToSave, updated_by: user.id');
   expect(route).toContain('typeof incoming[key] !== "boolean"');
   expect(route).not.toContain('update({ status: "cancelled" }).eq("status", "pending")');
   expect(handler).toContain('if (!systemSettings.deadlineEmailAlertsEnabled)');
@@ -2492,4 +2495,66 @@ test('mobile navigation drawer stays fixed and independently scrollable at table
   expect(styles.position).toBe('fixed');
   expect(['auto', 'scroll']).toContain(styles.overflowY);
   expect(parseFloat(styles.height)).toBeGreaterThan(700);
+});
+
+test('homepage highlights render between the welcome hero and service grid without live counters', async ({ page }) => {
+  await page.route('**/api/homepage-highlights', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      highlights: {
+        eyebrow: 'EDUKEN TEST SNAPSHOT',
+        title: 'A clear next step',
+        note: 'Static platform highlights, not live counters.',
+        items: [
+          { value: '11', label: 'UTME subjects', detail: 'Practice across the supported subjects.' },
+          { value: '180', label: 'Full mock questions', detail: 'A full-length practice session.' },
+          { value: '10', label: 'Support pathways', detail: 'Guidance across student needs.' },
+        ],
+      },
+    }),
+  }));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const highlights = page.locator('.homepage-highlights');
+  await expect(highlights).toBeVisible();
+  await expect(highlights).toContainText('EDUKEN TEST SNAPSHOT');
+  await expect(highlights).toContainText('Static platform highlights, not live counters.');
+  await expect(highlights).toContainText('180');
+  await expect(highlights).toContainText('Full mock questions');
+
+  const orderIsCorrect = await page.evaluate(() => {
+    const hero = document.querySelector('#home');
+    const highlightsSection = document.querySelector('.homepage-highlights');
+    const serviceGrid = document.querySelector('#discover');
+    return Boolean(
+      hero && highlightsSection && serviceGrid &&
+      (hero.compareDocumentPosition(highlightsSection) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      (highlightsSection.compareDocumentPosition(serviceGrid) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  });
+  expect(orderIsCorrect).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLayout = await highlights.evaluate(element => {
+    const cards = Array.from(element.querySelectorAll('.homepage-highlights__item'));
+    const bounds = element.getBoundingClientRect();
+    return {
+      left: bounds.left,
+      right: bounds.right,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      cardTops: cards.map(card => card.getBoundingClientRect().top),
+    };
+  });
+  expect(mobileLayout.left).toBeGreaterThanOrEqual(0);
+  expect(mobileLayout.right).toBeLessThanOrEqual(390);
+  expect(mobileLayout.scrollWidth).toBeLessThanOrEqual(mobileLayout.clientWidth + 1);
+  expect(mobileLayout.cardTops[0]).toBeLessThan(mobileLayout.cardTops[1]);
+  expect(mobileLayout.cardTops[1]).toBeLessThan(mobileLayout.cardTops[2]);
+
+  await expect(page.locator('.newsroom-preview')).toHaveAttribute('id', 'updates');
+  await expect(page.locator('.newsroom-cta a[href="/newsroom"]')).toBeVisible();
+  await expect(page.locator('.update-grid')).toHaveCount(0);
+  await expect(page.locator('.trust-section .stats')).toHaveCount(0);
 });
