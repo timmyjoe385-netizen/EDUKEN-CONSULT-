@@ -158,6 +158,7 @@ function App() {
   const [settingsError, setSettingsError] = useState('');
   const [homepageHighlights, setHomepageHighlights] = useState<HomepageHighlights>(DEFAULT_HOMEPAGE_HIGHLIGHTS);
   useEffect(() => {
+    if (window.location.pathname.replace(/\\/+$/, '') !== '') return;
     let active = true;
     api.get('/api/homepage-highlights')
       .then(result => {
