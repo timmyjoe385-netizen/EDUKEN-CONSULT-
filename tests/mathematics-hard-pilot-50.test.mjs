@@ -46,12 +46,12 @@ test("revised multi-step Mathematics items retain their independently checked ke
     ["A trader buys 15 calculators at ₦480 each.", "B", "6%"],
     ["A laptop is marked at ₦48,000.", "C", "₦45,150"],
     ["Which expression is the complete factorisation of 6x²", "D", "(3x − 2)(2x + 1)"],
-    ["In a group of 60 candidates", "C", "15"],
-    ["The mean of eight observations was calculated as 12.", "C", "13.25"],
-    ["The first term of a geometric progression is 3", "C", "384"],
-    ["A line passes through the points (2, −1)", "C", "6"],
-    ["If tan θ = 3/4", "C", "1/3"],
-    ["Evaluate log₂ 12 − log₂ 3 + log₂ 4.", "C", "4"],
+    ["In a group of 60 candidates", "A", "15"],
+    ["The mean of eight observations was calculated as 12.", "A", "13.25"],
+    ["The first term of a geometric progression is 3", "B", "384"],
+    ["A line passes through the points (2, −1)", "D", "6"],
+    ["If tan θ = 3/4", "D", "1/3"],
+    ["Evaluate log₂ 12 − log₂ 3 + log₂ 4.", "A", "4"],
     ["Two fair six-sided dice are thrown together.", "C", "5/18"],
   ];
   for (const [prefix, key, answer] of expected) {
