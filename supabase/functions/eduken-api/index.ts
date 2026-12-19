@@ -3779,7 +3779,7 @@ Deno.serve(async (req) => {
       const { data: submissions, error: submissionsError } = userIds.length
         ? await db.from("cbt_certificate_name_submissions")
           .select("user_id,submitted_name,status,submitted_at,submission_source")
-          .in("user_id", userIds).in("status", ["pending", "verified"])
+          .in("user_id", userIds).in("status", ["pending", "verified", "rejected"])
           .order("submitted_at", { ascending: false })
         : { data: [], error: null };
       if (submissionsError) throw submissionsError;
@@ -3792,7 +3792,12 @@ Deno.serve(async (req) => {
         : { data: [], error: null };
       if (awardsError) throw awardsError;
       const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
-      const submissionMap = new Map((submissions ?? []).map((row: any) => [row.user_id, row]));
+      // Results are newest-first. Keep the first submission per student so an
+      // older pending/verified row cannot overwrite the latest decision.
+      const submissionMap = new Map<string, any>();
+      for (const submission of submissions ?? []) {
+        if (!submissionMap.has(submission.user_id)) submissionMap.set(submission.user_id, submission);
+      }
       const awardMap = new Map((awards ?? []).map((row: any) => [row.user_id, row]));
       return json({ candidates: (data ?? []).map((row: any) => {
         const profile = profileMap.get(row.user_id);
