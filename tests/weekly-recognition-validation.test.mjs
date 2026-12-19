@@ -290,3 +290,12 @@ test("retries promote an existing pending award before issuing its certificate-r
   assert.match(migration, /retry_pending/);
   assert.match(migration, /perform public\.process_cbt_weekly_recognition\(v_week_start\)/);
 });
+
+test("admin recognition shows the latest certificate-name decision, including rejected submissions", () => {
+  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const candidates = api.split('if (path === "/api/admin/cbt/weekly-recognition/candidates"')[1]?.split('if (path === "/api/admin/cbt/weekly-recognition/record-name"')[0] || "";
+  assert.match(candidates, /\.in\("status", \["pending", "verified", "rejected"\]\)/);
+  assert.match(candidates, /\.order\("submitted_at", \{ ascending: false \}\)/);
+  assert.match(candidates, /if \(!submissionMap\.has\(submission\.user_id\)\)/);
+  assert.match(candidates, /certificate_name_status: profile\?\.certificate_name_confirmed_at \? "verified" : submission\?\.status/);
+});
