@@ -2,7 +2,7 @@
 
 ## Additional difficulty calibration revision — 19 December 2026
 
-A further editorial screen identified several Medium-labelled items that were routine one-step substitutions or recall checks. Nine items were rewritten as more demanding applied/multi-step questions covering mixed profit and loss, successive percentage changes with VAT, quadratic factorisation, set inclusion-exclusion, correction of statistical data, geometric progression, parallel-line coordinate geometry, combined trigonometric ratios, logarithm laws and overlapping probability events.
+A further editorial screen identified several Medium-labelled items that were routine one-step substitutions or recall checks. Ten items were rewritten as more demanding applied/multi-step questions covering mixed profit and loss, successive percentage changes with VAT, quadratic factorisation, set inclusion-exclusion, correction of statistical data, geometric progression, parallel-line coordinate geometry, combined trigonometric ratios, logarithm laws and overlapping probability events.
 
 The revised items have worked explanations and were independently recalculated during this pass. Correct-answer positions were then rebalanced without changing the answers: A:13, B:13, C:12, D:12. The batch remains a draft: this is an internal editorial improvement, not a qualified subject-specialist approval. The remaining Medium items and all Hard/Very Hard items still require item-level review for syllabus alignment, distractor quality and JAMB-standard demand.
 
