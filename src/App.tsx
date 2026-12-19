@@ -1056,7 +1056,16 @@ function App() {
     setSettingsError('');
     try {
       const result = await api.get('/api/admin/system-settings');
-      setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...(result.data.settings || {}) });
+      const incoming = result.data.settings || {};
+      const savedHighlights = Array.isArray(incoming.communityHighlights) ? incoming.communityHighlights : [];
+      const communityHighlights = Array.from({ length: 3 }, (_, index) => {
+        const item = savedHighlights[index];
+        return {
+          value: typeof item?.value === 'string' ? item.value.slice(0, 32) : '',
+          label: typeof item?.label === 'string' ? item.label.slice(0, 60) : '',
+        };
+      });
+      setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...incoming, communityHighlights });
     } catch (error) {
       setSettingsError(error instanceof Error ? error.message : 'Could not load system settings.');
     } finally {
