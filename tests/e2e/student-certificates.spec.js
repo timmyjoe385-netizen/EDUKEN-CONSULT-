@@ -152,6 +152,35 @@ test('eligible student can preview and download the approved certificate as PDF 
   expect(externalQrRequests).toEqual([]);
 });
 
+test('certificate cards and public verification do not expose competition scores', async ({ page }) => {
+  await prepareCertificateStudent(page);
+  await page.route('**/functions/v1/eduken-api/api/cbt/certificate/verify/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ valid: true, certificate: {
+      certificate_id: award.certificate_id,
+      week_start: award.week_start,
+      week_end: award.week_end,
+      award_rank: award.award_rank,
+      status: 'approved',
+      issued_at: null,
+    } }),
+  }));
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('.student-certificate-card').filter({ hasText: award.certificate_id });
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText('164/180');
+  await expect(card).not.toContainText('91.11%');
+
+  await page.goto('/verify/certificate/' + encodeURIComponent(award.certificate_id), { waitUntil: 'domcontentloaded' });
+  const verification = page.locator('.certificate-verification-card');
+  await expect(verification.getByRole('heading', { name: 'Certificate verified' })).toBeVisible();
+  await expect(verification).not.toContainText('Result');
+  await expect(verification).not.toContainText('164/180');
+  await expect(verification).not.toContainText('91.11%');
+});
+
 test('certificate preview shows a useful error and retry succeeds when the artwork request fails once', async ({ page }) => {
   await prepareCertificateStudent(page);
   let artworkRequests = 0;
