@@ -52,8 +52,52 @@ try {
     throw new Error(`Preview returned HTTP ${response?.status() ?? 'no response'}.`);
   }
 
+  const highlightsResponsePromise = page.waitForResponse(
+    response => response.request().method() === 'GET' && response.url().includes('/api/public/community-highlights'),
+    { timeout: 25000 },
+  ).then(response => ({ response }), error => ({ error }));
   await page.locator('.hero h1').waitFor({ state: 'visible', timeout: 45000 });
   await page.waitForTimeout(1200);
+
+  const highlightsResult = await highlightsResponsePromise;
+  if (highlightsResult.error) {
+    throw new Error('The homepage did not request its public community highlights: ' + String(highlightsResult.error));
+  }
+  const highlightsResponse = highlightsResult.response;
+  if (!highlightsResponse.ok()) {
+    throw new Error('Public community highlights returned HTTP ' + highlightsResponse.status());
+  }
+  const highlightsPayload = await highlightsResponse.json();
+  if (!Array.isArray(highlightsPayload.highlights) || highlightsPayload.highlights.length > 3 ||
+      highlightsPayload.highlights.some(item => !item || typeof item.value !== 'string' || !item.value.trim() ||
+        item.value.length > 32 || typeof item.label !== 'string' || !item.label.trim() || item.label.length > 60)) {
+    throw new Error('Public community highlights returned an invalid payload: ' + JSON.stringify(highlightsPayload));
+  }
+
+  const communityLayout = await page.evaluate(() => {
+    const section = document.querySelector('#community-highlights-title')?.closest('section');
+    const hero = document.querySelector('.hero');
+    const discovery = document.querySelector('#discover');
+    const visible = Boolean(section && getComputedStyle(section).display !== 'none' && section.getBoundingClientRect().height > 0);
+    return {
+      visible,
+      cardCount: section?.querySelectorAll('article').length ?? 0,
+      afterHero: Boolean(section && hero && hero.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING),
+      beforeDiscovery: Boolean(section && discovery && section.compareDocumentPosition(discovery) & Node.DOCUMENT_POSITION_FOLLOWING),
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+    };
+  });
+  if (highlightsPayload.highlights.length === 0 && communityLayout.visible) {
+    throw new Error('Community Highlights must stay hidden when no highlights are configured.');
+  }
+  if (highlightsPayload.highlights.length > 0 && (!communityLayout.visible ||
+      communityLayout.cardCount !== highlightsPayload.highlights.length || !communityLayout.afterHero || !communityLayout.beforeDiscovery)) {
+    throw new Error('Community Highlights did not render in the required position or with the expected cards: ' + JSON.stringify(communityLayout));
+  }
+  if (communityLayout.documentWidth > communityLayout.viewportWidth) {
+    throw new Error('Community Highlights caused horizontal overflow on mobile: ' + JSON.stringify(communityLayout));
+  }
 
   const rendered = await page.evaluate(() => {
     const heading = [...document.querySelectorAll('.hero h1')].find(node => node.textContent?.includes('EDUKEN CONSULT.'));
