@@ -46,11 +46,14 @@ test("production payment notification retry is pinned to production and uses a d
     'cron: "*/15 * * * *"',
     "workflow_dispatch:",
     "secrets.EDUKEN_PRODUCTION_PAYMENT_NOTIFICATIONS_CRON_SECRET",
+    "secrets.EDUKEN_PRODUCTION_SUPABASE_ANON_KEY",
     'https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/api/internal/payment-notifications/process',
     'if [ "${#CRON_SECRET}" -lt 32 ]',
     "if: steps.config.outputs.configured == 'true'",
     '--request POST "https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/api/internal/payment-notifications/process"',
-    '--header "Authorization: Bearer $CRON_SECRET"',
+    '--header "Authorization: Bearer $SUPABASE_ANON_KEY"',
+    '--header "apikey: $SUPABASE_ANON_KEY"',
+    '--header "X-EDUKEN-Cron-Secret: $CRON_SECRET"',
     "--data '{}'",
   ]) {
     assert.ok(workflow.includes(required), `Missing production payment notification safeguard: ${required}`);
