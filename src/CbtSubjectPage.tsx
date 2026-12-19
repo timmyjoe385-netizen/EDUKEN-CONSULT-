@@ -97,7 +97,7 @@ export default function CbtSubjectPage({ slug }: Props) {
         <div className="cbt-subject-section-heading">
           <span>TOPIC PRACTICE</span>
           <h2 id="cbt-subject-topics-title">Topics currently available for {page.displayName}</h2>
-          <p>Use these areas to guide your revision, then compare your coverage with the latest official JAMB syllabus.</p>
+          <p>Use these areas to guide your revision. For the complete official syllabus, consult <a href="https://ibass.jamb.gov.ng/" target="_blank" rel="noreferrer">JAMB's IBASS portal</a>.</p>
         </div>
         <ul className="cbt-subject-topic-list">
           {page.topics.map((topic) => <li key={topic}>{topic}</li>)}
