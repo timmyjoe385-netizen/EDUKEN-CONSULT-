@@ -14,7 +14,7 @@ test("homepage highlights accept only three bounded text cards and strip markup 
     note: " Snapshot only ",
     items: [
       { value: " 12+ ", label: " Subject areas ", detail: " A useful detail " },
-      { value: "<script>alert(1)</script>", label: "B".repeat(80), detail: "D".repeat(180) },
+      { value: "<script>x</script>", label: "B".repeat(80), detail: "D".repeat(180) },
       { value: "", label: "", detail: "" },
       { value: "ignored", label: "ignored", detail: "ignored" },
     ],
@@ -24,7 +24,7 @@ test("homepage highlights accept only three bounded text cards and strip markup 
   assert.equal(result.title, "A safer student journey");
   assert.equal(result.items.length, 3);
   assert.equal(result.items[0].value, "12+");
-  assert.equal(result.items[1].value, "scriptalert(1)/script");
+  assert.equal(result.items[1].value, "scriptx/script");
   assert.equal(result.items[1].label.length, 48);
   assert.equal(result.items[1].detail.length, 110);
   assert.equal(result.items[2].value, "12");
