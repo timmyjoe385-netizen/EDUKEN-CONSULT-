@@ -263,19 +263,18 @@ test("public champions and certificate verification queries use columns present 
 });
 
 
-test("student-portal name submission is explicit confirmation and triggers automatic recognition", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261214170000_auto_verify_student_certificate_name.sql", import.meta.url), "utf8");
-  const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+test("student certificate names remain pending until explicit admin approval", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261219190000_restore_manual_weekly_certificate_approval.sql", import.meta.url), "utf8");
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
-  assert.match(migration, /p_submission_source = 'student_portal' then 'verified' else 'pending'/);
-  assert.match(migration, /certificate_name_confirmed_at = v_reviewed_at/);
-  assert.match(migration, /p_submission_source = 'student_portal' then now\(\) else null/);
-  assert.match(automation, /cron\.schedule/);
-  const existingNames = readFileSync(new URL("../supabase/migrations/20261214171000_confirm_existing_student_portal_names.sql", import.meta.url), "utf8");
-  assert.match(existingNames, /status = 'pending'/);
-  assert.match(existingNames, /submission_source = 'student_portal'/);
-  assert.match(existingNames, /certificate_name_confirmed_at is null/);
-  assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
+  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
+  assert.match(migration, /'pending', p_submission_source, null/);
+  assert.match(migration, /certificate_name_confirmed_at = null/);
+  assert.match(migration, /issued_automatically', false/);
+  assert.doesNotMatch(migration, /perform public\.approve_cbt_weekly_award/);
+  assert.match(admin, /Approve name & issue certificate/);
+  assert.match(admin, /weekly-recognition\/verify-name/);
+  assert.match(admin, /weekly-recognition\/approve/);
+  assert.match(student, /awaiting EDUKEN admin approval/);
 });
 
 
