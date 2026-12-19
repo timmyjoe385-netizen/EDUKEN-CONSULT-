@@ -38,6 +38,23 @@ const SUBJECTS = [
   'Physics', 'Economics', 'Government', 'Literature in English',
 ];
 
+function getNigeriaWeekLabel() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const localDate = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)));
+  const mondayOffset = (localDate.getUTCDay() + 6) % 7;
+  const start = new Date(localDate);
+  start.setUTCDate(start.getUTCDate() - mondayOffset);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const format = (date: Date) => new Intl.DateTimeFormat('en-NG', {
+    timeZone: 'UTC', day: 'numeric', month: 'short',
+  }).format(date);
+  return format(start) + ' – ' + format(end) + ' ' + end.getUTCFullYear();
+}
+
 export default function StudentArena() {
   const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
   const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
@@ -190,6 +207,7 @@ export default function StudentArena() {
 
   const latestAwardWeek = weeklyAwards[0]?.week_start;
   const latestWeeklyAwards = latestAwardWeek ? weeklyAwards.filter(award => award.week_start === latestAwardWeek) : [];
+  const currentWeekLabel = getNigeriaWeekLabel();
   const formatAwardDate = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
 
   return (
@@ -216,34 +234,47 @@ export default function StudentArena() {
         </section>
       )}
 
-      <section className="student-arena-champions" aria-label="EDUKEN weekly Top 3 champions">
+      <section className="student-arena-champions" aria-label="Latest completed week official certificate winners">
         <div className="student-arena-champions-heading">
-          <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Weekly Top 3 🏆</h3></div>
-          <small>Officially approved winners</small>
+          <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Latest completed week's Top 3 🏆</h3></div>
+          <small>Official certificate winners · Monday–Sunday (Nigeria time)</small>
         </div>
         {loadingWeeklyAwards ? (
           <p className="student-arena-loading" role="status">Loading EDUKEN champions…</p>
         ) : latestWeeklyAwards.length ? (
-          <div className="student-arena-champion-grid">
-            {latestWeeklyAwards.map(award => (
-              <article className="student-arena-champion" key={award.week_start + '-' + award.award_rank}>
-                <span aria-hidden="true">{['🥇', '🥈', '🥉'][award.award_rank - 1]}</span>
-                <small>#{award.award_rank} · {formatAwardDate(award.week_start)} – {formatAwardDate(award.week_end)}</small>
-                <strong>@{award.username_snapshot}</strong>
-                <b>{award.score}/{award.total} · {Number(award.percentage).toFixed(1)}%</b>
-                <p>Recognised by EDUKEN CONSULT</p>
-              </article>
-            ))}
-          </div>
+          <>
+            <div className="student-arena-champion-grid">
+              {[1, 2, 3].map(rank => {
+                const award = latestWeeklyAwards.find(item => item.award_rank === rank);
+                return award ? (
+                  <article className="student-arena-champion" key={award.week_start + '-' + award.award_rank}>
+                    <span aria-hidden="true">{['🥇', '🥈', '🥉'][award.award_rank - 1]}</span>
+                    <small>#{award.award_rank} · {formatAwardDate(award.week_start)} – {formatAwardDate(award.week_end)}</small>
+                    <strong>@{award.username_snapshot}</strong>
+                    <b>{award.score}/{award.total} · {Number(award.percentage).toFixed(1)}%</b>
+                    <p>Recognised by EDUKEN CONSULT</p>
+                  </article>
+                ) : (
+                  <article className="student-arena-champion" key={'pending-rank-' + rank}>
+                    <span aria-hidden="true">⏳</span>
+                    <small>#{rank} · Not yet published</small>
+                    <strong>Awaiting approval</strong>
+                    <p>This position appears when a qualifying winner's certificate name is confirmed and the award is approved.</p>
+                  </article>
+                );
+              })}
+            </div>
+            <p className="student-arena-note">These are the latest completed week's official certificate winners. The live standings for the current week are shown in the leaderboard below.</p>
+          </>
         ) : (
-          <div className="student-arena-empty">The weekly Top 3 will appear here after EDUKEN approves the winners.</div>
+          <div className="student-arena-empty">The weekly Top 3 will appear here after EDUKEN approves eligible winners.</div>
         )}
       </section>
 
       <section className="student-arena-champions" aria-label="This week's champions">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">WEEKLY SPOTLIGHT</span><h3>This week's champions 🌟</h3></div>
-          <small>Based on qualifying 180-question mocks</small>
+          <small>Live competition: {currentWeekLabel} · Qualifying 180-question mocks</small>
         </div>
         {loadingChampions ? (
           <p className="student-arena-loading" role="status">Loading this week's champions…</p>
