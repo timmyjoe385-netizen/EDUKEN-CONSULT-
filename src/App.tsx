@@ -308,7 +308,7 @@ function App() {
       pageSchemaElement.type = 'application/ld+json';
       document.head.appendChild(pageSchemaElement);
     }
-    pageSchemaElement.textContent = JSON.stringify(pageSchema);
+    pageSchemaElement.textContent = JSON.stringify(pageSchema) ?? '{}';
   }, []);
 
   useEffect(() => {
