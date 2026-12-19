@@ -45,7 +45,9 @@ type Attempt = { date: string; mode: string; subject: string; score: number; tot
 export default function CbtPage() {
   const [publishedQuestions, setPublishedQuestions] = useState<Question[] | null>(null);
   const [questionLoadError, setQuestionLoadError] = useState(false);
-  const [selectedSubject, setSelectedSubject] = useState('Use of English');
+  const requestedSubject = new URLSearchParams(window.location.search).get('subject')?.trim().toLowerCase();
+  const initialSubject = SUBJECTS.find((subject) => subject.name.toLowerCase() === requestedSubject)?.name || 'Use of English';
+  const [selectedSubject, setSelectedSubject] = useState(initialSubject);
   const [mode, setMode] = useState<'practice' | 'mock'>('practice');
   const [practiceQuestionCount, setPracticeQuestionCount] = useState(40);
   const [mockQuestionCount, setMockQuestionCount] = useState(40);
