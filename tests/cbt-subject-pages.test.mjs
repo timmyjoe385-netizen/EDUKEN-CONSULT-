@@ -13,9 +13,9 @@ test("all eleven CBT subject guides have unique routes and useful topic content"
   assert.equal(new Set(subjects).size, 11);
   assert.equal((source.match(/seoTitle:/g) || []).length, 11);
   assert.equal((source.match(/seoDescription:/g) || []).length, 11);
-  assert.equal((source.match(/topics:\s*\\[/g) || []).length, 11);
+  assert.equal((source.match(/topics:\s*\[/g) || []).length, 11);
   assert.equal((source.match(/studyTip:/g) || []).length, 11);
-  assert.equal((source.match(/faqs:\s*\\[/g) || []).length, 11);
+  assert.equal((source.match(/faqs:\s*\[/g) || []).length, 11);
 });
 
 test("every CBT subject guide is included in the public sitemap", () => {
