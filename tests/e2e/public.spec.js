@@ -2549,4 +2549,9 @@ test('homepage highlights render between the welcome hero and service grid witho
   expect(mobileLayout.scrollWidth).toBeLessThanOrEqual(mobileLayout.clientWidth + 1);
   expect(mobileLayout.cardTops[0]).toBeLessThan(mobileLayout.cardTops[1]);
   expect(mobileLayout.cardTops[1]).toBeLessThan(mobileLayout.cardTops[2]);
+
+  await expect(page.locator('.newsroom-preview')).toHaveAttribute('id', 'updates');
+  await expect(page.locator('.newsroom-cta a[href="/newsroom"]')).toBeVisible();
+  await expect(page.locator('.update-grid')).toHaveCount(0);
+  await expect(page.locator('.trust-section .stats')).toHaveCount(0);
 });
