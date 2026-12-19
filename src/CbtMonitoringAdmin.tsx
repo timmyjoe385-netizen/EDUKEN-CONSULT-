@@ -10,7 +10,13 @@ type Student = {
   subjects: SubjectStat[];
   recent: Array<{ subject: string; mode: string; score: number; total: number; submitted_at: string; duration_seconds: number | null }>;
 };
-type Payload = { summary: { students: number; attempts: number; questions: number; average_accuracy: number; active_7d: number; incomplete: number }; students: Student[] };
+type Payload = {
+  summary: { students: number; page_students: number; attempts: number; questions: number; average_accuracy: number; active_7d: number; incomplete: number };
+  pagination: { page: number; page_size: number; total_students: number; total_pages: number; search: string };
+  data_scope: string;
+  truncation: { attempts: boolean; subject_scores: boolean; sessions: boolean };
+  students: Student[];
+};
 
 const pct = (n: number) => Number.isFinite(n) ? n.toFixed(1) + '%' : '—';
 const duration = (seconds: number | null) => seconds == null ? '—' : Math.floor(seconds / 60) + 'm ' + Math.round(seconds % 60) + 's';
@@ -22,22 +28,24 @@ export default function CbtMonitoringAdmin() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState('');
   const [sort, setSort] = useState<'recent' | 'accuracy' | 'attempts'>('recent');
+  const [page, setPage] = useState(0);
 
-  const load = async () => {
+  const load = async (requestedPage = page, requestedSearch = search) => {
     setLoading(true); setError('');
     try {
-      const result = await api.get('/api/admin/cbt-monitoring');
+      const query = new URLSearchParams({ page: String(requestedPage), limit: '25', q: requestedSearch.trim() });
+      const result = await api.get('/api/admin/cbt-monitoring?' + query.toString());
       setData(result.data as Payload);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load CBT monitoring.');
     } finally { setLoading(false); }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(page, search); }, [page, search]);
 
   const students = useMemo(() => {
-    const rows = (data?.students || []).filter(item => item.username.toLowerCase().includes(search.trim().toLowerCase()));
+    const rows = [...(data?.students || [])];
     return rows.sort((a, b) => sort === 'accuracy' ? b.accuracy - a.accuracy : sort === 'attempts' ? b.attempts - a.attempts : String(b.last_active || '').localeCompare(String(a.last_active || '')));
-  }, [data, search, sort]);
+  }, [data, sort]);
   const current = students.find(item => item.user_id === selected) || data?.students.find(item => item.user_id === selected);
 
   return <section className="analytics-panel" aria-label="CBT student monitoring">
@@ -50,14 +58,14 @@ export default function CbtMonitoringAdmin() {
     {data ? <>
       <div className="student-progress-metrics">
         <article><span>Registered CBT usernames</span><strong>{data.summary.students}</strong></article>
-        <article><span>Completed attempts</span><strong>{data.summary.attempts}</strong></article>
-        <article><span>Questions answered</span><strong>{data.summary.questions.toLocaleString()}</strong></article>
-        <article><span>Average accuracy</span><strong>{pct(data.summary.average_accuracy)}</strong></article>
-        <article><span>Active in last 7 days</span><strong>{data.summary.active_7d}</strong></article>
-        <article><span>Incomplete sessions</span><strong>{data.summary.incomplete}</strong></article>
+        <article><span>Completed attempts · this page</span><strong>{data.summary.attempts}</strong></article>
+        <article><span>Questions answered · this page</span><strong>{data.summary.questions.toLocaleString()}</strong></article>
+        <article><span>Average accuracy · this page</span><strong>{pct(data.summary.average_accuracy)}</strong></article>
+        <article><span>Active in last 7 days · this page</span><strong>{data.summary.active_7d}</strong></article>
+        <article><span>Incomplete sessions · this page</span><strong>{data.summary.incomplete}</strong></article>
       </div>
       <div className="analytics-toolbar" style={{ marginTop: 20, flexWrap: 'wrap' }}>
-        <input aria-label="Search student username" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by CBT username…" />
+        <input aria-label="Search student username" value={search} onChange={e => { setSearch(e.target.value); setPage(0); setSelected(''); }} placeholder="Search all CBT usernames…" />
         <select aria-label="Sort students" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
           <option value="recent">Most recently active</option><option value="accuracy">Highest accuracy</option><option value="attempts">Most attempts</option>
         </select>
@@ -78,7 +86,16 @@ export default function CbtMonitoringAdmin() {
         </button>)}
         {!students.length ? <div className="admin-empty">No students match this search.</div> : null}
       </div>}
-      <p className="system-settings-footnote">Performance is calculated from server-graded saved attempts. Topic-level weaknesses are not shown yet because the current subject-score records do not reliably store per-topic outcomes. Guest sessions are not attributed to student usernames.</p>
+      <div className="analytics-toolbar" style={{ marginTop: 16, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <span className="system-settings-footnote">Showing {data.pagination.total_students ? page * data.pagination.page_size + 1 : 0}–{Math.min((page + 1) * data.pagination.page_size, data.pagination.total_students)} of {data.pagination.total_students} students</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="secondary" type="button" onClick={() => { setSelected(''); setPage(value => Math.max(0, value - 1)); }} disabled={loading || page <= 0}>Previous</button>
+          <span aria-live="polite" style={{ alignSelf: 'center' }}>Page {data.pagination.total_pages ? page + 1 : 0} of {data.pagination.total_pages}</span>
+          <button className="secondary" type="button" onClick={() => { setSelected(''); setPage(value => Math.min(data.pagination.total_pages - 1, value + 1)); }} disabled={loading || page + 1 >= data.pagination.total_pages}>Next</button>
+        </div>
+      </div>
+      {(data.truncation.attempts || data.truncation.subject_scores || data.truncation.sessions) ? <div className="analytics-error" role="status"><b>Some activity records exceed the per-page safety limit.</b><p>Student names are still paginated correctly, but one or more activity totals or histories on this page may be incomplete. Refine the search or contact the administrator before relying on these figures.</p></div> : null}
+      <p className="system-settings-footnote">{data.data_scope} Performance is calculated from server-graded saved attempts. Topic-level weaknesses are not shown yet because the current subject-score records do not reliably store per-topic outcomes. Guest sessions are not attributed to student usernames.</p>
     </> : null}
   </section>;
 }
