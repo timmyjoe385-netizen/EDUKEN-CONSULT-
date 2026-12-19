@@ -22,6 +22,13 @@ test("Economics pilot B contains 50 original questions with complete options and
   }
 });
 
+test("Economics pilot B medium items are contextualised", () => {
+  const medium = rows.filter(q => q.difficulty === "medium");
+  assert.equal(medium.length, 13);
+  assert.ok(medium.every(q => q.question_text.length >= 100));
+  assert.ok(medium.every(q => q.explanation.length >= 40));
+});
+
 test("Economics pilot B follows the no-easy 0/13/27/10 target", () => {
   const actual = Object.fromEntries(["easy", "medium", "hard", "very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
   assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
