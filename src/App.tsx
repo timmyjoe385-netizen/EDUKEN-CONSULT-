@@ -2061,6 +2061,7 @@ function App() {
                 </div>
                 {settingsError ? <div className="analytics-error" role="alert"><b>Settings need attention</b><p>{settingsError}</p><button className="secondary" type="button" onClick={() => void loadSystemSettings()}>Retry loading</button></div> : null}
                 {settingsLoading ? <div className="admin-empty">Loading saved system settings…</div> : (
+                  <>
                   <div className="system-settings-list">
                     <label className="system-setting-row">
                       <span className="system-setting-copy"><b>Subscriber notifications</b><small>Allow opted-in subscribers to receive notifications when an opportunity is published.</small></span>
@@ -2108,6 +2109,7 @@ function App() {
                       <span className="homepage-highlights-admin__hint">Only the public homepage section is updated. The values are not linked to live analytics.</span>
                     </div>
                   </section>
+                  </>
                 )}
                 <p className="system-settings-footnote">Content publishing remains available in its own manager tabs. These settings do not grant admin access; server-side Google-account authorization remains required.</p>
               </section>
