@@ -1651,7 +1651,7 @@ test('admin system settings are separate, persisted, and protected by backend au
   expect(start).toBeGreaterThan(-1);
   expect(route).toContain('await requireAdmin(req)');
   expect(route).toContain('const supportedKeys = new Set([...allowedKeys, "homepageHighlights"]);');
-  expect(route).toContain('...currentSettings?.settings');
+  expect(route).toContain('...(currentSettings?.settings || {})');
   expect(route).toContain('homepageHighlights: normalizeHomepageHighlights(');
   expect(route).toContain('.upsert({ id: "global", settings: settingsToSave, updated_by: user.id');
   expect(route).toContain('typeof incoming[key] !== "boolean"');
