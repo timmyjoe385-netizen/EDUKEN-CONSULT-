@@ -47,7 +47,7 @@ export default function CbtSubjectPage({ slug }: Props) {
         element.type = 'application/ld+json';
         document.head.appendChild(element);
       }
-      element.textContent = JSON.stringify(schema.value);
+      element.textContent = JSON.stringify(schema.value) ?? '{}';
     }
 
     return () => {
