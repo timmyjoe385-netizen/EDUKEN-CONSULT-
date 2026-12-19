@@ -105,7 +105,7 @@ const DEFAULT_HOMEPAGE_HIGHLIGHTS: HomepageHighlights = {
   items: [
     { value: '11', label: 'UTME subject areas', detail: 'Practice and revision across the subjects EDUKEN supports.' },
     { value: '180', label: 'Questions in a full mock', detail: 'A full-length UTME-style practice session.' },
-    { value: '11', label: 'Student support pathways', detail: 'From CBT and admissions to scholarships, jobs and guidance.' },
+    { value: '12', label: 'Ways to explore EDUKEN', detail: 'From CBT and admissions to scholarships, jobs and other services.' },
   ],
 };
 
