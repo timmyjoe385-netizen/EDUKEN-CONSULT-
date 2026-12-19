@@ -40,3 +40,24 @@ test("Mathematics binomial coefficient item has the correct signed coefficient",
   assert.equal(q["option_" + q.correct_option], "−40");
   assert.match(q.explanation, /−40x³/);
 });
+
+test("revised multi-step Mathematics items retain their independently checked keys", () => {
+  const expected = [
+    ["A trader buys 15 calculators at ₦480 each.", "B", "6%"],
+    ["A laptop is marked at ₦48,000.", "C", "₦45,150"],
+    ["Which expression is the complete factorisation of 6x²", "D", "(3x − 2)(2x + 1)"],
+    ["In a group of 60 candidates", "C", "15"],
+    ["The mean of eight observations was calculated as 12.", "C", "13.25"],
+    ["The first term of a geometric progression is 3", "C", "384"],
+    ["A line passes through the points (2, −1)", "C", "6"],
+    ["If tan θ = 3/4", "C", "1/3"],
+    ["Evaluate log₂ 12 − log₂ 3 + log₂ 4.", "C", "4"],
+    ["Two fair six-sided dice are thrown together.", "C", "5/18"],
+  ];
+  for (const [prefix, key, answer] of expected) {
+    const question = rows.find(item => item.question_text.startsWith(prefix));
+    assert.ok(question, "Missing revised item: " + prefix);
+    assert.equal(question.correct_option, key, prefix);
+    assert.equal(question["option_" + key], answer, prefix);
+  }
+});
