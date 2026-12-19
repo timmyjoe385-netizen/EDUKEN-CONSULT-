@@ -1,8 +1,8 @@
 name: EDUKEN production payment notification retry
 
 # Production-only queue recovery. This never creates, verifies, or refunds payments.
-# It remains dormant until the production GitHub secret is configured and matches
-# the PAYMENT_NOTIFICATIONS_CRON_SECRET Supabase Edge Function secret.
+# The public Supabase anon/publishable keys authenticate the Edge gateway; the
+# private cron secret remains the only credential for this processor route.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -26,14 +26,13 @@ jobs:
         shell: bash
         env:
           CRON_SECRET: ${{ secrets.EDUKEN_PRODUCTION_PAYMENT_NOTIFICATIONS_CRON_SECRET }}
-          SUPABASE_ANON_KEY: ${{ secrets.EDUKEN_PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$CRON_SECRET" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+          if [ -z "$CRON_SECRET" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "Production payment notification retry is dormant: required production credentials are not configured."
+            echo "Production payment notification retry is dormant: production cron secret is not configured."
             exit 0
           fi
-          if [ "${#CRON_SECRET}" -lt 32 ] || [[ ! "$SUPABASE_ANON_KEY" =~ ^eyJ ]]; then
+          if [ "${#CRON_SECRET}" -lt 32 ]; then
             echo "Production cron secret must be at least 32 characters."
             exit 1
           fi
@@ -43,12 +42,11 @@ jobs:
         shell: bash
         env:
           CRON_SECRET: ${{ secrets.EDUKEN_PRODUCTION_PAYMENT_NOTIFICATIONS_CRON_SECRET }}
-          SUPABASE_ANON_KEY: ${{ secrets.EDUKEN_PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
           curl --fail-with-body --silent --show-error --max-time 60 \
             --request POST "https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/api/internal/payment-notifications/process" \
-            --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwaHhsdGJrd3lncWp0amdraHh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzODM4NTEsImV4cCI6MjEwNjk1OTg1MX0.GHJ1qZwaUfexZ6xZ1bDGlkrYXvxc2WUIWAjYOVc6VqU" \
+            --header "apikey: sb_publishable__qH331oDMJzmjqlOig3C0Q_EIHRa24p" \
             --header "X-EDUKEN-Cron-Secret: $CRON_SECRET" \
             --header "Content-Type: application/json" \
             --data '{}'
