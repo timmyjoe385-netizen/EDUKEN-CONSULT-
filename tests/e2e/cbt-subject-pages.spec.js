@@ -21,6 +21,8 @@ for (const subject of subjects) {
     const canonicalUrl = new URL(`/cbt/${subject.slug}`, page.url()).toString();
     await expect(page).toHaveTitle(subject.title);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', subject.title);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
     await expect(page.getByRole('heading', { level: 1, name: `JAMB ${subject.name} CBT Practice` })).toBeVisible();
     expect(await page.locator('.cbt-subject-topic-list li').count()).toBeGreaterThanOrEqual(6);
     await expect(page.locator('.cbt-subject-related-grid a')).toHaveCount(10);
