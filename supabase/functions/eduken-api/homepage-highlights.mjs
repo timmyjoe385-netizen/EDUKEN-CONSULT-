@@ -14,9 +14,9 @@ export const DEFAULT_HOMEPAGE_HIGHLIGHTS = {
       detail: "A full-length UTME-style practice session.",
     },
     {
-      value: "11",
-      label: "Student support pathways",
-      detail: "From CBT and admissions to scholarships, jobs and guidance.",
+      value: "12",
+      label: "Ways to explore EDUKEN",
+      detail: "From CBT and admissions to scholarships, jobs and other services.",
     },
   ],
 };
