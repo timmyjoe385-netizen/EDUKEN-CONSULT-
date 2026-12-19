@@ -189,7 +189,8 @@ jobs:
             20261029132900_add_cbt_attempt_sessions.sql \
             20261029133000_add_cbt_attempt_history.sql \
             20261120100000_add_cbt_student_arena.sql \
-            20261120110000_complete_cbt_student_arena_insights.sql; do
+            20261120110000_complete_cbt_student_arena_insights.sql \
+            20261219120000_cbt_arena_nigeria_week_boundaries.sql; do
             docker run --rm --network host \
               -v "$GITHUB_WORKSPACE:/workspace" \
               -e PGPASSWORD=postgres postgres:16 \

@@ -11,16 +11,33 @@ insert into public.cbt_student_profiles (user_id, username) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'arena_improved'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'arena_consistent');
 
--- Anchor fixtures inside the current week. Hour offsets from now() can cross
--- the Monday week boundary when CI runs shortly after midnight UTC.
+-- Anchor fixtures inside the Nigeria-local current week, matching award and Arena rules.
 insert into public.cbt_attempts (user_id, mode, subject, score, total, duration_seconds, submitted_at) values
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'mock', 'Mixed mock', 170, 180, 7000, date_trunc('week', now()) + interval '90 minutes'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 120, 180, 7100, date_trunc('week', now()) + interval '1 hour'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 150, 180, 7000, date_trunc('week', now()) + interval '2 hours'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 145, 180, 7050, date_trunc('week', now()) + interval '1 hour'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 146, 180, 7040, date_trunc('week', now()) + interval '2 hours');
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'mock', 'Mixed mock', 170, 180, 7000, (date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos') + interval '90 minutes'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 120, 180, 7100, (date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos') + interval '1 hour'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'mock', 'Mixed mock', 150, 180, 7000, (date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos') + interval '2 hours'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 145, 180, 7050, (date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos') + interval '1 hour'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'mock', 'Mixed mock', 146, 180, 7040, (date_trunc('week', now() at time zone 'Africa/Lagos') at time zone 'Africa/Lagos') + interval '2 hours');
 
-do $$
+
+-- Nigeria-local Monday starts at 23:00 UTC on the preceding Sunday.
+do $cbt$
+declare
+  local_boundary timestamptz;
+begin
+  local_boundary := date_trunc('week', timestamp '2026-12-21 00:30:00') at time zone 'Africa/Lagos';
+  if local_boundary <> timestamptz '2026-12-20 23:00:00+00' then
+    raise exception 'Nigeria-local weekly boundary is incorrect: %', local_boundary;
+  end if;
+  if position('Africa/Lagos' in pg_get_functiondef('public.cbt_student_leaderboard(text,text,text,integer,integer)'::regprocedure)) = 0 then
+    raise exception 'Leaderboard RPC must use the Nigeria-local week boundary';
+  end if;
+  if position('Africa/Lagos' in pg_get_functiondef('public.cbt_student_weekly_champions()'::regprocedure)) = 0 then
+    raise exception 'Weekly champions RPC must use the Nigeria-local week boundary';
+  end if;
+end $cbt$;
+
+do $cbt$
 declare
   summary record;
   champions record;
@@ -54,6 +71,6 @@ begin
   if not has_function_privilege('service_role', 'public.cbt_student_arena_summary(uuid)', 'EXECUTE') then raise exception 'service_role must execute personal summary RPC'; end if;
   if has_function_privilege('anon', 'public.cbt_student_weekly_champions()', 'EXECUTE') then raise exception 'anon must not execute champions RPC directly'; end if;
   if not has_function_privilege('service_role', 'public.cbt_student_weekly_champions()', 'EXECUTE') then raise exception 'service_role must execute champions RPC'; end if;
-end $$;
+end $cbt$;
 
 rollback;
