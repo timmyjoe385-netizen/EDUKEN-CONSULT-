@@ -190,6 +190,34 @@ export default function StudentArena() {
     void loadLeaderboard(0, false);
   }, [profile, loadLeaderboard]);
 
+  // Keep the live weekly standings current while students are on the page.
+  // Completed-week certificates remain a separate, locked record.
+  useEffect(() => {
+    if (!profile || period !== 'week' || page > 0) return;
+    const refresh = () => { void loadLeaderboard(0, false); };
+    const timer = window.setInterval(refresh, 30_000);
+    return () => window.clearInterval(timer);
+  }, [profile, period, page, loadLeaderboard]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshSpotlights = async () => {
+      const [live, awarded] = await Promise.allSettled([
+        api.get('/api/cbt/arena/champions'),
+        api.get('/api/cbt/weekly-champions'),
+      ]);
+      if (!active) return;
+      if (live.status === 'fulfilled') {
+        setChampions(Array.isArray(live.value.data?.champions) ? live.value.data.champions : []);
+      }
+      if (awarded.status === 'fulfilled') {
+        setWeeklyAwards(Array.isArray(awarded.value.data?.champions) ? awarded.value.data.champions : []);
+      }
+    };
+    const timer = window.setInterval(() => { void refreshSpotlights(); }, 30_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
   const claimUsername = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setClaiming(true);
