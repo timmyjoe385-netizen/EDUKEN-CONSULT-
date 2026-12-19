@@ -13,5 +13,6 @@ test('standalone aggregate calculator has its own canonical and social metadata'
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
   await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', title);
-  await expect(page.locator('#eduken-aggregate-calculator-schema')).toContainText('"@type":"WebPage"');
+  const schemaText = await page.locator('#eduken-aggregate-calculator-schema').textContent();
+  expect(schemaText).toContain('"@type":"WebPage"');
 });
