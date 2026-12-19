@@ -151,8 +151,8 @@ test("recognition admin shows pending names and requires verification before app
   assert.match(admin, /Name submitted · awaiting admin verification/);
   assert.match(admin, /weekly-recognition\/verify-name/);
   assert.match(admin, /Approve name & issue certificate/);
-  assert.match(admin, /weekly-recognition\\/verify-name/);
-  assert.match(admin, /weekly-recognition\\/approve/);
+  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/verify-name"));
+  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/approve"));
   assert.match(admin, /candidate\.certificate_name_status !== "pending"/);
 });
 
