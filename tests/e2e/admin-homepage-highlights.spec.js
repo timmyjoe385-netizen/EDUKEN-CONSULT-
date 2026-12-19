@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 
 test('admin can edit and save the three homepage highlight figures', async ({ page }) => {
   const initialHighlights = {
-    eyebrow: 'EDUKEN AT A GLANCE',
+    eyebrow: 'EDUKEN COMMUNITY',
     title: 'A clearer path to your next opportunity.',
-    note: 'Platform highlights, not live counters. Figures are updated occasionally.',
+    note: 'Illustrative community highlights, not live counters. Figures are updated occasionally.',
     items: [
       { value: '11', label: 'UTME subject areas', detail: 'Practice and revision across the subjects EDUKEN supports.' },
       { value: '180', label: 'Questions in a full mock', detail: 'A full-length UTME-style practice session.' },
-      { value: '10', label: 'Student support pathways', detail: 'From CBT and admissions to scholarships, jobs and guidance.' },
+      { value: '11', label: 'Student support pathways', detail: 'From CBT and admissions to scholarships, jobs and guidance.' },
     ],
   };
   let savedSettings = null;
