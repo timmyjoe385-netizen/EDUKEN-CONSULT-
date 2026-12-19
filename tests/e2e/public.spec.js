@@ -2493,3 +2493,42 @@ test('mobile navigation drawer stays fixed and independently scrollable at table
   expect(['auto', 'scroll']).toContain(styles.overflowY);
   expect(parseFloat(styles.height)).toBeGreaterThan(700);
 });
+
+test('homepage highlights render between the welcome hero and service grid without live counters', async ({ page }) => {
+  await page.route('**/api/homepage-highlights', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      highlights: {
+        eyebrow: 'EDUKEN TEST SNAPSHOT',
+        title: 'A clear next step',
+        note: 'Static platform highlights, not live counters.',
+        items: [
+          { value: '11', label: 'UTME subjects', detail: 'Practice across the supported subjects.' },
+          { value: '180', label: 'Full mock questions', detail: 'A full-length practice session.' },
+          { value: '10', label: 'Support pathways', detail: 'Guidance across student needs.' },
+        ],
+      },
+    }),
+  }));
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const highlights = page.locator('.homepage-highlights');
+  await expect(highlights).toBeVisible();
+  await expect(highlights).toContainText('EDUKEN TEST SNAPSHOT');
+  await expect(highlights).toContainText('Static platform highlights, not live counters.');
+  await expect(highlights).toContainText('180');
+  await expect(highlights).toContainText('Full mock questions');
+
+  const orderIsCorrect = await page.evaluate(() => {
+    const hero = document.querySelector('#home');
+    const highlightsSection = document.querySelector('.homepage-highlights');
+    const serviceGrid = document.querySelector('#discover');
+    return Boolean(
+      hero && highlightsSection && serviceGrid &&
+      (hero.compareDocumentPosition(highlightsSection) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+      (highlightsSection.compareDocumentPosition(serviceGrid) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  });
+  expect(orderIsCorrect).toBe(true);
+});
