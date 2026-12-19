@@ -13,6 +13,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
   };
   let savedSettings = null;
   let settingsWriteRequests = 0;
+  let settingsWriteUrl = '';
   let authorizationUrl = '';
   let appRoot = '';
 
@@ -54,6 +55,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
     }
     if (pathname.endsWith('/system-settings') && route.request().method() === 'PUT') {
       settingsWriteRequests += 1;
+      settingsWriteUrl = route.request().url();
       const payload = route.request().postDataJSON();
       savedSettings = payload?.settings ?? payload;
       return route.fulfill({
@@ -92,6 +94,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
   await page.getByRole('button', { name: 'Save homepage highlights' }).click();
 
   await expect.poll(() => settingsWriteRequests).toBe(1);
+  expect(settingsWriteUrl).toContain('playwright-isolated.invalid');
   await expect.poll(() => savedSettings?.homepageHighlights?.items?.[0]?.value).toBe('12');
   expect(savedSettings.subscriberNotificationsEnabled).toBe(true);
   expect(savedSettings.deadlineEmailAlertsEnabled).toBe(true);
