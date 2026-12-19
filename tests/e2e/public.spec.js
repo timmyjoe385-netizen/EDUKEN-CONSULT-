@@ -2531,4 +2531,22 @@ test('homepage highlights render between the welcome hero and service grid witho
     );
   });
   expect(orderIsCorrect).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileLayout = await highlights.evaluate(element => {
+    const cards = Array.from(element.querySelectorAll('.homepage-highlights__item'));
+    const bounds = element.getBoundingClientRect();
+    return {
+      left: bounds.left,
+      right: bounds.right,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      cardTops: cards.map(card => card.getBoundingClientRect().top),
+    };
+  });
+  expect(mobileLayout.left).toBeGreaterThanOrEqual(0);
+  expect(mobileLayout.right).toBeLessThanOrEqual(390);
+  expect(mobileLayout.scrollWidth).toBeLessThanOrEqual(mobileLayout.clientWidth + 1);
+  expect(mobileLayout.cardTops[0]).toBeLessThan(mobileLayout.cardTops[1]);
+  expect(mobileLayout.cardTops[1]).toBeLessThan(mobileLayout.cardTops[2]);
 });
