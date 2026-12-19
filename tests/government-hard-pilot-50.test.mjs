@@ -23,7 +23,7 @@ test("Government pilot contains 50 original JAMB questions with complete options
   }
 });
 
-test("Government pilot follows the current no-easy 0/13/27/10 difficulty target", () => {
+test("Government medium calibration uses applied constitutional or civic scenarios", () => {\n  const medium = rows.filter(q => q.difficulty === "medium");\n  assert.equal(medium.length, 13);\n  assert.ok(medium.every(q => q.question_text.length >= 100), "Medium items must present a meaningful applied context.");\n  assert.ok(medium.every(q => q.explanation.length >= 60));\n});\n\ntest("Government pilot follows the current no-easy 0/13/27/10 difficulty target", () => {
   const actual = Object.fromEntries(["easy", "medium", "hard", "very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
   assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
   assert.ok(rows.every(q => q.difficulty !== "easy"), "The pilot must not contain easy questions.");
