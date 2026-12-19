@@ -21,7 +21,7 @@ insert into public.cbt_attempts (user_id, mode, subject, score, total, duration_
 
 
 -- Nigeria-local Monday starts at 23:00 UTC on the preceding Sunday.
-do $
+do $cbt$
 declare
   local_boundary timestamptz;
 begin
@@ -35,9 +35,9 @@ begin
   if position('Africa/Lagos' in pg_get_functiondef('public.cbt_student_weekly_champions()'::regprocedure)) = 0 then
     raise exception 'Weekly champions RPC must use the Nigeria-local week boundary';
   end if;
-end $;
+end $cbt$;
 
-do $
+do $cbt$
 declare
   summary record;
   champions record;
@@ -71,6 +71,6 @@ begin
   if not has_function_privilege('service_role', 'public.cbt_student_arena_summary(uuid)', 'EXECUTE') then raise exception 'service_role must execute personal summary RPC'; end if;
   if has_function_privilege('anon', 'public.cbt_student_weekly_champions()', 'EXECUTE') then raise exception 'anon must not execute champions RPC directly'; end if;
   if not has_function_privilege('service_role', 'public.cbt_student_weekly_champions()', 'EXECUTE') then raise exception 'service_role must execute champions RPC'; end if;
-end $$;
+end $cbt$;
 
 rollback;
