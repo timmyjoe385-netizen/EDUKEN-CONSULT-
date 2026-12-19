@@ -133,4 +133,44 @@
   .homepage-highlights__item {
     padding: 18px;
   }
+  .newsroom-cta {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .newsroom-cta > .primary {
+    width: 100%;
+  }
+}
+
+.newsroom-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid #dce9df;
+  border-radius: 18px;
+  background: #f7fbf7;
+}
+.newsroom-cta__copy {
+  max-width: 700px;
+}
+.newsroom-cta__copy h2 {
+  margin: 5px 0 8px;
+  color: #14251c;
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+}
+.newsroom-cta__copy p {
+  margin: 0;
+  color: #5b6b60;
+  line-height: 1.55;
+}
+.newsroom-cta > .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: normal;
+  text-align: center;
 }
