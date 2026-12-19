@@ -1,7 +1,7 @@
 export const DEFAULT_HOMEPAGE_HIGHLIGHTS = {
-  eyebrow: "EDUKEN AT A GLANCE",
+  eyebrow: "EDUKEN COMMUNITY",
   title: "A clearer path to your next opportunity.",
-  note: "Platform highlights, not live counters. Figures are updated occasionally.",
+  note: "Illustrative community highlights, not live counters. Figures are updated occasionally.",
   items: [
     {
       value: "11",
@@ -14,7 +14,7 @@ export const DEFAULT_HOMEPAGE_HIGHLIGHTS = {
       detail: "A full-length UTME-style practice session.",
     },
     {
-      value: "10",
+      value: "11",
       label: "Student support pathways",
       detail: "From CBT and admissions to scholarships, jobs and guidance.",
     },
