@@ -3805,9 +3805,11 @@ Deno.serve(async (req) => {
         const award = awardMap.get(row.user_id);
         return {
           ...row,
-          certificate_name: submission?.submitted_name ?? profile?.certificate_name ?? null,
+          certificate_name: profile?.certificate_name_confirmed_at
+            ? profile.certificate_name ?? null
+            : submission?.submitted_name ?? profile?.certificate_name ?? null,
           certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at),
-          certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
+          certificate_name_status: profile?.certificate_name_confirmed_at ? "verified" : submission?.status ?? null,
           certificate_name_submitted_at: submission?.submitted_at ?? null,
           certificate_name_submission_source: submission?.submission_source ?? null,
           certificate_status: award?.status ?? null,
