@@ -45,3 +45,11 @@ test('CBT practice hub links to all eleven subject guides', async ({ page }) => 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.cbt-subject-directory-grid a')).toHaveCount(11);
 });
+
+test('public sitemap includes every subject-specific CBT guide', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const response = await page.request.get(new URL('/sitemap.xml', page.url()).toString());
+  expect(response.ok()).toBeTruthy();
+  const sitemap = await response.text();
+  for (const subject of subjects) expect(sitemap).toContain(`/cbt/${subject.slug}`);
+});
