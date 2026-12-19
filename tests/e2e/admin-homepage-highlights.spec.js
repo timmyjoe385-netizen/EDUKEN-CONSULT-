@@ -62,7 +62,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
   });
   await page.addInitScript(() => {
-    if (window.location.pathname.replace(/\\/+$/, '') === '/admin') {
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       localStorage.removeItem('eduken_auth_session');
       sessionStorage.removeItem('eduken_admin_oauth_pending');
     }
