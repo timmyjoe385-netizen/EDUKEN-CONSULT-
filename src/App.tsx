@@ -3398,6 +3398,19 @@ function App() {
               published by EDUKEN.
             </p>
           </div>
+          <div className="filters update-filters" role="group" aria-label="Filter educational updates">
+            {['All updates', 'JAMB & Examinations', 'Admissions', 'Scholarships', 'Universities & Institutions', 'Jobs & Internships', 'Educational News'].map(filter => (
+              <button
+                type="button"
+                key={filter}
+                className={updateFilter === filter ? 'active' : ''}
+                aria-pressed={updateFilter === filter}
+                onClick={() => setUpdateFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
           {visibleUpdates.length > 0 ? (
             <div className="newsroom-grid">
               {visibleUpdates.slice(0, 3).map(x => (
