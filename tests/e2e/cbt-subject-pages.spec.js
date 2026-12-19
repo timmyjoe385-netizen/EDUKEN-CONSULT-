@@ -39,3 +39,8 @@ test('subject practice link preselects the requested subject in CBT', async ({ p
   await page.goto('/cbt?subject=Biology', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#cbt-subject-select')).toHaveValue('Biology');
 });
+
+test('CBT practice hub links to all eleven subject guides', async ({ page }) => {
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.cbt-subject-directory-grid a')).toHaveCount(11);
+});
