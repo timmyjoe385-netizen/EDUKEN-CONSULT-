@@ -16,5 +16,9 @@ Aligned to JAMB Economics syllabus areas including basic concepts, demand and su
 ## Remaining coverage work
 Further batches should add more diagrams/data interpretation, agricultural and industrial development, population, economic systems, public enterprises, Nigerian monetary/fiscal institutions, balance-of-payments adjustment and development indicators.
 
+## Difficulty calibration revision — 19 December 2026
+
+The 13 Medium-labelled items were rewritten as contextual applications of elasticity, opportunity cost, equilibrium, cost/revenue, CPI, multiplier, comparative advantage, tax, real GDP, terms of trade, externalities and public goods. Existing answer positions and the 0/13/27/10 distribution were preserved. Structural automation does not establish subject-specialist approval.
+
 ## Review boundary
 An Economics subject specialist must independently check each calculation, model assumption, distractor, syllabus fit and difficulty label before import. No database rows were changed by creating this file.
