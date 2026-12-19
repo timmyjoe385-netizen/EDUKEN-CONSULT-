@@ -66,7 +66,16 @@ async function readSystemSettings(): Promise<SystemSettings> {
       communityHighlights: DEFAULT_SYSTEM_SETTINGS.communityHighlights,
     };
   }
-  return { ...DEFAULT_SYSTEM_SETTINGS, ...(data?.settings || {}) };
+  const saved = data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : {};
+  const savedHighlights = Array.isArray(saved.communityHighlights) ? saved.communityHighlights : [];
+  const communityHighlights = Array.from({ length: 3 }, (_, index) => {
+    const item = savedHighlights[index];
+    return {
+      value: typeof item?.value === "string" ? item.value.slice(0, 32) : "",
+      label: typeof item?.label === "string" ? item.label.slice(0, 60) : "",
+    };
+  });
+  return { ...DEFAULT_SYSTEM_SETTINGS, ...saved, communityHighlights };
 }
 
 
