@@ -23,14 +23,21 @@ test("Government pilot contains 50 original JAMB questions with complete options
   }
 });
 
-test("Government medium calibration uses applied constitutional or civic scenarios", () => {\n  const medium = rows.filter(q => q.difficulty === "medium");\n  assert.equal(medium.length, 13);\n  assert.ok(medium.every(q => q.question_text.length >= 100), "Medium items must present a meaningful applied context.");\n  assert.ok(medium.every(q => q.explanation.length >= 40));\n});\n\ntest("Government pilot follows the current no-easy 0/13/27/10 difficulty target", () => {
+test("Government medium calibration uses applied contextual scenarios", () => {
+  const medium = rows.filter(q => q.difficulty === "medium");
+  assert.equal(medium.length, 13);
+  assert.ok(medium.every(q => q.question_text.length >= 100), "Medium items must present a meaningful applied context.");
+  assert.ok(medium.every(q => q.explanation.length >= 40));
+});
+
+test("Government pilot follows the current no-easy 0/13/27/10 difficulty target", () => {
   const actual = Object.fromEntries(["easy", "medium", "hard", "very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
   assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
   assert.ok(rows.every(q => q.difficulty !== "easy"), "The pilot must not contain easy questions.");
 });
 
 test("Government pilot has broad syllabus coverage, unique stems and balanced answer positions", () => {
-  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().replace(/\\s+/g, " ").trim());
+  const stems = rows.map(q => q.question_text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim());
   assert.equal(new Set(stems).size, rows.length);
   assert.ok(new Set(rows.map(q => q.topic)).size >= 20);
   const answerCounts = Object.fromEntries(["A", "B", "C", "D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
