@@ -208,7 +208,7 @@ export default function StudentCertificates() {
         certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
         certificate_name_confirmed_at: result.data?.submission?.status === "verified" ? (result.data?.submission?.submitted_at || new Date().toISOString()) : null,
       } : current);
-      setNotice("Your certificate name is confirmed. If you qualify for a weekly award, EDUKEN will process your certificate automatically.");
+      setNotice(result.data?.submission?.status === "verified" ? "Your certificate name has been submitted and is awaiting EDUKEN admin approval. You do not need to submit it again." : "Your certificate name has been submitted. EDUKEN will review it before issuing any certificate.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
