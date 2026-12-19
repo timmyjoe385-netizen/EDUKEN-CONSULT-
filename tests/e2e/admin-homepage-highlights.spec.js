@@ -36,7 +36,7 @@ test('admin can edit and save the three homepage highlight figures', async ({ pa
     body: JSON.stringify({ highlights: initialHighlights }),
   }));
   await page.route('**/api/admin/**', async route => {
-    const pathname = new URL(route.request().url()).pathname.replace(/\\/+$/, '');
+    const pathname = new URL(route.request().url()).pathname.replace(/\/+$/, '');
     if (pathname.endsWith('/session')) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: true }) });
     }
