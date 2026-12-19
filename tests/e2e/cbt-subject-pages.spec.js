@@ -27,6 +27,7 @@ for (const subject of subjects) {
     await expect(page.locator('#eduken-page-schema')).toHaveCount(1);
     await expect(page.locator('#eduken-cbt-subject-faq-schema')).toHaveCount(1);
     await expect(page.locator('#eduken-cbt-subject-breadcrumb-schema')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: "JAMB's IBASS portal" })).toHaveAttribute('href', 'https://ibass.jamb.gov.ng/');
 
     const practiceHref = await page.locator('.cbt-subject-actions .cbt-subject-primary').getAttribute('href');
     expect(new URL(practiceHref, page.url()).searchParams.get('subject')).toBe(
