@@ -25,7 +25,7 @@ do $
 declare
   local_boundary timestamptz;
 begin
-  local_boundary := date_trunc('week', timestamp '2026-12-21 00:30:00' at time zone 'Africa/Lagos') at time zone 'Africa/Lagos';
+  local_boundary := date_trunc('week', timestamp '2026-12-21 00:30:00') at time zone 'Africa/Lagos';
   if local_boundary <> timestamptz '2026-12-20 23:00:00+00' then
     raise exception 'Nigeria-local weekly boundary is incorrect: %', local_boundary;
   end if;
