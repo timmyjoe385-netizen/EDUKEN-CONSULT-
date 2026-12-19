@@ -66,8 +66,8 @@ export default function CbtMonitoringAdmin() {
       </div>
       <div className="analytics-toolbar" style={{ marginTop: 20, flexWrap: 'wrap' }}>
         <input aria-label="Search student username" value={search} onChange={e => { setSearch(e.target.value); setPage(0); setSelected(''); }} placeholder="Search all CBT usernames…" />
-        <select aria-label="Sort students" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
-          <option value="recent">Most recently active</option><option value="accuracy">Highest accuracy</option><option value="attempts">Most attempts</option>
+        <select aria-label="Sort students on this page" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+          <option value="recent">Most recently active (this page)</option><option value="accuracy">Highest accuracy (this page)</option><option value="attempts">Most attempts (this page)</option>
         </select>
       </div>
       {current ? <section className="system-settings-panel" style={{ marginTop: 18 }}>
