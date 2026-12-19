@@ -2866,6 +2866,47 @@ function App() {
     );
   }
 
+  if (window.location.pathname.replace(/\/+$/, '') === '/faqs') {
+    return (
+      <div className="site faq-route">
+        {sharedPublicNavigation}
+        <main className="faq-page">
+          <section className="faq section" aria-labelledby="faq-page-title">
+            <div className="section-head">
+              <div>
+                <span className="kicker">EDUKEN CONSULT · HELP CENTRE</span>
+                <h1 id="faq-page-title">Frequently asked questions</h1>
+                <p>Clear answers about EDUKEN services, CBT practice, admissions information and student support.</p>
+              </div>
+            </div>
+            {loading ? (
+              <p role="status">Loading frequently asked questions…</p>
+            ) : content.faqs.length > 0 ? (
+              content.faqs.map((q, i) => (
+                <div className="faq-row" key={q.id}>
+                  <button
+                    type="button"
+                    aria-expanded={openFaq === i}
+                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                  >
+                    <span>{q.question}</span>
+                    <ChevronDown className={openFaq === i ? 'rot' : ''} />
+                  </button>
+                  {openFaq === i && <p>{q.answer}</p>}
+                </div>
+              ))
+            ) : (
+              <div className="faq-empty">
+                <p>No frequently asked questions have been published yet.</p>
+                <a className="primary" href="/services">Explore EDUKEN services</a>
+              </div>
+            )}
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   if (window.location.pathname.replace(/\/+$/, '') === '/aggregate-calculator') {
     return (
       <div className="site aggregate-route">
