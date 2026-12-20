@@ -24,3 +24,10 @@ This 50-item pilot is not a complete syllabus-coverage claim. The remaining 150-
 ## Review boundary
 
 A Use of English subject specialist must independently verify every passage interpretation, grammar judgement, pronunciation key and explanation before import. This is a possible replacement pool for weak existing Use of English drafts, not an additive increase beyond the 200-question subject target. No database rows were changed by creating this file.
+
+
+## 20 December medium-item calibration
+- All 13 Medium items were recalibrated in school, audit, court, report and broadcast contexts. The long /iː/ vowel contrast now uses 'team' to avoid relying on an accent-sensitive example; explanations state the grammar or phonological rule.
+- The revised Medium set contains 13 items; minimum stem length is at least 100 characters and minimum explanation length is at least 95 characters.
+- The 50-item count, 0/13/27/10 difficulty distribution, A13/B13/C12/D12 answer balance, original wording and unique stems are preserved.
+- These are draft calibration changes only. A qualified Use of English A specialist must still verify syllabus coverage, interpretive/grammar accuracy, answer keys and distractor quality before approval or import.
