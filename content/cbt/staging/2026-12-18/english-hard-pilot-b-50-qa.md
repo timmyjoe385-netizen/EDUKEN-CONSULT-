@@ -21,3 +21,10 @@ The remaining 100-question target should add longer connected comprehension sets
 
 ## Review boundary
 A Use of English specialist must independently verify passage interpretation, stress and phoneme keys, grammatical judgements, answer positions and distractor quality before import. No database rows were changed by creating this file.
+
+
+## 20 December medium-item calibration
+- All 13 Medium items were calibrated for argument/evidence distinction, inference, reference, summary and contextual grammar/lexis. Explanations now identify the passage evidence or grammatical rule supporting the key.
+- The revised Medium set contains 13 items; minimum stem length is at least 100 characters and minimum explanation length is at least 95 characters.
+- The 50-item count, 0/13/27/10 difficulty distribution, A13/B13/C12/D12 answer balance, original wording and unique stems are preserved.
+- These are draft calibration changes only. A qualified Use of English B specialist must still verify syllabus coverage, interpretive/grammar accuracy, answer keys and distractor quality before approval or import.
