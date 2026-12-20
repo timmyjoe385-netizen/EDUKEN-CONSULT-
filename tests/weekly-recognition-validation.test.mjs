@@ -285,3 +285,12 @@ test("retries promote an existing pending award before issuing its certificate-r
   assert.match(migration, /retry_pending/);
   assert.match(migration, /perform public\.process_cbt_weekly_recognition\(v_week_start\)/);
 });
+
+
+test("live Student Arena week label is calculated from the Nigeria Monday-Sunday calendar", () => {
+  const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
+  assert.match(arena, /timeZone: 'Africa\\/Lagos'/);
+  assert.match(arena, /getUTCDay\\(\\) \\+ 6/);
+  assert.match(arena, /start\\.setUTCDate\\(start\\.getUTCDate\\(\\) - mondayOffset\\)/);
+  assert.match(arena, /end\\.setUTCDate\\(end\\.getUTCDate\\(\\) \\+ 6\\)/);
+});
