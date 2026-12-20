@@ -37,3 +37,10 @@ test("Literature pilot has unique stems, broad genre coverage and balanced answe
   const answerCounts = Object.fromEntries(["A", "B", "C", "D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
 });
+
+
+test("Literature in English medium items use contextual stems and explanatory reasoning", () => {
+  const medium = rows.filter(q => q.difficulty === "medium");
+  assert.equal(medium.length, 13);
+  assert.ok(medium.every(q => q.question_text.length >= 100 && q.explanation.length >= 95));
+});
