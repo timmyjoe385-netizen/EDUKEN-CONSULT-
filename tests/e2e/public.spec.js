@@ -2493,3 +2493,19 @@ test('mobile navigation drawer stays fixed and independently scrollable at table
   expect(['auto', 'scroll']).toContain(styles.overflowY);
   expect(parseFloat(styles.height)).toBeGreaterThan(700);
 });
+
+test('admin sign-out clears the admin session and restores a usable private sign-in entrance', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const start = app.indexOf('const logout = async () => {');
+  const end = app.indexOf('\n  };', start);
+  expect(start, 'admin logout handler should exist').toBeGreaterThanOrEqual(0);
+  expect(end, 'admin logout handler should have a closing boundary').toBeGreaterThan(start);
+  const logout = app.slice(start, end);
+  expect(logout).toContain('await auth.signOut()');
+  expect(logout).toContain('setUser(null)');
+  expect(logout).toContain('setAdminView(false)');
+  expect(logout).toContain('setLoginOpen(true)');
+  expect(app).toContain("if (window.location.pathname.replace(/\\/+$/, '') === '/admin') {");
+  expect(app).toContain('<h2 id="admin-login-title">Admin sign in</h2>');
+  expect(app).toContain('onClick={() => void signIn()}');
+});
