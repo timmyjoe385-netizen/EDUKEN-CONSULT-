@@ -51,7 +51,10 @@ test('admin OAuth callback restores the private route when Auth returns to the s
   await page.getByRole('button', { name: /Continue with Google/i }).click({ noWaitAfter: true });
   await expect.poll(() => authorizationUrl).toContain('/auth/v1/authorize');
   expect(new URL(new URL(authorizationUrl).searchParams.get('redirect_to')).pathname).toBe('/admin');
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending'))).not.toBeNull();
+  await expect.poll(async () => {
+    try { return await page.evaluate(() => sessionStorage.getItem('eduken_admin_oauth_pending')); }
+    catch { return null; } // OAuth navigation can replace the document between polling attempts.
+  }).not.toBeNull();
 
   // Simulate Supabase falling back to its configured same-origin Site URL (/).
   await page.goto('/#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
