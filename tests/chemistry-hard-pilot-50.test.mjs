@@ -41,3 +41,10 @@ test("Chemistry Arrhenius item uses the recalculated activation energy", () => {
   assert.equal(q["option_" + q.correct_option], "53.7 kJ mol⁻¹");
   assert.match(q.explanation, /53.5 kJ mol/);
 });
+
+
+test("Chemistry medium items use contextual stems and explanatory reasoning", () => {
+  const medium = rows.filter(q => q.difficulty === "medium");
+  assert.equal(medium.length, 13);
+  assert.ok(medium.every(q => q.question_text.length >= 75 && q.explanation.length >= 50));
+});
