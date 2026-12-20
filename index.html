@@ -41,6 +41,66 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" sizes="any" />
     <title>EDUKEN CONSULT — Education, Admissions & Opportunities</title>
+    <script>
+      (() => {
+        const path = window.location.pathname.replace(/\/+$/, '') || '/';
+        if (path !== '/aggregate-calculator') return;
+
+        const title = 'Admission Aggregate Calculator | EDUKEN CONSULT';
+        const description = 'Estimate your admission screening aggregate using available institutional formulas.';
+        const canonicalUrl = new URL('/aggregate-calculator', window.location.origin).toString();
+        document.title = title;
+
+        const setMeta = (name, content, property = false) => {
+          const selector = property ? `meta[property="${name}"]` : `meta[name="${name}"]`;
+          let element = document.head.querySelector(selector);
+          if (!element) {
+            element = document.createElement('meta');
+            if (property) element.setAttribute('property', name);
+            else element.setAttribute('name', name);
+            document.head.appendChild(element);
+          }
+          element.setAttribute('content', content);
+        };
+
+        setMeta('description', description);
+        setMeta('og:title', title, true);
+        setMeta('og:description', description, true);
+        setMeta('og:url', canonicalUrl, true);
+        setMeta('twitter:card', 'summary');
+        setMeta('twitter:title', title);
+        setMeta('twitter:description', description);
+
+        let canonical = document.head.querySelector('link[rel="canonical"]');
+        if (!canonical) {
+          canonical = document.createElement('link');
+          canonical.setAttribute('rel', 'canonical');
+          document.head.appendChild(canonical);
+        }
+        canonical.setAttribute('href', canonicalUrl);
+
+        const pageSchema = {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description,
+          url: canonicalUrl,
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'EDUKEN CONSULT',
+            url: window.location.origin + '/',
+          },
+        };
+        let schemaElement = document.getElementById('eduken-aggregate-calculator-schema');
+        if (!schemaElement) {
+          schemaElement = document.createElement('script');
+          schemaElement.id = 'eduken-aggregate-calculator-schema';
+          schemaElement.type = 'application/ld+json';
+          document.head.appendChild(schemaElement);
+        }
+        schemaElement.textContent = JSON.stringify(pageSchema);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
