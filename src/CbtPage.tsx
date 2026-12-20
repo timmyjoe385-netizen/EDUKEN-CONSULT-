@@ -4,6 +4,7 @@ import './cbt.css';
 import { api } from './lib/api';
 import StudentArena from './StudentArena';
 import CbtIdentityGate from './CbtIdentityGate';
+import { CBT_SUBJECT_PAGES } from './lib/cbt-subject-pages';
 
 type Question = { id: string | number; subject: string; prompt: string; options: string[]; answer: number; explanation: string };
 
@@ -45,7 +46,9 @@ type Attempt = { date: string; mode: string; subject: string; score: number; tot
 export default function CbtPage() {
   const [publishedQuestions, setPublishedQuestions] = useState<Question[] | null>(null);
   const [questionLoadError, setQuestionLoadError] = useState(false);
-  const [selectedSubject, setSelectedSubject] = useState('Use of English');
+  const requestedSubject = new URLSearchParams(window.location.search).get('subject')?.trim().toLowerCase();
+  const initialSubject = SUBJECTS.find((subject) => subject.name.toLowerCase() === requestedSubject)?.name || 'Use of English';
+  const [selectedSubject, setSelectedSubject] = useState(initialSubject);
   const [mode, setMode] = useState<'practice' | 'mock'>('practice');
   const [practiceQuestionCount, setPracticeQuestionCount] = useState(40);
   const [mockQuestionCount, setMockQuestionCount] = useState(40);
@@ -527,6 +530,23 @@ export default function CbtPage() {
         <section className="cbt-subject-section" id="subjects"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">CHOOSE YOUR SUBJECT</span><h2>Start where you need it most.</h2></div><p>Choose a subject to practise, or take a mixed mock to check your current understanding.</p></div>{questionLoadError && <p className="cbt-disclaimer" role="status">The published question bank is currently unavailable. The small local starter set does not meet the 40-question minimum, so practice and mocks are temporarily disabled until enough reviewed questions are available.</p>}{publishedQuestions !== null && !questionLoadError && questionPool.length === 0 && <p className="cbt-disclaimer" role="status">No questions have been published yet. Your admin can add and approve questions in the CBT Question Bank.</p>}<div className="cbt-practice-count"><label htmlFor="cbt-practice-count">Questions per subject practice</label><select id="cbt-practice-count" className="cbt-count-select" value={[40, 50].includes(practiceQuestionCount) ? practiceQuestionCount : 40} onChange={event => setPracticeQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={50}>50 questions — {estimatedDuration(50)}</option></select></div><div className="cbt-subject-picker"><div className="cbt-subject-picker-copy"><label htmlFor="cbt-subject-select">Choose a subject to practise</label><p>{SUBJECTS.find(subject => subject.name === selectedSubject)?.detail || "Choose a subject to begin focused practice."}</p></div><select id="cbt-subject-select" className="cbt-count-select cbt-subject-select" value={selectedSubject} onChange={event => setSelectedSubject(event.target.value)}>{SUBJECTS.map(subject => <option key={subject.name} value={subject.name}>{subject.label || subject.name}</option>)}</select><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin("practice", selectedSubject, practiceQuestionCount)}><BookOpen size={16} /> {starting ? "Starting…" : "Practise selected subject"} <ArrowRight size={15} /></button></div><div className="cbt-mock-banner"><div><span className="cbt-eyebrow">READY FOR A CHALLENGE?</span><h3>Build your mixed mock.</h3><p>Use of English is included automatically. Select exactly three additional subjects.</p><div className="cbt-mock-subjects cbt-mock-subject-selects" aria-label="Choose three additional subjects">{[0, 1, 2].map(index => <label className="cbt-mock-subject-field" key={index} htmlFor={`cbt-mock-subject-${index + 1}`}><span>Subject {index + 1}</span><select id={`cbt-mock-subject-${index + 1}`} className="cbt-count-select" value={mockSubjects[index] || ''} onChange={event => setMockSubjects(previous => previous.map((value, position) => position === index ? event.target.value : value))}><option value="" disabled>Select a subject</option>{SUBJECTS.filter(subject => subject.name !== 'Use of English').map(subject => <option key={subject.name} value={subject.name} disabled={mockSubjects.some((selected, position) => position !== index && selected === subject.name)}>{subject.name}</option>)}</select></label>)}</div><label className="cbt-count-label" htmlFor="cbt-mock-count">Questions per mock</label><select id="cbt-mock-count" className="cbt-count-select" value={[40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40} onChange={event => setMockQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={60}>60 questions — {estimatedDuration(60)}</option><option value={100}>100 questions — {estimatedDuration(100)}</option><option value={180}>180 questions — {estimatedDuration(180)} · Full UTME mock</option></select></div><button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>Start mixed mock <ArrowRight size={16} /></button></div></section>
         <StudentArena />
         <section className="cbt-how-section" id="how-it-works"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">A SIMPLE ROUTINE</span><h2>Practise. Review. Improve.</h2></div></div><div className="cbt-steps"><article><span>01</span><h3>Sign in and set your username</h3><p>Sign in with Google once, then choose one free, unique username that EDUKEN reuses automatically across your CBT activities.</p></article><article><span>02</span><h3>Choose your practice</h3><p>Focus on a subject or build a mixed mock using your selected subjects.</p></article><article><span>03</span><h3>Practise and improve</h3><p>Answer questions, review your results and track progress under your username.</p></article></div><div className="cbt-disclaimer"><ShieldCheck size={18} /><p>EDUKEN CBT is an independent practice resource and is not affiliated with or endorsed by JAMB. Questions shown from the question bank are published only after admin review. If the service is unavailable in preview, original starter samples may be shown; this is not a complete past-question bank or a prediction of the official examination.</p></div></section>
+        {!started && (
+          <section className="cbt-subject-directory" aria-labelledby="cbt-subject-directory-title">
+            <div className="cbt-subject-directory-heading">
+              <span className="cbt-eyebrow">SUBJECT GUIDES</span>
+              <h2 id="cbt-subject-directory-title">Explore CBT practice by subject.</h2>
+              <p>Open a focused guide to see the practice topics available for each subject and start a session with that subject selected.</p>
+            </div>
+            <div className="cbt-subject-directory-grid">
+              {CBT_SUBJECT_PAGES.map((subject) => (
+                <a href={`/cbt/${subject.slug}`} key={subject.slug}>
+                  <span>{subject.displayName}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
       <footer className="cbt-footer"><a className="cbt-brand" href="/"><span className="cbt-brand-mark">E</span><span>EDUKEN <b>CONSULT</b></span></a><span>Learn with purpose. Prepare with confidence.</span><a href="/">Return to EDUKEN CONSULT <ArrowRight size={15} /></a></footer>
     </div>
