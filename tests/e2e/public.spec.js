@@ -52,7 +52,9 @@ test('all CBT subject guides expose subject-specific SEO metadata and structured
 
     const canonicalUrl = new URL(`/cbt/${slug}`, page.url()).toString();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
-    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
+    const description = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(description).toBeTruthy();
+    expect(description).not.toBe('Find educational updates, admissions guidance, scholarships, jobs, internships, JAMB services and CBT practice with EDUKEN CONSULT.');
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', `JAMB ${subject} CBT Practice | EDUKEN CONSULT`);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
     await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', `JAMB ${subject} CBT Practice | EDUKEN CONSULT`);
