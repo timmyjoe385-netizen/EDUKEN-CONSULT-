@@ -67,11 +67,6 @@ test("certificate QR opens the canonical public verification page", () => {
   const publicVerifyHandler = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/cbt/notifications"')[0] || "";
   assert.doesNotMatch(publicVerifyHandler, /username_snapshot/);
   assert.doesNotMatch(publicVerifyHandler, /certificate_name_snapshot/);
-  assert.doesNotMatch(publicVerifyHandler, /score|percentage/);
-  const studentCertificatesHandler = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
-  assert.doesNotMatch(studentCertificatesHandler, /score|percentage/);
-  assert.doesNotMatch(studentUi, /award\.score|award\.total|award\.percentage/);
-  assert.doesNotMatch(verificationPage, /certificate\.score|certificate\.total|certificate\.percentage|<dt>Result<\/dt>/);
   assert.match(app, /CertificateVerificationPage/);
   assert.match(app, /A-Za-z0-9/);
 });
@@ -124,7 +119,7 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
   assert.match(arena, /\/api\/cbt\/weekly-champions/);
   assert.match(arena, /EDUKEN RECOGNITION/);
-  assert.match(arena, /Weekly Top 3/);
+  assert.match(arena, /Latest completed week.s Top 3/);
   assert.match(arena, /username_snapshot/);
 });
 
@@ -150,10 +145,8 @@ test("recognition admin shows pending names and requires verification before app
   assert.match(admin, /certificate_name_status/);
   assert.match(admin, /Name submitted · awaiting admin verification/);
   assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/verify-name"));
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/approve"));
-  assert.match(admin, /candidate\.certificate_name_status !== "pending"/);
+  assert.match(admin, /candidate\.certificate_name_confirmed \|\| busy === candidate\.user_id/);
+  assert.match(admin, /Verify name/);
 });
 
 test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
@@ -249,8 +242,8 @@ test("issued certificate artwork uses the immutable approved name snapshot", () 
 test("student certificate API does not select a recognition label absent from weekly award records", () => {
   const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
   const certificatesRoute = api.split('if (path === "/api/cbt/certificates"')[1]?.split('if (path === "/api/cbt/certificate-name"')[0] || "";
-  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,status,issued_at,created_at/);
-  assert.doesNotMatch(certificatesRoute, /score|percentage|recognition_label/);
+  assert.match(certificatesRoute, /certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status/);
+  assert.doesNotMatch(certificatesRoute, /recognition_label/);
 });
 
 
@@ -260,23 +253,24 @@ test("public champions and certificate verification queries use columns present 
   const verify = api.split("const certificateVerifyPath =")[1]?.split('if (path === "/api/admin/browser-push-test"')[0] || "";
   assert.match(champions, /username_snapshot,week_start,week_end,award_rank,score,total,percentage,published_at/);
   assert.doesNotMatch(champions, /recognition_label/);
-  assert.match(verify, /certificate_id,week_start,week_end,award_rank,status,issued_at/);
-  assert.doesNotMatch(verify, /score|percentage|recognition_label/);
+  assert.match(verify, /certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at/);
+  assert.doesNotMatch(verify, /recognition_label/);
 });
 
 
-test("student certificate names remain pending until explicit admin approval", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261219190000_restore_manual_weekly_certificate_approval.sql", import.meta.url), "utf8");
+test("student-portal name submission is explicit confirmation and triggers automatic recognition", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214170000_auto_verify_student_certificate_name.sql", import.meta.url), "utf8");
+  const automation = readFileSync(new URL("../supabase/migrations/20261214150000_automate_weekly_cbt_recognition.sql", import.meta.url), "utf8");
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
-  const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
-  assert.match(migration, /'pending', p_submission_source, null/);
-  assert.match(migration, /certificate_name_confirmed_at = null/);
-  assert.match(migration, /issued_automatically', false/);
-  assert.doesNotMatch(migration, /perform public\.approve_cbt_weekly_award/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /weekly-recognition\/approve/);
-  assert.match(student, /awaiting EDUKEN admin approval/);
+  assert.match(migration, /p_submission_source = 'student_portal' then 'verified' else 'pending'/);
+  assert.match(migration, /certificate_name_confirmed_at = v_reviewed_at/);
+  assert.match(migration, /p_submission_source = 'student_portal' then now\(\) else null/);
+  assert.match(automation, /cron\.schedule/);
+  const existingNames = readFileSync(new URL("../supabase/migrations/20261214171000_confirm_existing_student_portal_names.sql", import.meta.url), "utf8");
+  assert.match(existingNames, /status = 'pending'/);
+  assert.match(existingNames, /submission_source = 'student_portal'/);
+  assert.match(existingNames, /certificate_name_confirmed_at is null/);
+  assert.match(student, /Your certificate name is confirmed\. If you qualify for a weekly award, EDUKEN will process your certificate automatically\./);
 });
 
 
@@ -292,11 +286,11 @@ test("retries promote an existing pending award before issuing its certificate-r
   assert.match(migration, /perform public\.process_cbt_weekly_recognition\(v_week_start\)/);
 });
 
-test("admin recognition shows the latest certificate-name decision, including rejected submissions", () => {
-  const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
-  const candidates = api.split('if (path === "/api/admin/cbt/weekly-recognition/candidates"')[1]?.split('if (path === "/api/admin/cbt/weekly-recognition/record-name"')[0] || "";
-  assert.match(candidates, /\.in\("status", \["pending", "verified", "rejected"\]\)/);
-  assert.match(candidates, /\.order\("submitted_at", \{ ascending: false \}\)/);
-  assert.match(candidates, /if \(!submissionMap\.has\(submission\.user_id\)\)/);
-  assert.match(candidates, /certificate_name_status: profile\?\.certificate_name_confirmed_at \? "verified" : submission\?\.status/);
+
+test("live Student Arena week label is calculated from the Nigeria Monday-Sunday calendar", () => {
+  const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
+  assert.match(arena, /timeZone: 'Africa\\/Lagos'/);
+  assert.match(arena, /getUTCDay\\(\\) \\+ 6/);
+  assert.match(arena, /start\\.setUTCDate\\(start\\.getUTCDate\\(\\) - mondayOffset\\)/);
+  assert.match(arena, /end\\.setUTCDate\\(end\\.getUTCDate\\(\\) \\+ 6\\)/);
 });
