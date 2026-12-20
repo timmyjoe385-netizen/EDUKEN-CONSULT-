@@ -89,6 +89,11 @@ const DEFAULT_SYSTEM_SETTINGS = {
   subscriberNotificationsEnabled: true,
   deadlineEmailAlertsEnabled: true,
   defaultNotifyOnPublish: false,
+  communityHighlights: [
+    { value: "", label: "" },
+    { value: "", label: "" },
+    { value: "", label: "" },
+  ],
 };
 
 type SystemSettings = typeof DEFAULT_SYSTEM_SETTINGS;
@@ -135,6 +140,7 @@ function App() {
   // Reuse OAuth callback processing across React StrictMode effect replay.
   const oauthCallbackPromiseRef = useRef<Promise<any> | null>(null);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
+  const [publicCommunityHighlights, setPublicCommunityHighlights] = useState<Array<{ value: string; label: string }>>([]);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState('');
@@ -677,6 +683,13 @@ function App() {
       if (active) setToast(error instanceof Error ? error.message : 'Google sign-in could not be completed. Please try again.');
     });
     loadContent();
+    void api.get('/api/public/community-highlights').then((result: any) => {
+      const items = Array.isArray(result.data?.highlights) ? result.data.highlights : [];
+      setPublicCommunityHighlights(items.filter((item: any) =>
+        typeof item?.value === 'string' && item.value.trim() &&
+        typeof item?.label === 'string' && item.label.trim()
+      ).slice(0, 3));
+    }).catch(() => setPublicCommunityHighlights([]));
     syncArticleFromHash();
     const onHashChange = () => syncArticleFromHash();
     window.addEventListener('hashchange', onHashChange);
@@ -1067,7 +1080,16 @@ function App() {
     setSettingsError('');
     try {
       const result = await api.get('/api/admin/system-settings');
-      setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...(result.data.settings || {}) });
+      const incoming = result.data.settings || {};
+      const savedHighlights = Array.isArray(incoming.communityHighlights) ? incoming.communityHighlights : [];
+      const communityHighlights = Array.from({ length: 3 }, (_, index) => {
+        const item = savedHighlights[index];
+        return {
+          value: typeof item?.value === 'string' ? item.value.slice(0, 32) : '',
+          label: typeof item?.label === 'string' ? item.label.slice(0, 60) : '',
+        };
+      });
+      setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...incoming, communityHighlights });
     } catch (error) {
       setSettingsError(error instanceof Error ? error.message : 'Could not load system settings.');
     } finally {
@@ -1075,7 +1097,7 @@ function App() {
     }
   };
 
-  const updateSystemSetting = async (key: keyof SystemSettings, value: boolean) => {
+  const updateSystemSetting = async (key: 'subscriberNotificationsEnabled' | 'deadlineEmailAlertsEnabled' | 'defaultNotifyOnPublish', value: boolean) => {
     const previous = systemSettings;
     const next = { ...systemSettings, [key]: value };
     setSystemSettings(next);
@@ -1087,6 +1109,23 @@ function App() {
     } catch (error) {
       setSystemSettings(previous);
       setSettingsError(error instanceof Error ? error.message : 'Setting could not be saved. Your previous value was restored.');
+    } finally {
+      setSettingsSaving(null);
+    }
+  };
+
+  const updateCommunityHighlights = async (highlights: SystemSettings['communityHighlights']) => {
+    const previous = systemSettings;
+    const next = { ...systemSettings, communityHighlights: highlights };
+    setSystemSettings(next);
+    setSettingsSaving('communityHighlights');
+    setSettingsError('');
+    try {
+      await api.put('/api/admin/system-settings', { settings: next });
+      showToast('Homepage highlights saved.');
+    } catch (error) {
+      setSystemSettings(previous);
+      setSettingsError(error instanceof Error ? error.message : 'Homepage highlights could not be saved.');
     } finally {
       setSettingsSaving(null);
     }
@@ -2035,6 +2074,23 @@ function App() {
                     </label>
                   </div>
                 )}
+                <section className="system-settings-list" aria-labelledby="community-highlights-admin-title">
+                  <div className="system-settings-intro">
+                    <h3 id="community-highlights-admin-title">Homepage community highlights</h3>
+                    <p>Enter three short, supportable highlights. These are illustrative community highlights, not live counters. Leave a value or label blank to keep that item off the public homepage.</p>
+                  </div>
+                  {systemSettings.communityHighlights.map((item, index) => (
+                    <div className="system-setting-row" key={index} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
+                      <label className="system-setting-copy">Highlight {index + 1} · value
+                        <input type="text" maxLength={32} value={item.value} disabled={settingsSaving !== null} onChange={event => setSystemSettings(current => ({ ...current, communityHighlights: current.communityHighlights.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry) }))} placeholder="e.g. 24/7" />
+                      </label>
+                      <label className="system-setting-copy">Description
+                        <input type="text" maxLength={60} value={item.label} disabled={settingsSaving !== null} onChange={event => setSystemSettings(current => ({ ...current, communityHighlights: current.communityHighlights.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry) }))} placeholder="e.g. Student support" />
+                      </label>
+                    </div>
+                  ))}
+                  <button className="primary" type="button" disabled={settingsSaving !== null} onClick={() => void updateCommunityHighlights(systemSettings.communityHighlights)}>{settingsSaving === 'communityHighlights' ? 'Saving…' : 'Save homepage highlights'}</button>
+                </section>
                 <p className="system-settings-footnote">Content publishing remains available in its own manager tabs. These settings do not grant admin access; server-side Google-account authorization remains required.</p>
               </section>
             ) : adminTab === 'analytics' ? (
@@ -3179,6 +3235,23 @@ function App() {
             </div>
           </div>
         </section>
+
+        {publicCommunityHighlights.length > 0 && (
+          <section className="section" aria-labelledby="community-highlights-title" style={{ paddingTop: 8, paddingBottom: 24 }}>
+            <div className="section-head">
+              <div><span className="kicker">THE EDUKEN COMMUNITY</span><h2 id="community-highlights-title">A little more support for your next move.</h2></div>
+              <p>Illustrative community highlights, shared to show the kind of student-focused support EDUKEN is building.</p>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 14 }}>
+              {publicCommunityHighlights.map((item, index) => (
+                <article key={index} style={{ background: '#f2f7f3', border: '1px solid #dce9df', borderRadius: 16, padding: '18px 16px', minWidth: 0 }}>
+                  <strong style={{ display: 'block', color: '#17613f', fontSize: 'clamp(1.35rem,4vw,2rem)', lineHeight: 1.2, overflowWrap: 'anywhere' }}>{item.value}</strong>
+                  <span style={{ display: 'block', marginTop: 7, color: '#33483b', fontWeight: 600 }}>{item.label}</span>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="section discovery-section" id="discover">
           <div className="section-head">

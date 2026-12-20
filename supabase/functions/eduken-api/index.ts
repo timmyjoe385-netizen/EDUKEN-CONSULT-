@@ -38,6 +38,11 @@ const DEFAULT_SYSTEM_SETTINGS = {
   subscriberNotificationsEnabled: true,
   deadlineEmailAlertsEnabled: true,
   defaultNotifyOnPublish: false,
+  communityHighlights: [
+    { value: "", label: "" },
+    { value: "", label: "" },
+    { value: "", label: "" },
+  ],
 };
 type SystemSettings = typeof DEFAULT_SYSTEM_SETTINGS;
 
@@ -58,9 +63,19 @@ async function readSystemSettings(): Promise<SystemSettings> {
       subscriberNotificationsEnabled: false,
       deadlineEmailAlertsEnabled: false,
       defaultNotifyOnPublish: false,
+      communityHighlights: DEFAULT_SYSTEM_SETTINGS.communityHighlights,
     };
   }
-  return { ...DEFAULT_SYSTEM_SETTINGS, ...(data?.settings || {}) };
+  const saved = data?.settings && typeof data.settings === "object" && !Array.isArray(data.settings) ? data.settings : {};
+  const savedHighlights = Array.isArray(saved.communityHighlights) ? saved.communityHighlights : [];
+  const communityHighlights = Array.from({ length: 3 }, (_, index) => {
+    const item = savedHighlights[index];
+    return {
+      value: typeof item?.value === "string" ? item.value.slice(0, 32) : "",
+      label: typeof item?.label === "string" ? item.label.slice(0, 60) : "",
+    };
+  });
+  return { ...DEFAULT_SYSTEM_SETTINGS, ...saved, communityHighlights };
 }
 
 
@@ -3222,6 +3237,23 @@ Deno.serve(async (req) => {
       return json({ checkedAt, checks });
     }
 
+    if (path === "/api/public/community-highlights" && req.method === "GET") {
+      const { data, error } = await db.from("admin_system_settings").select("settings").eq("id", "global").maybeSingle();
+      if (error) {
+        console.error("Could not read public community highlights.", error.message);
+        return json({ highlights: [] });
+      }
+      const configured = Array.isArray(data?.settings?.communityHighlights) ? data.settings.communityHighlights : [];
+      const highlights = configured.slice(0, 3).filter((item: any) =>
+        item && typeof item.value === "string" && item.value.trim() &&
+        typeof item.label === "string" && item.label.trim()
+      ).map((item: any) => ({
+        value: item.value.trim().slice(0, 32),
+        label: item.label.trim().slice(0, 60),
+      }));
+      return json({ highlights });
+    }
+
     if (path === "/api/admin/system-settings") {
       const user = await requireAdmin(req);
       if (req.method === "GET") {
@@ -3234,10 +3266,17 @@ Deno.serve(async (req) => {
         try { body = await req.json(); } catch { return json({ error: "A valid JSON request body is required." }, 400); }
         const incoming = body?.settings;
         const allowedKeys = Object.keys(DEFAULT_SYSTEM_SETTINGS);
+        const validHighlights = Array.isArray(incoming?.communityHighlights) &&
+          incoming.communityHighlights.length === 3 &&
+          incoming.communityHighlights.every((item: any) =>
+            item && typeof item.value === "string" && item.value.length <= 32 &&
+            typeof item.label === "string" && item.label.length <= 60
+          );
         if (!incoming || typeof incoming !== "object" || Array.isArray(incoming) ||
-            allowedKeys.some((key) => typeof incoming[key] !== "boolean") ||
+            ["subscriberNotificationsEnabled", "deadlineEmailAlertsEnabled", "defaultNotifyOnPublish"].some((key) => typeof incoming[key] !== "boolean") ||
+            !validHighlights ||
             Object.keys(incoming).some((key) => !allowedKeys.includes(key))) {
-          return json({ error: "Provide boolean values for all supported system settings only." }, 400);
+          return json({ error: "Provide the supported boolean settings and exactly three valid community highlight entries." }, 400);
         }
         const { data, error } = await db.from("admin_system_settings")
           .upsert({ id: "global", settings: incoming, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" })
