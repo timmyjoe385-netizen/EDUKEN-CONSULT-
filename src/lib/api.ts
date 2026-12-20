@@ -349,6 +349,20 @@ export const auth = {
   getUser: () => readSession()?.user || null,
 };
 
+export const getCbtQuestionCounts = async (): Promise<Record<string, number>> => {
+  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/cbt-question-counts', {
+    headers: { apikey: SUPABASE_KEY },
+  });
+  const text = await response.text();
+  let payload: any = {};
+  try { payload = text ? JSON.parse(text) : {}; } catch { payload = { error: text }; }
+  if (!response.ok) throw new Error(payload.error || 'Could not verify published CBT question counts.');
+  if (!payload.counts || typeof payload.counts !== 'object' || Array.isArray(payload.counts)) {
+    throw new Error('The published CBT question count response is invalid.');
+  }
+  return payload.counts as Record<string, number>;
+};
+
 export const notifications = {
   onMessage: (_callback: () => void) => () => undefined,
   subscribe: async (_options?: any) => {
