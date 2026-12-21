@@ -2470,7 +2470,7 @@ test('refreshing /admin restores the saved session only after server-side admin 
   expect(api).toContain("const SESSION_KEY = 'eduken_auth_session'");
   expect(api).toContain('getUser: () => readSession()?.user || null');
   expect(app).toContain("if (!result) {");
-  expect(app).toContain("window.location.pathname.replace(/\\\\/+$/, '') === '/admin' && auth.isSignedIn()");
+  expect(app).toContain("window.location.pathname.replace(/\\/+$/, '') === '/admin' && auth.isSignedIn()");
   expect(app).toContain("const access = await api.get('/api/admin/session')");
   expect(app).toContain("if (access.data?.admin !== true) throw new Error('Admin access is not available.')");
   expect(app).toContain('const savedUser = auth.getUser()');
