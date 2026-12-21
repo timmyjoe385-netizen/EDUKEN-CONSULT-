@@ -358,6 +358,9 @@ function App() {
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
+        <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
+        <a href="/my-eduken" onClick={() => setMenu(false)}><UserRound size={19} /><span><strong>Login / My Account</strong><small>Sign in to access your student dashboard, CBT history, results, achievements and service requests.</small></span></a>
+        <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>Register</strong><small>New to EDUKEN? Create your account with Google to keep your learning progress and services connected.</small></span></a>
       </nav>
       <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
         <a href="/">Home</a>
