@@ -28,7 +28,8 @@ test('mobile drawer opens, scrolls independently, exposes all service links and 
 
   const drawer = page.locator('#primary-navigation');
   await expect(drawer).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Close navigation menu' })).toBeAttached();
+  const backdrop = page.getByRole('button', { name: 'Dismiss navigation backdrop' });
+  await expect(backdrop).toBeAttached();
   await expect(drawer.getByRole('link', { name: /Login \/ My Account/ })).toBeAttached();
   await expect(drawer.getByRole('link', { name: 'Register' })).toBeAttached();
 
@@ -52,7 +53,7 @@ test('mobile drawer opens, scrolls independently, exposes all service links and 
   await expect(serviceGroup.locator('.mobile-service-submenu a').first()).toBeAttached();
   expect(await serviceGroup.locator('.mobile-service-submenu a').count()).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: 'Close navigation menu' }).click();
+  await backdrop.click({ position: { x: 5, y: 5 } });
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('button', { name: 'Open navigation' })).toBeVisible();
 });
