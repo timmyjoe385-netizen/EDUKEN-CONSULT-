@@ -358,7 +358,7 @@ function App() {
       <BrowserPushInvitation />
       <StudentExperience />
       <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
-      {menu && <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation menu" tabIndex={-1} onClick={() => setMenu(false)} />}
+      {menu && <button className="mobile-drawer-backdrop" type="button" aria-label="Dismiss navigation backdrop" tabIndex={-1} onClick={() => setMenu(false)} />}
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
