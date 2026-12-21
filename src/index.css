@@ -5474,7 +5474,7 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
 .admin-actions > * {
   min-width: 0;
 }
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .admin-layout {
     grid-template-columns: minmax(0, 1fr);
   }
