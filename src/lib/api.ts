@@ -23,6 +23,10 @@ export const usesIsolatedTestBackend = ALLOW_TEST_WRITES;
 export const isFlutterwaveLiveUiEnabled = import.meta.env.VITE_ENABLE_FLUTTERWAVE_LIVE === 'true' && !ALLOW_TEST_WRITES;
 const API_BASE = SUPABASE_URL + '/functions/v1/eduken-api';
 const SESSION_KEY = 'eduken_auth_session';
+// Supabase's previous default browser key may still contain returning students' valid
+// sessions from before EDUKEN introduced its shared session key. Read it as a
+// compatibility fallback and migrate it without deleting or changing the account.
+const LEGACY_SESSION_KEYS = ['sb-pphxltbkwygqjtjgkhxu-auth-token'];
 
 // Keep slow mobile connections from leaving controls spinning indefinitely.
 // Read requests may be retried safely; writes are never replayed automatically.
@@ -75,17 +79,37 @@ const readSession = (): Session | null => {
       const raw = storage.getItem(SESSION_KEY);
       if (!raw) continue;
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.access_token === 'string' && parsed.access_token) {
-        // Repair the durable copy when the fallback is the only surviving copy.
-        try {
-          const durableStore = stores.find(candidate => candidate === window.localStorage);
-          durableStore?.setItem(SESSION_KEY, raw);
-        } catch { /* use the tab copy */ }
-        return parsed;
-      }
+      if (parsed && typeof parsed.access_token === 'string' && parsed.access_token) return parsed;
     } catch {
-      // Try the other browser store rather than treating one storage failure
-      // as an automatic sign-out.
+      // Try the other browser store rather than treating one storage failure as sign-out.
+    }
+  }
+
+  // Older releases used Supabase's default storage key. Reuse that same account
+  // session and migrate only the local browser copy; never create a new user.
+  for (const storage of stores) {
+    for (const legacyKey of LEGACY_SESSION_KEYS) {
+      try {
+        const raw = storage.getItem(legacyKey);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.access_token !== 'string' || !parsed.access_token) continue;
+        const migrated: Session = {
+          access_token: parsed.access_token,
+          refresh_token: typeof parsed.refresh_token === 'string' ? parsed.refresh_token : undefined,
+          expires_at: Number.isFinite(Number(parsed.expires_at))
+            ? Number(parsed.expires_at)
+            : Math.floor(Date.now() / 1000) + Number(parsed.expires_in || 3600),
+          user: parsed.user,
+        };
+        const serialized = JSON.stringify(migrated);
+        for (const target of stores) {
+          try { target.setItem(SESSION_KEY, serialized); } catch { /* keep the legacy copy available */ }
+        }
+        return migrated;
+      } catch {
+        // Continue looking in the other available browser store.
+      }
     }
   }
   return null;
@@ -98,7 +122,10 @@ const writeSession = (session: Session | null) => {
   for (const storage of getAvailableSessionStores()) {
     try {
       if (serialized) storage.setItem(SESSION_KEY, serialized);
-      else storage.removeItem(SESSION_KEY);
+      else {
+        storage.removeItem(SESSION_KEY);
+        for (const legacyKey of LEGACY_SESSION_KEYS) storage.removeItem(legacyKey);
+      }
     } catch {
       // Continue with the other store. The server still verifies admin access.
     }
