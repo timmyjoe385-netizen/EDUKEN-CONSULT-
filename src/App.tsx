@@ -642,7 +642,40 @@ function App() {
       oauthCallbackPromiseRef.current = auth.completeOAuthCallback();
     }
     void oauthCallbackPromiseRef.current.then(async (result: any) => {
-      if (!active || !result) return;
+      if (!active) return;
+      // A hard refresh resets React state, not the saved EDUKEN auth session.
+      // Re-check the server-side admin session on /admin before showing the
+      // dashboard. The server remains the authority for admin permissions.
+      if (!result) {
+        if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && auth.isSignedIn()) {
+          try {
+            const access = await api.get('/api/admin/session');
+            if (!active) return;
+            if (access.data?.admin !== true) throw new Error('Admin access is not available.');
+            const savedUser = auth.getUser();
+            if (!savedUser) throw new Error('The saved sign-in session is incomplete.');
+            setUser(savedUser);
+            setAdminView(true);
+            setLoginOpen(false);
+            void loadAdmin('opportunities');
+            void loadSystemSettings();
+          } catch (error) {
+            if (!active) return;
+            setUser(null);
+            setAdminView(false);
+            setLoginOpen(true);
+            const message = error instanceof Error ? error.message : '';
+            if (/403|admin access required/i.test(message)) {
+              setToast('This Google account is not authorized for the EDUKEN admin dashboard. Please use an authorized administrator account.');
+            } else if (/session expired|incomplete/i.test(message)) {
+              setToast('Your admin sign-in has expired. Please sign in again.');
+            } else {
+              setToast('EDUKEN could not restore admin access. Please sign in again.');
+            }
+          }
+        }
+        return;
+      }
       // OAuth can also be used by customers from the public wallet. Completing that
       // callback establishes their customer session, but must never switch the public
       // homepage into the admin dashboard merely because their email is admin-allowlisted.
