@@ -116,6 +116,15 @@ function App() {
       document.body.style.overflow = previousOverflow;
     };
   }, [menu]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [menu]);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const isServicesPage = window.location.pathname.replace(/\/+$/, '') === '/services';
   const categoryPageSlug = window.location.pathname.replace(/\/+$/, '').slice(1);
@@ -328,6 +337,7 @@ function App() {
       <BrowserPushInvitation />
       <StudentExperience />
       <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
+      {menu && <button className="mobile-drawer-backdrop" type="button" aria-label="Close navigation menu" tabIndex={-1} onClick={() => setMenu(false)} />}
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
