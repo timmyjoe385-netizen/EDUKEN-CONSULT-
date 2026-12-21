@@ -2478,6 +2478,24 @@ test('refreshing /admin restores the saved session only after server-side admin 
   expect(app).toContain('setLoginOpen(true)');
 });
 
+test('admin session survives refresh when localStorage is unavailable but sessionStorage remains available', () => {
+  const api = readFileSync('src/lib/api.ts', 'utf8');
+  const readStart = api.indexOf('const readSession = (): Session | null => {');
+  const writeStart = api.indexOf('const writeSession = (session: Session | null) => {', readStart);
+  const refreshStart = api.indexOf('let refreshInFlight', writeStart);
+  expect(readStart).toBeGreaterThanOrEqual(0);
+  expect(writeStart).toBeGreaterThan(readStart);
+  expect(refreshStart).toBeGreaterThan(writeStart);
+  const persistence = api.slice(readStart, refreshStart);
+  expect(persistence).toContain('window.localStorage');
+  expect(persistence).toContain('window.sessionStorage');
+  expect(persistence).toContain('if (storage === window.sessionStorage)');
+  expect(persistence).toContain('storage.setItem(SESSION_KEY, serialized)');
+  expect(persistence).toContain('storage.removeItem(SESSION_KEY)');
+  expect(persistence).toContain('Continue with the other store');
+  expect(api).toContain("const SESSION_KEY = 'eduken_auth_session'");
+});
+
 test('authenticated admin dashboard is not shadowed by the signed-out /admin entrance', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   const privateEntrance = "if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && !adminView)";
