@@ -166,7 +166,9 @@ export default function PlatformHub({
     return () => window.clearInterval(timer);
   }, [walletTransferInfo?.expiresAt]);
   const walletTransferCountdown = formatWalletTransferCountdown(walletTransferInfo?.expiresAt ?? null, walletTransferNow);
-  const [customerSignInOpen, setCustomerSignInOpen] = useState(false);
+  const accountIntent = new URLSearchParams(window.location.search).get('account');
+  const [accountMode, setAccountMode] = useState<'login' | 'register'>(accountIntent === 'register' ? 'register' : 'login');
+  const [customerSignInOpen, setCustomerSignInOpen] = useState(accountIntent === 'login' || accountIntent === 'register');
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
 
@@ -981,16 +983,24 @@ export default function PlatformHub({
           <section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" style={{ width: '100%', maxWidth: 440 }}>
             <button className="login-close" type="button" aria-label="Close customer sign-in" onClick={() => setCustomerSignInOpen(false)}>×</button>
             <span className="kicker">YOUR EDUKEN ACCOUNT</span>
-            <h2 id="customer-signin-title">Sign in to EDUKEN</h2>
-            <p>Use the same Google account across EDUKEN CONSULT and CBT. Your student username and learning progress stay connected to this account.</p>
+            <h2 id="customer-signin-title">{accountMode === 'register' ? 'Create your EDUKEN account' : 'Sign in to EDUKEN'}</h2>
+            <p>{accountMode === 'register'
+              ? 'New to EDUKEN? Continue with Google to create your account. Your same account will work for CBT practice, saved progress, results, achievements and other available student features.'
+              : 'Already have an EDUKEN account? Sign in with the same Google account to access your dashboard, CBT practice history, results, achievements and other available student services.'}</p>
             <button
               className="customer-google-signin"
               type="button"
               onClick={() => { setCustomerSignInMessage(''); void signIn(); }}
             >
               <span className="customer-google-mark" aria-hidden="true">G</span>
-              Continue with Google
+              {accountMode === 'register' ? 'Create account with Google' : 'Continue with Google'}
             </button>
+            <p className="account-mode-switch">
+              {accountMode === 'register' ? 'Already registered?' : 'New to EDUKEN?'}{' '}
+              <button type="button" onClick={() => { setAccountMode(accountMode === 'register' ? 'login' : 'register'); setCustomerSignInMessage(''); }}>
+                {accountMode === 'register' ? 'Sign in' : 'Create an account'}
+              </button>
+            </p>
             {customerSignInMessage ? <p className="make-payments-message" role="alert">{customerSignInMessage}</p> : null}
           </section>
         </div>
