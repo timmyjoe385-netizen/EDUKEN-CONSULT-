@@ -512,7 +512,7 @@ textarea {
   font-size: 11px;
   text-align: center;
 }
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .article-layout {
     grid-template-columns: 1fr;
   }
