@@ -14,9 +14,11 @@ test('admin dashboard shell fits narrow phones, desktop mode and zoom-equivalent
   await mockPublicContent(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
-  for (const width of [320, 360, 375, 390, 412, 768, 900, 1024, 1280]) {
+  for (const width of [320, 360, 375, 390, 412, 768, 900, 980, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => {
+      const root = document.querySelector('#root');
+      root.innerHTML = '';
       document.querySelector('#responsive-admin-fixture')?.remove();
       const shell = document.createElement('section');
       shell.id = 'responsive-admin-fixture';
@@ -38,7 +40,7 @@ test('admin dashboard shell fits narrow phones, desktop mode and zoom-equivalent
             </div>
           </main>
         </div>`;
-      document.body.appendChild(shell);
+      root.appendChild(shell);
     });
 
     const shell = page.locator('#responsive-admin-fixture');
