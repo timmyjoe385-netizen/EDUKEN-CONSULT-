@@ -57,18 +57,52 @@ type Session = {
   user?: any;
 };
 
+const getAvailableSessionStores = (): Storage[] => {
+  const stores: Storage[] = [];
+  // Access each browser storage property separately: some privacy modes can
+  // throw while retrieving localStorage itself, before any getItem call.
+  try { if (window.localStorage) stores.push(window.localStorage); } catch { /* try sessionStorage */ }
+  try { if (window.sessionStorage) stores.push(window.sessionStorage); } catch { /* no tab storage */ }
+  return stores;
+};
+
 const readSession = (): Session | null => {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+  // localStorage is the durable store. Keep a same-tab sessionStorage copy as
+  // a recovery path for mobile browsers that intermittently deny localStorage.
+  const stores = getAvailableSessionStores();
+  for (const storage of stores) {
+    try {
+      const raw = storage.getItem(SESSION_KEY);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.access_token === 'string' && parsed.access_token) {
+        // Repair the durable copy when the fallback is the only surviving copy.
+        try {
+          const durableStore = stores.find(candidate => candidate === window.localStorage);
+          durableStore?.setItem(SESSION_KEY, raw);
+        } catch { /* use the tab copy */ }
+        return parsed;
+      }
+    } catch {
+      // Try the other browser store rather than treating one storage failure
+      // as an automatic sign-out.
+    }
   }
+  return null;
 };
 
 const writeSession = (session: Session | null) => {
-  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  else localStorage.removeItem(SESSION_KEY);
+  const serialized = session ? JSON.stringify(session) : null;
+  // Mirror sessions so a temporary localStorage failure does not force a
+  // returning admin through Google sign-in again on the next page refresh.
+  for (const storage of getAvailableSessionStores()) {
+    try {
+      if (serialized) storage.setItem(SESSION_KEY, serialized);
+      else storage.removeItem(SESSION_KEY);
+    } catch {
+      // Continue with the other store. The server still verifies admin access.
+    }
+  }
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('eduken-auth-changed'));
 };
 
