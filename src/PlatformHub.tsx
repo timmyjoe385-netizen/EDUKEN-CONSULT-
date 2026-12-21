@@ -167,10 +167,10 @@ export default function PlatformHub({
   }, [walletTransferInfo?.expiresAt]);
   const walletTransferCountdown = formatWalletTransferCountdown(walletTransferInfo?.expiresAt ?? null, walletTransferNow);
   const accountIntent = new URLSearchParams(window.location.search).get('account');
-  const hasExistingGoogleSession = auth.isGoogleSignedIn();
+  const hasExistingStudentSession = auth.isSignedIn();
   const [accountMode, setAccountMode] = useState<'login' | 'register'>(accountIntent === 'register' ? 'register' : 'login');
   // Account links must never interrupt a returning student who already has a valid EDUKEN session.
-  const [customerSignInOpen, setCustomerSignInOpen] = useState((accountIntent === 'login' || accountIntent === 'register') && !hasExistingGoogleSession);
+  const [customerSignInOpen, setCustomerSignInOpen] = useState((accountIntent === 'login' || accountIntent === 'register') && !hasExistingStudentSession);
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
 
@@ -538,7 +538,7 @@ export default function PlatformHub({
   }, []);
 
   useEffect(() => {
-    if (customerSignInRequest > 0 && !auth.isGoogleSignedIn()) {
+    if (customerSignInRequest > 0 && !auth.isSignedIn()) {
       setCustomerSignInMessage('');
       setCustomerSignInOpen(true);
     }
@@ -981,8 +981,8 @@ export default function PlatformHub({
       </div>
 
       {customerSignInOpen && (
-        <div role="presentation" onClick={event => { if (event.target === event.currentTarget) setCustomerSignInOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(7, 20, 38, .72)', display: 'grid', placeItems: 'center', padding: 16 }}>
-          <section className="login-dialog" role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" style={{ width: '100%', maxWidth: 440 }}>
+        <div className="customer-account-screen-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) setCustomerSignInOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1200, background: '#f7faf7', display: 'block', overflowY: 'auto', padding: 0 }}>
+          <section className="login-dialog customer-account-screen" role="dialog" aria-modal="true" aria-labelledby="customer-signin-title" style={{ width: '100%', maxWidth: 560, minHeight: '100dvh', margin: '0 auto', borderRadius: 0, boxShadow: 'none', padding: 'clamp(28px, 7vh, 72px) clamp(20px, 5vw, 40px)' }}>
             <button className="login-close" type="button" aria-label="Close customer sign-in" onClick={() => setCustomerSignInOpen(false)}>×</button>
             <span className="kicker">YOUR EDUKEN ACCOUNT</span>
             <h2 id="customer-signin-title">{accountMode === 'register' ? 'Create your EDUKEN account' : 'Sign in to EDUKEN'}</h2>
