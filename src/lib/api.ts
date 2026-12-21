@@ -57,19 +57,30 @@ type Session = {
   user?: any;
 };
 
+const getAvailableSessionStores = (): Storage[] => {
+  const stores: Storage[] = [];
+  // Access each browser storage property separately: some privacy modes can
+  // throw while retrieving localStorage itself, before any getItem call.
+  try { if (window.localStorage) stores.push(window.localStorage); } catch { /* try sessionStorage */ }
+  try { if (window.sessionStorage) stores.push(window.sessionStorage); } catch { /* no tab storage */ }
+  return stores;
+};
+
 const readSession = (): Session | null => {
   // localStorage is the durable store. Keep a same-tab sessionStorage copy as
   // a recovery path for mobile browsers that intermittently deny localStorage.
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  const stores = getAvailableSessionStores();
+  for (const storage of stores) {
     try {
       const raw = storage.getItem(SESSION_KEY);
       if (!raw) continue;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed.access_token === 'string' && parsed.access_token) {
         // Repair the durable copy when the fallback is the only surviving copy.
-        if (storage === window.sessionStorage) {
-          try { window.localStorage.setItem(SESSION_KEY, raw); } catch { /* use the tab copy */ }
-        }
+        try {
+          const durableStore = stores.find(candidate => candidate === window.localStorage);
+          durableStore?.setItem(SESSION_KEY, raw);
+        } catch { /* use the tab copy */ }
         return parsed;
       }
     } catch {
@@ -84,7 +95,7 @@ const writeSession = (session: Session | null) => {
   const serialized = session ? JSON.stringify(session) : null;
   // Mirror sessions so a temporary localStorage failure does not force a
   // returning admin through Google sign-in again on the next page refresh.
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  for (const storage of getAvailableSessionStores()) {
     try {
       if (serialized) storage.setItem(SESSION_KEY, serialized);
       else storage.removeItem(SESSION_KEY);
