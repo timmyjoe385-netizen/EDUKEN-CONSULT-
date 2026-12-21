@@ -18,7 +18,7 @@ test('admin dashboard shell fits narrow phones, desktop mode and zoom-equivalent
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => {
       const root = document.querySelector('#root');
-      root.innerHTML = '';
+      root.style.display = 'none';
       document.querySelector('#responsive-admin-fixture')?.remove();
       const shell = document.createElement('section');
       shell.id = 'responsive-admin-fixture';
@@ -40,7 +40,7 @@ test('admin dashboard shell fits narrow phones, desktop mode and zoom-equivalent
             </div>
           </main>
         </div>`;
-      root.appendChild(shell);
+      document.body.appendChild(shell);
     });
 
     const shell = page.locator('#responsive-admin-fixture');
