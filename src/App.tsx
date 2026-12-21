@@ -647,7 +647,7 @@ function App() {
       // Re-check the server-side admin session on /admin before showing the
       // dashboard. The server remains the authority for admin permissions.
       if (!result) {
-        if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && auth.isSignedIn()) {
+        if (window.location.pathname.replace(/\/+$/, '') === '/admin' && auth.isSignedIn()) {
           try {
             const access = await api.get('/api/admin/session');
             if (!active) return;
