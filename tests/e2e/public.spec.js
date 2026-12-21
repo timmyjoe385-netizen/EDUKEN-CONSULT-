@@ -2487,9 +2487,14 @@ test('admin session survives refresh when localStorage is unavailable but sessio
   expect(writeStart).toBeGreaterThan(readStart);
   expect(refreshStart).toBeGreaterThan(writeStart);
   const persistence = api.slice(readStart, refreshStart);
-  expect(persistence).toContain('window.localStorage');
-  expect(persistence).toContain('window.sessionStorage');
-  expect(persistence).toContain('if (storage === window.sessionStorage)');
+  const storeHelperStart = api.indexOf('const getAvailableSessionStores = (): Storage[] => {');
+  expect(storeHelperStart).toBeGreaterThanOrEqual(0);
+  const storeHelper = api.slice(storeHelperStart, readStart);
+  expect(storeHelper).toContain('window.localStorage');
+  expect(storeHelper).toContain('window.sessionStorage');
+  expect(storeHelper).toContain('stores.push(window.localStorage)');
+  expect(storeHelper).toContain('stores.push(window.sessionStorage)');
+  expect(persistence).toContain('getAvailableSessionStores()');
   expect(persistence).toContain('storage.setItem(SESSION_KEY, serialized)');
   expect(persistence).toContain('storage.removeItem(SESSION_KEY)');
   expect(persistence).toContain('Continue with the other store');
