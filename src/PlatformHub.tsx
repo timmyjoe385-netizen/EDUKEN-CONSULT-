@@ -167,8 +167,10 @@ export default function PlatformHub({
   }, [walletTransferInfo?.expiresAt]);
   const walletTransferCountdown = formatWalletTransferCountdown(walletTransferInfo?.expiresAt ?? null, walletTransferNow);
   const accountIntent = new URLSearchParams(window.location.search).get('account');
+  const hasExistingGoogleSession = auth.isGoogleSignedIn();
   const [accountMode, setAccountMode] = useState<'login' | 'register'>(accountIntent === 'register' ? 'register' : 'login');
-  const [customerSignInOpen, setCustomerSignInOpen] = useState(accountIntent === 'login' || accountIntent === 'register');
+  // Account links must never interrupt a returning student who already has a valid EDUKEN session.
+  const [customerSignInOpen, setCustomerSignInOpen] = useState((accountIntent === 'login' || accountIntent === 'register') && !hasExistingGoogleSession);
   const [customerSignInMessage, setCustomerSignInMessage] = useState('');
   const [studentUsername, setStudentUsername] = useState('');
 
@@ -536,7 +538,7 @@ export default function PlatformHub({
   }, []);
 
   useEffect(() => {
-    if (customerSignInRequest > 0) {
+    if (customerSignInRequest > 0 && !auth.isGoogleSignedIn()) {
       setCustomerSignInMessage('');
       setCustomerSignInOpen(true);
     }
