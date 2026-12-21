@@ -98,3 +98,43 @@ test('new visitors can still open the login and registration choices from the pu
   await expect(page.getByRole('heading', { name: 'Create your EDUKEN account' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create account with Google' })).toBeVisible();
 });
+
+test('returning students with the previous Supabase browser session are restored without another Google prompt', async ({ page }) => {
+  await page.addInitScript(() => {
+    const previousSession = {
+      access_token: 'legacy-returning-student-access-token',
+      refresh_token: 'legacy-returning-student-refresh-token',
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: {
+        id: 'legacy-returning-student',
+        email: 'legacy.student@example.test',
+        app_metadata: { provider: 'google', providers: ['google'] },
+        user_metadata: { full_name: 'Legacy Returning Student' },
+      },
+    };
+    window.localStorage.setItem('sb-pphxltbkwygqjtjgkhxu-auth-token', JSON.stringify(previousSession));
+  });
+
+  await page.goto('/my-eduken?account=login', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Your student workspace.' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Sign in to EDUKEN/i })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem('eduken_auth_session')))).toBe(true);
+});
+
+test('hamburger menu switches to My Account and Logout for a signed-in student', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('eduken_auth_session', JSON.stringify({
+      access_token: 'signed-in-student-token',
+      refresh_token: 'signed-in-student-refresh-token',
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: 'signed-in-student', email: 'student@example.test', app_metadata: { provider: 'google' } },
+    }));
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  const drawer = page.locator('#primary-navigation');
+  await expect(drawer.getByRole('link', { name: 'My Account' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Logout' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Login' })).toHaveCount(0);
+  await expect(drawer.getByRole('link', { name: 'Register' })).toHaveCount(0);
+});
