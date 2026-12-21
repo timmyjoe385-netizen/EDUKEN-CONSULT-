@@ -2464,6 +2464,43 @@ test('public opportunities hub only accepts recognised opportunity categories', 
 });
 
 
+test('refreshing /admin restores the saved session only after server-side admin verification', () => {
+  const app = readFileSync('src/App.tsx', 'utf8');
+  const api = readFileSync('src/lib/api.ts', 'utf8');
+  expect(api).toContain("const SESSION_KEY = 'eduken_auth_session'");
+  expect(api).toContain('getUser: () => readSession()?.user || null');
+  expect(app).toContain("if (!result) {");
+  expect(app).toContain("window.location.pathname.replace(/\\/+$/, '') === '/admin' && auth.isSignedIn()");
+  expect(app).toContain("const access = await api.get('/api/admin/session')");
+  expect(app).toContain("if (access.data?.admin !== true) throw new Error('Admin access is not available.')");
+  expect(app).toContain('const savedUser = auth.getUser()');
+  expect(app).toContain("void loadAdmin('opportunities')");
+  expect(app).toContain('setLoginOpen(true)');
+});
+
+test('admin session survives refresh when localStorage is unavailable but sessionStorage remains available', () => {
+  const api = readFileSync('src/lib/api.ts', 'utf8');
+  const readStart = api.indexOf('const readSession = (): Session | null => {');
+  const writeStart = api.indexOf('const writeSession = (session: Session | null) => {', readStart);
+  const refreshStart = api.indexOf('let refreshInFlight', writeStart);
+  expect(readStart).toBeGreaterThanOrEqual(0);
+  expect(writeStart).toBeGreaterThan(readStart);
+  expect(refreshStart).toBeGreaterThan(writeStart);
+  const persistence = api.slice(readStart, refreshStart);
+  const storeHelperStart = api.indexOf('const getAvailableSessionStores = (): Storage[] => {');
+  expect(storeHelperStart).toBeGreaterThanOrEqual(0);
+  const storeHelper = api.slice(storeHelperStart, readStart);
+  expect(storeHelper).toContain('window.localStorage');
+  expect(storeHelper).toContain('window.sessionStorage');
+  expect(storeHelper).toContain('stores.push(window.localStorage)');
+  expect(storeHelper).toContain('stores.push(window.sessionStorage)');
+  expect(persistence).toContain('getAvailableSessionStores()');
+  expect(persistence).toContain('storage.setItem(SESSION_KEY, serialized)');
+  expect(persistence).toContain('storage.removeItem(SESSION_KEY)');
+  expect(persistence).toContain('Continue with the other store');
+  expect(api).toContain("const SESSION_KEY = 'eduken_auth_session'");
+});
+
 test('authenticated admin dashboard is not shadowed by the signed-out /admin entrance', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   const privateEntrance = "if (window.location.pathname.replace(/\\/+$/, '') === '/admin' && !adminView)";

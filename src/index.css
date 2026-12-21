@@ -512,7 +512,7 @@ textarea {
   font-size: 11px;
   text-align: center;
 }
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .article-layout {
     grid-template-columns: 1fr;
   }
@@ -5380,3 +5380,201 @@ html[data-theme="dark"] .site .mobile-bottom-nav {
 html[data-theme="dark"] .site .mobile-bottom-nav a,
 html[data-theme="dark"] .site .mobile-bottom-nav button { color: #fff; }
 html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
+
+
+/* Responsive admin recovery: keep the dashboard usable on narrow phones and
+   when Android desktop-site mode or browser zoom reduces the CSS viewport. */
+.admin-shell,
+.admin-shell * {
+  box-sizing: border-box;
+}
+.admin-shell,
+.admin-layout,
+.admin-main,
+.admin-side,
+.admin-header,
+.admin-title,
+.admin-grid,
+.admin-list,
+.admin-item,
+.admin-editor {
+  min-width: 0;
+}
+.admin-layout {
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+}
+.admin-main {
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.admin-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+}
+.admin-header {
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.admin-header > .brand {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.admin-user {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.admin-user button,
+.admin-side button,
+.admin-actions button {
+  min-height: 42px;
+}
+.admin-user button {
+  white-space: normal;
+  max-width: 100%;
+}
+.admin-user [role="status"] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.admin-side button {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.admin-editor,
+.admin-editor form,
+.admin-editor label,
+.admin-editor input,
+.admin-editor textarea,
+.admin-main input,
+.admin-main textarea,
+.admin-main select,
+.admin-main button {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-editor input,
+.admin-editor textarea {
+  display: block;
+}
+.admin-main img,
+.admin-main video,
+.admin-main canvas,
+.admin-main svg {
+  max-width: 100%;
+}
+.admin-main pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.admin-item > *,
+.admin-actions > * {
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 6px;
+    width: 100%;
+    max-height: min(52dvh, 440px);
+    padding: 12px;
+  }
+  .admin-side button {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 9px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .admin-main {
+    padding: clamp(16px, 4vw, 28px);
+  }
+  .admin-title {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .admin-title h1 {
+    font-size: clamp(24px, 6vw, 36px);
+    overflow-wrap: anywhere;
+  }
+  .admin-user {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-editor {
+    position: static;
+  }
+}
+@media (max-width: 620px) {
+  .admin-header {
+    align-items: flex-start;
+    padding: 10px 4%;
+  }
+  .admin-user {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .admin-user button {
+    flex: 0 1 auto;
+    min-height: 44px;
+    padding: 9px 10px;
+  }
+  .admin-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: min(48dvh, 390px);
+    padding: 10px;
+  }
+  .admin-side button {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 9px 8px;
+  }
+  .admin-main {
+    padding: 18px 12px 40px;
+  }
+  .admin-title {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .admin-title h1 {
+    font-size: clamp(23px, 7vw, 31px);
+    line-height: 1.12;
+  }
+  .admin-item {
+    flex-direction: column;
+    padding: 13px;
+  }
+  .admin-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .admin-actions button {
+    min-height: 42px;
+  }
+  .admin-editor {
+    padding: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .admin-header .brand {
+    font-size: 13px;
+  }
+  .admin-user button {
+    font-size: 12px;
+  }
+  .admin-side button {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+}
