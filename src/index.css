@@ -4877,6 +4877,7 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
 
 /* Responsive EDUKEN hybrid navigation — isolated feature branch */
 .desktop-nav-links { display: none; }
+.mobile-drawer-backdrop { display: none; }
 .mobile-drawer-heading,
 .mobile-nav-group-label,
 .mobile-bottom-nav { display: none; }
@@ -4913,12 +4914,17 @@ html[data-theme="dark"] .site .closing-card .spotlight-meta .spotlight-source-no
   }
   .site .hybrid-nav.is-menu-open { z-index: 130; }
   .site .hybrid-nav .nav-links.open { display: flex; }
-  .site .hybrid-nav.is-menu-open::after {
-    content: "";
+  .site .hybrid-nav .mobile-drawer-backdrop {
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 110;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
     background: rgba(8, 20, 18, .48);
+    cursor: pointer;
   }
   .site .hybrid-nav .nav-links a {
     display: flex;
