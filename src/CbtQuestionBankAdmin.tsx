@@ -59,6 +59,10 @@ export default function CbtQuestionBankAdmin() {
   const [filename,setFilename] = useState('');
   const [showImport,setShowImport] = useState(false);
   const [batchRows,setBatchRows] = useState<Record<string,unknown>[] | null>(null);
+  const [bookFile,setBookFile] = useState<File | null>(null);
+  const [bookUploading,setBookUploading] = useState(false);
+  const [bookUploadMessage,setBookUploadMessage] = useState('');
+  const [bookUploadError,setBookUploadError] = useState('');
   const load = async () => {
     setLoading(true); setError('');
     try {
@@ -111,6 +115,27 @@ export default function CbtQuestionBankAdmin() {
     setError(''); setMessage(''); setImportResult(null);
     try { const rows=parseCsv(await file.text()); setFilename(file.name); setBatchRows(rows); setShowImport(true); }
     catch(e) { setError(e instanceof Error ? e.message : 'Could not read CSV.'); }
+  };
+  const uploadWoundsToWings = async () => {
+    if (!bookFile) { setBookUploadError('Choose the Wounds to Wings PDF first.'); return; }
+    if (bookFile.type !== 'application/pdf' && !bookFile.name.toLowerCase().endsWith('.pdf')) {
+      setBookUploadError('Select the original PDF file.'); return;
+    }
+    if (bookFile.size < 8 || bookFile.size > 20 * 1024 * 1024) {
+      setBookUploadError('The PDF must be no larger than 20 MB.'); return;
+    }
+    const form = new FormData();
+    form.append('file', bookFile, 'wounds-to-wings-2027.pdf');
+    setBookUploading(true); setBookUploadError(''); setBookUploadMessage('');
+    try {
+      const result = await api.upload('/api/admin/cbt/book/wounds-to-wings/upload', form);
+      setBookUploadMessage('Book uploaded to private student storage. The student reader can now be tested.');
+      setBookFile(null);
+      const input = document.getElementById('wtw-private-pdf-upload') as HTMLInputElement | null;
+      if (input) input.value = '';
+    } catch(e) {
+      setBookUploadError(e instanceof Error ? e.message : 'The PDF upload failed. Please try again.');
+    } finally { setBookUploading(false); }
   };
   const runImport = async () => {
     if (!batchRows?.length) return;
@@ -183,6 +208,16 @@ export default function CbtQuestionBankAdmin() {
     <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
+    <div className="system-settings-panel" style={{marginTop:18}}>
+      <div className="analytics-toolbar"><div><h3>Wounds to Wings — private book upload</h3><p>Upload the authorised PDF to private student storage. It is not added to the public website or repository.</p></div></div>
+      <div className="admin-form-grid">
+        <label>Prescribed text PDF<input id="wtw-private-pdf-upload" type="file" accept="application/pdf,.pdf" onChange={e=>{setBookFile(e.target.files?.[0] || null);setBookUploadError('');setBookUploadMessage('');}} /></label>
+        <button className="primary" onClick={()=>void uploadWoundsToWings()} disabled={!bookFile || bookUploading}><Upload size={16}/>{bookUploading ? 'Uploading private PDF…' : 'Upload / replace private book'}</button>
+      </div>
+      <small>Google-authenticated students with an EDUKEN CBT username receive temporary reader links. Maximum file size: 20 MB.</small>
+      {bookUploadError ? <div className="analytics-error" role="alert"><b>Upload not completed</b><p>{bookUploadError}</p></div> : null}
+      {bookUploadMessage ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{bookUploadMessage}</span></div> : null}
+    </div>
     <div className="analytics-toolbar"><div className="analytics-controls"><label>Review state <select value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="all">All states</option>{statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></label><label><Search size={15}/> Search <input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Question, subject or topic"/></label></div><span>{total.toLocaleString()} total · {visible.length} on this page</span></div>
     {form ? <div className="system-settings-panel" style={{marginBottom:18}}><div className="analytics-toolbar"><h3>{form.id?'Edit question':'Create question'}</h3><button className="secondary" onClick={()=>setForm(null)}><X size={16}/> Close</button></div>
       <div className="admin-form-grid">
