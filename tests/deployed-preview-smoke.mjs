@@ -14,6 +14,7 @@ const page = await browser.newPage({
   isMobile: true,
   hasTouch: true,
 });
+await page.setExtraHTTPHeaders({ 'Cache-Control': 'no-cache', Pragma: 'no-cache' });
 const pageErrors = [];
 const consoleErrors = [];
 const failedAssets = [];
@@ -54,6 +55,26 @@ try {
 
   await page.locator('.hero h1').waitFor({ state: 'visible', timeout: 45000 });
   await page.waitForTimeout(1200);
+
+  // Cloudflare's shared preview edge can briefly return a cached HTML shell
+  // from the prior asset manifest immediately after a Worker deploy. Revalidate
+  // once with a fresh URL before treating a transient stale stylesheet as a defect.
+  if (failedAssets.length) {
+    const firstAttemptFailures = [...failedAssets];
+    failedAssets.length = 0;
+    pageErrors.length = 0;
+    consoleErrors.length = 0;
+    target.searchParams.set('asset-refresh', String(Date.now()));
+    const refreshed = await page.goto(target.toString(), { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (!refreshed || !refreshed.ok()) {
+      throw new Error(`Preview cache-revalidation request returned HTTP ${refreshed?.status() ?? 'no response'}.`);
+    }
+    await page.locator('.hero h1').waitFor({ state: 'visible', timeout: 45000 });
+    await page.waitForTimeout(1500);
+    if (failedAssets.length) {
+      throw new Error(`JS/CSS assets remained stale after cache revalidation. First attempt: ${JSON.stringify(firstAttemptFailures)}; retry: ${JSON.stringify(failedAssets)}`);
+    }
+  }
 
   const rendered = await page.evaluate(() => {
     const heading = [...document.querySelectorAll('.hero h1')].find(node => node.textContent?.includes('EDUKEN CONSULT.'));
