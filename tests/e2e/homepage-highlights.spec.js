@@ -35,6 +35,10 @@ test('homepage highlights load from the isolated API below the welcome hero', as
       (section.compareDocumentPosition(discover) & Node.DOCUMENT_POSITION_FOLLOWING));
   });
   expect(order).toBe(true);
+  await expect(page.locator('.newsroom-preview')).toHaveAttribute('id', 'updates');
+  await expect(page.locator('.newsroom-cta a[href="/newsroom"]')).toBeVisible();
+  await expect(page.locator('.update-grid')).toHaveCount(0);
+  await expect(page.locator('.trust-section .stats')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   const layout = await highlights.evaluate(el => {
     const cards = Array.from(el.querySelectorAll('.homepage-highlights__item'));
