@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import RichContent, { cleanArticleText } from './components/RichContent';
 import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
+import './homepage-highlights.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
@@ -91,6 +92,19 @@ const DEFAULT_SYSTEM_SETTINGS = {
   defaultNotifyOnPublish: false,
 };
 
+type HomepageHighlightItem = { value: string; label: string; detail: string };
+type HomepageHighlights = { eyebrow: string; title: string; note: string; items: HomepageHighlightItem[] };
+const DEFAULT_HOMEPAGE_HIGHLIGHTS: HomepageHighlights = {
+  eyebrow: 'EDUKEN COMMUNITY',
+  title: 'A clearer path to your next opportunity.',
+  note: 'Illustrative community highlights, not live counters. Figures are updated occasionally.',
+  items: [
+    { value: '11', label: 'UTME subject areas', detail: 'Practice and revision across the subjects EDUKEN supports.' },
+    { value: '180', label: 'Questions in a full mock', detail: 'A full-length UTME-style practice session.' },
+    { value: '12', label: 'Ways to explore EDUKEN', detail: 'From CBT and admissions to scholarships, jobs and other services.' },
+  ],
+};
+
 type SystemSettings = typeof DEFAULT_SYSTEM_SETTINGS;
 
 const emptyContent: Content = {
@@ -168,6 +182,17 @@ function App() {
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState('');
+  const [homepageHighlights, setHomepageHighlights] = useState<HomepageHighlights>(DEFAULT_HOMEPAGE_HIGHLIGHTS);
+  useEffect(() => {
+    if (window.location.pathname.replace(/\\/+$/, '') !== '') return;
+    let active = true;
+    api.get('/api/homepage-highlights').then(result => {
+      if (active && result.data?.highlights?.items?.length === 3) setHomepageHighlights(result.data.highlights);
+    }).catch(() => {
+      // Keep the static, clearly labelled defaults visible if the public snapshot cannot load.
+    });
+    return () => { active = false; };
+  }, []);
   const [adminItems, setAdminItems] = useState<Item[]>([]);
   const [consultations, setConsultations] = useState<Item[]>([]);
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
@@ -1144,6 +1169,9 @@ function App() {
     try {
       const result = await api.get('/api/admin/system-settings');
       setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...(result.data.settings || {}) });
+      if (result.data.settings?.homepageHighlights?.items?.length === 3) {
+        setHomepageHighlights(result.data.settings.homepageHighlights);
+      }
     } catch (error) {
       setSettingsError(error instanceof Error ? error.message : 'Could not load system settings.');
     } finally {
@@ -1163,6 +1191,33 @@ function App() {
     } catch (error) {
       setSystemSettings(previous);
       setSettingsError(error instanceof Error ? error.message : 'Setting could not be saved. Your previous value was restored.');
+    } finally {
+      setSettingsSaving(null);
+    }
+  };
+
+  const updateHomepageHighlight = (index: number, key: keyof HomepageHighlightItem, value: string) => {
+    setHomepageHighlights(current => ({
+      ...current,
+      items: current.items.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item),
+    }));
+  };
+
+  const saveHomepageHighlights = async () => {
+    const previous = homepageHighlights;
+    setSettingsSaving('homepageHighlights');
+    setSettingsError('');
+    try {
+      const result = await api.put('/api/admin/system-settings', {
+        settings: { ...systemSettings, homepageHighlights },
+      });
+      if (result.data?.settings?.homepageHighlights?.items?.length === 3) {
+        setHomepageHighlights(result.data.settings.homepageHighlights);
+      }
+      showToast('Homepage highlights saved.');
+    } catch (error) {
+      setHomepageHighlights(previous);
+      setSettingsError(error instanceof Error ? error.message : 'Homepage highlights could not be saved.');
     } finally {
       setSettingsSaving(null);
     }
@@ -2111,6 +2166,39 @@ function App() {
                     </label>
                   </div>
                 )}
+                <section className="homepage-highlights-admin" aria-labelledby="homepage-highlights-admin-title">
+                  <div className="system-settings-intro">
+                    <h3 id="homepage-highlights-admin-title">Homepage highlights</h3>
+                    <p>Edit the three static figures shown below the homepage welcome area. They are snapshots, not live counters.</p>
+                  </div>
+                  <label>Section heading
+                    <input aria-label="Homepage highlights title" maxLength={84} value={homepageHighlights.title} onChange={event => setHomepageHighlights(current => ({ ...current, title: event.target.value }))} />
+                  </label>
+                  <div className="homepage-highlights-admin__grid">
+                    {homepageHighlights.items.map((item, index) => (
+                      <article className="homepage-highlights-admin__card" key={index}>
+                        <label>Figure
+                          <input aria-label={`Highlight ${index + 1} value`} maxLength={18} value={item.value} onChange={event => updateHomepageHighlight(index, 'value', event.target.value)} />
+                        </label>
+                        <label>Label
+                          <input aria-label={`Highlight ${index + 1} label`} maxLength={48} value={item.label} onChange={event => updateHomepageHighlight(index, 'label', event.target.value)} />
+                        </label>
+                        <label>Short description
+                          <textarea aria-label={`Highlight ${index + 1} detail`} maxLength={110} value={item.detail} onChange={event => updateHomepageHighlight(index, 'detail', event.target.value)} />
+                        </label>
+                      </article>
+                    ))}
+                  </div>
+                  <label>Snapshot note
+                    <input aria-label="Homepage highlights note" maxLength={140} value={homepageHighlights.note} onChange={event => setHomepageHighlights(current => ({ ...current, note: event.target.value }))} />
+                  </label>
+                  <div className="homepage-highlights-admin__actions">
+                    <button className="primary" type="button" onClick={() => void saveHomepageHighlights()} disabled={settingsSaving !== null}>
+                      {settingsSaving === 'homepageHighlights' ? 'Saving highlights…' : 'Save homepage highlights'}
+                    </button>
+                    <span className="homepage-highlights-admin__hint">Only the public homepage section is updated. These values are not linked to live analytics.</span>
+                  </div>
+                </section>
                 <p className="system-settings-footnote">Content publishing remains available in its own manager tabs. These settings do not grant admin access; server-side Google-account authorization remains required.</p>
               </section>
             ) : adminTab === 'analytics' ? (
@@ -3254,6 +3342,23 @@ function App() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="homepage-highlights" aria-labelledby="homepage-highlights-title">
+          <div className="homepage-highlights__heading">
+            <span className="homepage-highlights__eyebrow">{homepageHighlights.eyebrow}</span>
+            <h2 id="homepage-highlights-title">{homepageHighlights.title}</h2>
+          </div>
+          <div className="homepage-highlights__grid">
+            {homepageHighlights.items.map((item, index) => (
+              <article className="homepage-highlights__item" key={index}>
+                <strong className="homepage-highlights__value">{item.value}</strong>
+                <h3>{item.label}</h3>
+                <p>{item.detail}</p>
+              </article>
+            ))}
+          </div>
+          <p className="homepage-highlights__note">{homepageHighlights.note}</p>
         </section>
 
         <section className="section discovery-section" id="discover">
