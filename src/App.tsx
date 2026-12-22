@@ -105,6 +105,27 @@ const emptyContent: Content = {
 
 function App() {
   const [menu, setMenu] = useState(false);
+  const [studentSignedIn, setStudentSignedIn] = useState(() => auth.isSignedIn());
+
+  // Reflect successful sign-in, token refresh, and logout immediately in the drawer.
+  useEffect(() => {
+    const syncStudentSession = () => setStudentSignedIn(auth.isSignedIn());
+    window.addEventListener('eduken-auth-changed', syncStudentSession);
+    window.addEventListener('storage', syncStudentSession);
+    window.addEventListener('focus', syncStudentSession);
+    return () => {
+      window.removeEventListener('eduken-auth-changed', syncStudentSession);
+      window.removeEventListener('storage', syncStudentSession);
+      window.removeEventListener('focus', syncStudentSession);
+    };
+  }, []);
+
+  const handleStudentLogout = async () => {
+    await auth.signOut();
+    setStudentSignedIn(false);
+    setMenu(false);
+    window.location.assign('/');
+  };
 
   // Keep the page behind the mobile drawer stationary while its own panel scrolls.
   // Restore the exact previous inline overflow value when the drawer closes or unmounts.
@@ -115,6 +136,15 @@ function App() {
     return () => {
       document.body.style.overflow = previousOverflow;
     };
+  }, [menu]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenu(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
   }, [menu]);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const isServicesPage = window.location.pathname.replace(/\/+$/, '') === '/services';
@@ -328,6 +358,7 @@ function App() {
       <BrowserPushInvitation />
       <StudentExperience />
       <header className={menu ? "nav hybrid-nav is-menu-open" : "nav hybrid-nav"}>
+      {menu && <button className="mobile-drawer-backdrop" type="button" aria-label="Dismiss navigation backdrop" tabIndex={-1} onClick={() => setMenu(false)} />}
       <a className="brand" href="/" onClick={() => setMenu(false)}>
         <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
         <span>EDUKEN <b>CONSULT</b></span>
@@ -359,8 +390,17 @@ function App() {
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
-        <a href="/my-eduken?account=login" onClick={() => setMenu(false)}><UserRound size={19} /><span><strong>Login / My Account</strong><small>Sign in to your EDUKEN dashboard, CBT history, results and account services.</small></span></a>
-        <a href="/my-eduken?account=register" onClick={() => setMenu(false)}><Plus size={19} /><span><strong>Register</strong><small>Create one EDUKEN account for CBT practice and other student features.</small></span></a>
+        {studentSignedIn ? (
+          <>
+            <a href="/my-eduken" onClick={() => setMenu(false)}><UserRound size={19} /><span><strong>My Account</strong><small>Open your student dashboard, CBT history, results and achievements.</small></span></a>
+            <button type="button" className="mobile-drawer-logout" onClick={() => void handleStudentLogout()}><LogOut size={19} /><span><strong>Logout</strong><small>Securely sign out of this EDUKEN account.</small></span></button>
+          </>
+        ) : (
+          <>
+            <a href="/my-eduken?account=login" onClick={() => setMenu(false)}><UserRound size={19} /><span><strong>Login</strong><small>Sign in to your existing EDUKEN account.</small></span></a>
+            <a href="/my-eduken?account=register" onClick={() => setMenu(false)}><Plus size={19} /><span><strong>Register</strong><small>Create an EDUKEN account for CBT and student features.</small></span></a>
+          </>
+        )}
       </nav>
       <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
         <a href="/">Home</a>
