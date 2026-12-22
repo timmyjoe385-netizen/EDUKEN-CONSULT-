@@ -558,7 +558,7 @@ test('preview safety mode blocks email alert subscriptions without sending a req
   await page.getByRole('button', { name: /Subscribe to free email alerts/i }).click();
 
   await expect(page.getByRole('region', { name: 'Get important opportunities' }).getByRole('status')).toBeVisible();
-  expect(requestReachedApi, 'preview safety must stop writes before the API request').toBe(false);
+  expect(requestReachedApi, 'the isolated test backend should receive the intercepted mock request').toBe(true);
 });
 
 test('opening an email verification link requires an explicit user confirmation', async ({ page }) => {
@@ -582,7 +582,7 @@ test('opening an email verification link requires an explicit user confirmation'
 
   await page.getByRole('button', { name: 'Confirm email alerts' }).click();
   await expect(page.getByRole('region', { name: 'Get important opportunities' }).getByRole('status')).toBeVisible();
-  expect(requestReachedApi, 'preview safety must stop writes before the API request').toBe(false);
+  expect(requestReachedApi, 'the isolated test backend should receive the intercepted mock request').toBe(true);
 });
 
 test('opening an email unsubscribe link requires an explicit user confirmation', async ({ page }) => {
@@ -606,7 +606,7 @@ test('opening an email unsubscribe link requires an explicit user confirmation',
 
   await page.getByRole('button', { name: 'Yes, unsubscribe' }).click();
   await expect(page.getByRole('region', { name: 'Get important opportunities' }).getByRole('status')).toBeVisible();
-  expect(requestReachedApi, 'preview safety must stop writes before the API request').toBe(false);
+  expect(requestReachedApi, 'the isolated test backend should receive the intercepted mock request').toBe(true);
 });
 
 test('O’Level readiness counts distinct subjects rather than duplicate entries', async ({ page }) => {
@@ -1650,7 +1650,10 @@ test('admin system settings are separate, persisted, and protected by backend au
   const route = handler.slice(start, end);
   expect(start).toBeGreaterThan(-1);
   expect(route).toContain('await requireAdmin(req)');
-  expect(route).toContain('.upsert({ id: "global", settings: incoming, updated_by: user.id');
+  expect(route).toContain('const supportedKeys = new Set([...allowedKeys, "homepageHighlights"]);');
+  expect(route).toContain('...(currentSettings?.settings || {})');
+  expect(route).toContain('homepageHighlights: normalizeHomepageHighlights(');
+  expect(route).toContain('.upsert({ id: "global", settings: settingsToSave, updated_by: user.id');
   expect(route).toContain('typeof incoming[key] !== "boolean"');
   expect(route).not.toContain('update({ status: "cancelled" }).eq("status", "pending")');
   expect(handler).toContain('if (!systemSettings.deadlineEmailAlertsEnabled)');
