@@ -3617,7 +3617,7 @@ Deno.serve(async (req) => {
     if (certificateVerifyPath && req.method === "GET") {
       const certificateId = certificateVerifyPath[1];
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,week_start,week_end,award_rank,status,issued_at")
+        .select("certificate_id,week_start,week_end,award_rank,score,total,percentage,status,issued_at")
         .eq("certificate_id", certificateId).in("status", ["approved", "issued"]).maybeSingle();
       if (error) throw error;
       if (!data) return json({ valid: false, message: "Certificate not found or not approved." }, 404);
@@ -3692,7 +3692,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/certificates" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_weekly_awards")
-        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,status,issued_at,created_at")
+        .select("certificate_id,certificate_name_snapshot,week_start,week_end,award_rank,score,total,percentage,status,issued_at,created_at")
         .eq("user_id", user.id).in("status", ["approved", "issued"])
         .order("week_start", { ascending: false });
       if (error) throw error;
@@ -3779,7 +3779,7 @@ Deno.serve(async (req) => {
       const { data: submissions, error: submissionsError } = userIds.length
         ? await db.from("cbt_certificate_name_submissions")
           .select("user_id,submitted_name,status,submitted_at,submission_source")
-          .in("user_id", userIds).in("status", ["pending", "verified", "rejected"])
+          .in("user_id", userIds).in("status", ["pending", "verified"])
           .order("submitted_at", { ascending: false })
         : { data: [], error: null };
       if (submissionsError) throw submissionsError;
@@ -3792,12 +3792,7 @@ Deno.serve(async (req) => {
         : { data: [], error: null };
       if (awardsError) throw awardsError;
       const profileMap = new Map((profiles ?? []).map((row: any) => [row.user_id, row]));
-      // Results are newest-first. Keep the first submission per student so an
-      // older pending/verified row cannot overwrite the latest decision.
-      const submissionMap = new Map<string, any>();
-      for (const submission of submissions ?? []) {
-        if (!submissionMap.has(submission.user_id)) submissionMap.set(submission.user_id, submission);
-      }
+      const submissionMap = new Map((submissions ?? []).map((row: any) => [row.user_id, row]));
       const awardMap = new Map((awards ?? []).map((row: any) => [row.user_id, row]));
       return json({ candidates: (data ?? []).map((row: any) => {
         const profile = profileMap.get(row.user_id);
@@ -3805,11 +3800,9 @@ Deno.serve(async (req) => {
         const award = awardMap.get(row.user_id);
         return {
           ...row,
-          certificate_name: profile?.certificate_name_confirmed_at
-            ? profile.certificate_name ?? null
-            : submission?.submitted_name ?? profile?.certificate_name ?? null,
+          certificate_name: submission?.submitted_name ?? profile?.certificate_name ?? null,
           certificate_name_confirmed: Boolean(profile?.certificate_name_confirmed_at),
-          certificate_name_status: profile?.certificate_name_confirmed_at ? "verified" : submission?.status ?? null,
+          certificate_name_status: submission?.status ?? (profile?.certificate_name_confirmed_at ? "verified" : null),
           certificate_name_submitted_at: submission?.submitted_at ?? null,
           certificate_name_submission_source: submission?.submission_source ?? null,
           certificate_status: award?.status ?? null,
@@ -4149,16 +4142,24 @@ Deno.serve(async (req) => {
     if (cbtMonitoring) {
       await requireAdmin(req);
       if (req.method !== "GET") return json({ error: "Method not allowed." }, 405);
-      const [profilesResult, attemptsResult, subjectScoresResult, sessionsResult] = await Promise.all([
-        db.from("cbt_student_profiles").select("user_id,username").order("username").limit(2000),
-        db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds").not("user_id", "is", null).order("submitted_at", { ascending: false }).limit(10000),
-        db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds").order("submitted_at", { ascending: false }).limit(20000),
-        db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at").not("user_id", "is", null).limit(10000),
-      ]);
-      for (const result of [profilesResult, attemptsResult, subjectScoresResult, sessionsResult]) {
+      const params = new URL(req.url).searchParams;
+      const page = Math.max(0, Math.min(100000, Number.parseInt(params.get("page") || "0", 10) || 0));
+      const pageSize = Math.max(10, Math.min(50, Number.parseInt(params.get("limit") || "25", 10) || 25));
+      const search = (params.get("q") || "").trim().replace(/[,%()]/g, " ").slice(0, 80);
+      let profileQuery = db.from("cbt_student_profiles").select("user_id,username", { count: "exact" }).order("username");
+      if (search) profileQuery = profileQuery.ilike("username", `%${search}%`);
+      const profilesResult = await profileQuery.range(page * pageSize, page * pageSize + pageSize - 1);
+      if (profilesResult.error) throw profilesResult.error;
+      const profiles = profilesResult.data ?? [];
+      const userIds = profiles.map((profile: any) => profile.user_id).filter(Boolean);
+      const [attemptsResult, subjectScoresResult, sessionsResult] = userIds.length ? await Promise.all([
+        db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(10000),
+        db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(20000),
+        db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at").in("user_id", userIds).limit(10000),
+      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+      for (const result of [attemptsResult, subjectScoresResult, sessionsResult]) {
         if (result.error) throw result.error;
       }
-      const profiles = profilesResult.data ?? [];
       const attempts = attemptsResult.data ?? [];
       const subjectScores = subjectScoresResult.data ?? [];
       const sessions = sessionsResult.data ?? [];
@@ -4205,10 +4206,17 @@ Deno.serve(async (req) => {
       const active7d = rows.filter((student: any) => student.last_active && now - Date.parse(student.last_active) <= 7 * day).length;
       return json({
         summary: {
-          students: profiles.length, attempts: attempts.length, questions: allQuestions,
+          students: profilesResult.count ?? 0, page_students: profiles.length, attempts: attempts.length, questions: allQuestions,
           average_accuracy: allQuestions ? Math.round(allCorrect / allQuestions * 10000) / 100 : 0,
           active_7d: active7d,
           incomplete: rows.reduce((sum: number, student: any) => sum + student.incomplete_attempts, 0),
+        },
+        pagination: { page, page_size: pageSize, total_students: profilesResult.count ?? 0, total_pages: Math.ceil((profilesResult.count ?? 0) / pageSize), search },
+        data_scope: "Summary activity metrics describe the students on this page only; registered student count and pagination totals are global.",
+        truncation: {
+          attempts: attempts.length === 10000,
+          subject_scores: subjectScores.length === 20000,
+          sessions: sessions.length === 10000,
         },
         students: rows,
       });
