@@ -19,6 +19,13 @@ test('homepage highlights load from the isolated API below the welcome hero', as
       } }),
     });
   });
+  await page.route('**/functions/v1/eduken-api/public-content', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ opportunities: [], admissions: [], updates: [
+      { id: 'homepage-test-update', title: 'Test newsroom update', category: 'Admissions', date: '2026-12-22', body: 'A test update for the homepage preview.' },
+    ], faqs: [], services: [] }),
+  }));
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const highlights = page.locator('.homepage-highlights');
   await expect(highlights).toBeVisible();
