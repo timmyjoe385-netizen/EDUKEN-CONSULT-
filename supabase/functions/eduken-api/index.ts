@@ -4159,17 +4159,28 @@ Deno.serve(async (req) => {
       if (profilesResult.error) throw profilesResult.error;
       const profiles = profilesResult.data ?? [];
       const userIds = profiles.map((profile: any) => profile.user_id).filter(Boolean);
+      const fetchActivityRows = async (buildQuery: () => any, cap: number) => {
+        const rows: any[] = [];
+        let total: number | null = null;
+        const batchSize = 500;
+        for (let offset = 0; offset < cap; offset += batchSize) {
+          const { data, error, count } = await buildQuery().range(offset, Math.min(offset + batchSize - 1, cap - 1));
+          if (error) throw error;
+          if (typeof count === "number") total = count;
+          const batch = data ?? [];
+          rows.push(...batch);
+          if (batch.length < batchSize) break;
+        }
+        return { data: rows, truncated: total !== null ? total > rows.length : rows.length >= cap };
+      };
       const [attemptsResult, subjectScoresResult, sessionsResult] = userIds.length ? await Promise.all([
-        db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(10000),
-        db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds").in("user_id", userIds).order("submitted_at", { ascending: false }).limit(20000),
-        db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at").in("user_id", userIds).limit(10000),
-      ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-      for (const result of [attemptsResult, subjectScoresResult, sessionsResult]) {
-        if (result.error) throw result.error;
-      }
-      const attempts = attemptsResult.data ?? [];
-      const subjectScores = subjectScoresResult.data ?? [];
-      const sessions = sessionsResult.data ?? [];
+        fetchActivityRows(() => db.from("cbt_attempts").select("user_id,subject,mode,score,total,submitted_at,duration_seconds", { count: "exact" }).in("user_id", userIds).order("submitted_at", { ascending: false }), 10000),
+        fetchActivityRows(() => db.from("cbt_attempt_subject_scores").select("user_id,subject,score,total,submitted_at,duration_seconds", { count: "exact" }).in("user_id", userIds).order("submitted_at", { ascending: false }), 20000),
+        fetchActivityRows(() => db.from("cbt_attempt_sessions").select("user_id,status,started_at,submitted_at,expires_at", { count: "exact" }).in("user_id", userIds), 10000),
+      ]) : [{ data: [], truncated: false }, { data: [], truncated: false }, { data: [], truncated: false }];
+      const attempts = attemptsResult.data;
+      const subjectScores = subjectScoresResult.data;
+      const sessions = sessionsResult.data;
       const now = Date.now();
       const day = 24 * 60 * 60 * 1000;
       const rows = profiles.map((profile: any) => {
@@ -4221,9 +4232,9 @@ Deno.serve(async (req) => {
         pagination: { page, page_size: pageSize, total_students: profilesResult.count ?? 0, total_pages: Math.ceil((profilesResult.count ?? 0) / pageSize), search },
         data_scope: "Summary activity metrics describe the students on this page only; registered student count and pagination totals are global.",
         truncation: {
-          attempts: attempts.length === 10000,
-          subject_scores: subjectScores.length === 20000,
-          sessions: sessions.length === 10000,
+          attempts: attemptsResult.truncated,
+          subject_scores: subjectScoresResult.truncated,
+          sessions: sessionsResult.truncated,
         },
         students: rows,
       });
