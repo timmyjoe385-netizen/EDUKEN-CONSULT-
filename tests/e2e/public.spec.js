@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { isAllowedServiceRequestStatus, validateServiceRequestBody } from '../../supabase/functions/eduken-api/service-request-validation.mjs';
+import { CBT_SUBJECT_PAGES } from '../../src/lib/cbt-subject-pages';
 
 const supabaseTestUrl = String(process.env.VITE_SUPABASE_URL || 'https://pphxltbkwygqjtjgkhxu.supabase.co').replace(/\/+$/, '');
 
@@ -26,6 +27,34 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   await expect(page.locator('#root')).not.toBeEmpty();
   await expect(page.locator('body')).toContainText(/EDUKEN/i);
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
+});
+
+test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
+  expect(CBT_SUBJECT_PAGES).toHaveLength(11);
+
+  for (const { slug, displayName, seoTitle } of CBT_SUBJECT_PAGES) {
+    const response = await page.goto(`/cbt/${slug}`, { waitUntil: 'domcontentloaded' });
+    expect(response, `${displayName} guide should return a document response`).not.toBeNull();
+    expect(response.status(), `${displayName} guide should return HTTP 200`).toBe(200);
+    await expect(page).toHaveTitle(seoTitle);
+    await expect(page.locator('h1')).toContainText(`JAMB ${displayName} CBT Practice`);
+
+    const canonicalUrl = new URL(`/cbt/${slug}`, page.url()).toString();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
+    const description = await page.locator('meta[name="description"]').getAttribute('content');
+    expect(description).toBeTruthy();
+    expect(description).not.toBe('Find educational updates, admissions guidance, scholarships, jobs, internships, JAMB services and CBT practice with EDUKEN CONSULT.');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', seoTitle);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', seoTitle);
+
+    const pageSchema = await page.locator('#eduken-page-schema').textContent();
+    expect(JSON.parse(pageSchema || '{}')).toMatchObject({ '@type': 'WebPage', url: canonicalUrl });
+    const faqSchema = await page.locator('#eduken-cbt-subject-faq-schema').textContent();
+    expect(JSON.parse(faqSchema || '{}')).toMatchObject({ '@type': 'FAQPage' });
+    const breadcrumbSchema = await page.locator('#eduken-cbt-subject-breadcrumb-schema').textContent();
+    expect(JSON.parse(breadcrumbSchema || '{}')).toMatchObject({ '@type': 'BreadcrumbList' });
+  }
 });
 
 test('opportunity WhatsApp sharing uses a category heading, bold title, saved location and branded read-more link', () => {
