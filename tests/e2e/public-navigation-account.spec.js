@@ -30,7 +30,7 @@ test('mobile drawer opens, scrolls independently, exposes all service links and 
   await expect(drawer).toBeVisible();
   const backdrop = page.getByRole('button', { name: 'Dismiss navigation backdrop' });
   await expect(backdrop).toBeAttached();
-  await expect(drawer.getByRole('link', { name: /Login \/ My Account/ })).toBeAttached();
+  await expect(drawer.getByRole('link', { name: 'Login' })).toBeAttached();
   await expect(drawer.getByRole('link', { name: 'Register' })).toBeAttached();
 
   const drawerStyle = await drawer.evaluate(element => {
