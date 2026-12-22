@@ -3490,7 +3490,7 @@ function App() {
         )}
 
         {visibleUpdates.length > 0 && (
-          <section className="section newsroom-preview">
+          <section className="section newsroom-preview" id="updates">
             <div className="section-head">
               <div>
                 <span className="kicker">📰 LATEST UPDATES</span>
@@ -3500,6 +3500,13 @@ function App() {
                 Admission, scholarship, examination and education updates
                 published by EDUKEN.
               </p>
+            </div>
+            <div className="filters update-filters" role="group" aria-label="Filter educational updates">
+              {['All updates', 'JAMB & Examinations', 'Admissions', 'Scholarships', 'Universities & Institutions', 'Jobs & Internships', 'Educational News'].map(filter => (
+                <button type="button" key={filter} className={updateFilter === filter ? 'active' : ''} aria-pressed={updateFilter === filter} onClick={() => setUpdateFilter(filter)}>
+                  {filter}
+                </button>
+              ))}
             </div>
             <div className="newsroom-grid">
               {visibleUpdates.slice(0, 3).map(x => (
@@ -3518,8 +3525,8 @@ function App() {
                       Official Source <ArrowRight size={14} />
                     </a>
                   ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
+                    <a href="/newsroom">
+                      Open in newsroom <ArrowRight size={14} />
                     </a>
                   )}
                 </article>
@@ -3911,61 +3918,13 @@ function App() {
           </form>
         </section>
 
-        <section className="section" id="updates">
-          <div className="section-head">
-            <div>
-              <span className="kicker">📰 EDUKEN NEWSROOM</span>
-              <h2>Stay informed. Stay ahead.</h2>
-            </div>
-            <p>
-              Important updates explained clearly, with source context where
-              available.
-            </p>
+        <section className="section newsroom-cta">
+          <div className="newsroom-cta__copy">
+            <span className="kicker">📰 EDUKEN NEWSROOM</span>
+            <h2>Stay informed. Stay ahead.</h2>
+            <p>Browse the full newsroom for admissions, scholarships, examination and education updates, with source context where available.</p>
           </div>
-          <div className="filters update-filters" role="group" aria-label="Filter educational updates">
-            {['All updates', 'JAMB & Examinations', 'Admissions', 'Scholarships', 'Universities & Institutions', 'Jobs & Internships', 'Educational News'].map(filter => (
-              <button
-                type="button"
-                key={filter}
-                className={updateFilter === filter ? 'active' : ''}
-                aria-pressed={updateFilter === filter}
-                onClick={() => setUpdateFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-          <div className="update-grid">
-            {visibleUpdates.map((x, i) => (
-              <article className="update-card" key={x.id}>
-                <div className={'update-image u' + (i % 3)}>
-                  <span>{x.category || 'Update'}</span>
-                </div>
-                <small>EDUKEN UPDATE • {x.date || 'Recent'}</small>
-                <h3>{x.title}</h3>
-                <RichContent text={x.body || 'Open this update for more information.'} title={x.title} className="rich-content update-rich-content" />
-                {x.verified ? (
-                  <span className="verified-pill inline-pill">
-                    <CheckCircle2 size={14} aria-hidden="true" /> Verified by EDUKEN
-                  </span>
-                ) : x.sourceUrl ? (
-                  <span className="source-pill inline-pill">
-                    Source available
-                  </span>
-                ) : null}
-                {x.sourceUrl ? (
-                  <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                    View Source <ArrowRight size={14} />
-                  </a>
-                ) : (
-                  <a href="#updates">
-                    Browse updates <ArrowRight size={14} />
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-          {!loading && visibleUpdates.length === 0 ? <p className="search-empty">No published updates match this category yet. Check another category or return later.</p> : null}
+          <a className="primary" href="/newsroom">Browse all education updates <ArrowRight size={16} /></a>
         </section>
 
         <section className="trust-section" id="about">
@@ -3990,24 +3949,6 @@ function App() {
               <span>
                 <CheckCircle2 /> Professional Guidance
               </span>
-            </div>
-          </div>
-          <div className="stats">
-            <div>
-              <strong>01</strong>
-              <span>Trusted plug</span>
-            </div>
-            <div>
-              <strong>∞</strong>
-              <span>Opportunities to discover</span>
-            </div>
-            <div>
-              <strong>24/7</strong>
-              <span>Information access</span>
-            </div>
-            <div>
-              <strong>E+K</strong>
-              <span>Education + Knowledge</span>
             </div>
           </div>
         </section>
