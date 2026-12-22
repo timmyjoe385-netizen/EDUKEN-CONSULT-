@@ -28,7 +28,10 @@ page.on('request', request => {
   if (request.resourceType() === 'script') moduleRequests.push({ url: request.url(), method: request.method() });
 });
 page.on('response', response => {
-  if (response.request().resourceType() === 'script') {
+  // Only validate assets served by this preview Worker. Third-party OneSignal
+  // scripts may legitimately return cached 304 responses without Content-Type.
+  const sameOrigin = new URL(response.url()).origin === target.origin;
+  if (sameOrigin && response.request().resourceType() === 'script' && response.status() >= 200 && response.status() < 300) {
     const contentType = response.headers()['content-type'] || '';
     if (!/javascript|ecmascript|wasm/i.test(contentType)) {
       failedAssets.push({ url: response.url(), error: `Unexpected script content-type: ${contentType}`, status: response.status() });
@@ -36,13 +39,15 @@ page.on('response', response => {
   }
 });
 page.on('requestfailed', request => {
-  if (/\.(?:m?js|css)(?:\?|$)/i.test(request.url())) {
+  const sameOrigin = new URL(request.url()).origin === target.origin;
+  if (sameOrigin && /\\.(?:m?js|css)(?:\\?|$)/i.test(request.url())) {
     failedAssets.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
   }
 });
 page.on('response', response => {
+  const sameOrigin = new URL(response.url()).origin === target.origin;
   const contentType = response.headers()['content-type'] || '';
-  if (/\.(?:m?js|css)(?:\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
+  if (sameOrigin && /\\.(?:m?js|css)(?:\\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
     failedAssets.push({ url: response.url(), status: response.status(), contentType });
   }
 });
