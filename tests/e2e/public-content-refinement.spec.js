@@ -96,6 +96,25 @@ test('robots and sitemap are served as their own public files', async ({ request
   expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/faqs</loc>');
 });
 
+test('FAQ sitemap route renders its own published questions instead of the homepage', async ({ page }) => {
+  await mockPublicContent(page, {
+    faqs: [
+      { id: 'faq-general', question: 'What does EDUKEN CONSULT do?', answer: 'EDUKEN provides educational updates, admissions information and practical student guidance.', category: 'General', is_published: true },
+      { id: 'faq-admissions', question: 'How can I find admission updates?', answer: 'Browse the Admission Hub and confirm requirements with the institution.', category: 'Admissions', is_published: true },
+      { id: 'faq-draft', question: 'Draft-only question?', answer: 'This answer is not public.', category: 'General', is_published: false },
+    ],
+  });
+  await page.goto('/faqs');
+  await expect(page).toHaveTitle(/Frequently Asked Questions \| EDUKEN CONSULT/);
+  await expect(page.getByRole('heading', { name: 'Frequently asked questions.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome to EDUKEN CONSULT.' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'What does EDUKEN CONSULT do?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Draft-only question?' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'What does EDUKEN CONSULT do?' }).click();
+  await expect(page.getByText('EDUKEN provides educational updates, admissions information and practical student guidance.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Explore admissions' })).toHaveAttribute('href', '/admissions');
+});
+
 test('scholarships page hides generic seeded placeholders but keeps real published listings', async ({ page }) => {
   await mockPublicContent(page, {
     opportunities: [
