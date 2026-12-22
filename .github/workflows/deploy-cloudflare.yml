@@ -66,6 +66,26 @@ jobs:
           VITE_HOMEPAGE_API_FUNCTION_NAME: eduken-homepage-preview
       - name: Deploy isolated preview Worker
         run: npx wrangler deploy --env preview
+      - name: Verify isolated homepage highlights API
+        env:
+          TEST_SUPABASE_URL: https://wpktzogarfqrgkirzdpy.supabase.co
+          TEST_SUPABASE_PUBLISHABLE_KEY: sb_publishable_1M8EMlYF_U0hpVvtWurNSg_pO_ZwUSB
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.TEST_SUPABASE_URL;
+          const key = process.env.TEST_SUPABASE_PUBLISHABLE_KEY;
+          const endpoint = `${base}/functions/v1/eduken-homepage-preview`;
+          const publicResponse = await fetch(`${endpoint}/api/homepage-highlights`, { headers: { apikey: key } });
+          const publicBody = await publicResponse.json().catch(() => ({}));
+          if (!publicResponse.ok || !Array.isArray(publicBody.highlights?.items) || publicBody.highlights.items.length !== 3) {
+            throw new Error(`Public homepage highlights check failed: HTTP ${publicResponse.status} ${JSON.stringify(publicBody)}`);
+          }
+          const adminResponse = await fetch(`${endpoint}/api/admin/system-settings`, { headers: { apikey: key } });
+          if (adminResponse.status !== 401) {
+            throw new Error(`Unauthenticated admin settings request must return 401; got ${adminResponse.status}`);
+          }
+          console.log('Isolated homepage API returns three public snapshots and rejects unauthenticated admin access.');
+          NODE
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 6c2433e899d3005cdf82b8eaa98de61f
