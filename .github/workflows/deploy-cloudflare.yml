@@ -66,6 +66,9 @@ jobs:
           VITE_HOMEPAGE_API_FUNCTION_NAME: eduken-homepage-preview
       - name: Deploy isolated preview Worker
         run: npx wrangler deploy --env preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 6c2433e899d3005cdf82b8eaa98de61f
       - name: Verify isolated homepage highlights API
         env:
           TEST_SUPABASE_URL: https://wpktzogarfqrgkirzdpy.supabase.co
@@ -86,9 +89,6 @@ jobs:
           }
           console.log('Isolated homepage API returns three public snapshots and rejects unauthenticated admin access.');
           NODE
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: 6c2433e899d3005cdf82b8eaa98de61f
       - name: Smoke-test real CBT preview in Chromium
         env:
           CBT_PREVIEW_URL: https://eduken-consult-preview.timmyjoe385.workers.dev/cbt
