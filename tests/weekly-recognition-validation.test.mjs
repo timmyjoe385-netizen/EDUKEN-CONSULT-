@@ -124,7 +124,7 @@ test("public weekly Top 3 announcements are displayed on the Student Arena", () 
   const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
   assert.match(arena, /\/api\/cbt\/weekly-champions/);
   assert.match(arena, /EDUKEN RECOGNITION/);
-  assert.match(arena, /Weekly Top 3/);
+  assert.match(arena, /Latest completed week.s Top 3/);
   assert.match(arena, /username_snapshot/);
 });
 
@@ -299,4 +299,13 @@ test("admin recognition shows the latest certificate-name decision, including re
   assert.match(candidates, /\.order\("submitted_at", \{ ascending: false \}\)/);
   assert.match(candidates, /if \(!submissionMap\.has\(submission\.user_id\)\)/);
   assert.match(candidates, /certificate_name_status: profile\?\.certificate_name_confirmed_at \? "verified" : submission\?\.status/);
+});
+
+
+test("live Student Arena week label is calculated from the Nigeria Monday-Sunday calendar", () => {
+  const arena = readFileSync(new URL("../src/StudentArena.tsx", import.meta.url), "utf8");
+  assert.match(arena, /timeZone: 'Africa\/Lagos'/);
+  assert.match(arena, /getUTCDay\(\) \+ 6/);
+  assert.match(arena, /start\.setUTCDate\(start\.getUTCDate\(\) - mondayOffset\)/);
+  assert.match(arena, /end\.setUTCDate\(end\.getUTCDate\(\) \+ 6\)/);
 });
