@@ -22,6 +22,13 @@ export const usesIsolatedTestBackend = ALLOW_TEST_WRITES;
 // Production Flutterwave UI is opt-in at build time and never enabled in the isolated test preview.
 export const isFlutterwaveLiveUiEnabled = import.meta.env.VITE_ENABLE_FLUTTERWAVE_LIVE === 'true' && !ALLOW_TEST_WRITES;
 const API_BASE = SUPABASE_URL + '/functions/v1/eduken-api';
+const HOMEPAGE_API_FUNCTION_NAME = String(import.meta.env.VITE_HOMEPAGE_API_FUNCTION_NAME || '').trim();
+const HOMEPAGE_API_BASE = HOMEPAGE_API_FUNCTION_NAME
+  ? SUPABASE_URL + '/functions/v1/' + encodeURIComponent(HOMEPAGE_API_FUNCTION_NAME)
+  : API_BASE;
+const usesHomepagePreviewApi = (path: string) =>
+  Boolean(HOMEPAGE_API_FUNCTION_NAME) &&
+  (path === '/api/homepage-highlights' || path === '/api/admin/system-settings');
 const SESSION_KEY = 'eduken_auth_session';
 // Supabase's previous default browser key may still contain returning students' valid
 // sessions from before EDUKEN introduced its shared session key. Read it as a
@@ -217,7 +224,7 @@ const request = async (
     headers.set('Authorization', 'Bearer ' + session.access_token);
   let response: Response;
   try {
-    response = await fetchWithTimeout(API_BASE + path, { ...options, headers });
+    response = await fetchWithTimeout((usesHomepagePreviewApi(path) ? HOMEPAGE_API_BASE : API_BASE) + path, { ...options, headers });
   } catch (error) {
     // GET requests are idempotent. Retry once after a brief pause for transient
     // mobile-network failures; never automatically replay a POST/PUT/DELETE.
