@@ -124,6 +124,14 @@ test("corrected next batch follows the 5/20/55/20 difficulty blueprint", () => {
   }
 });
 
+test("corrected next batch keeps Commerce answer positions evenly balanced", () => {
+  const commerce = corrected120Rows.filter(q => q.subject === "Commerce");
+  assert.equal(commerce.length, 40);
+  for (const letter of LETTERS) {
+    assert.equal(commerce.filter(q => q.correct_option === letter).length, 10, "Commerce answer position " + letter);
+  }
+});
+
 test("corrected next batch has no exact or high-threshold near-duplicate stems within a subject", () => {
   const exact = new Set();
   for (const q of corrected120Rows) {
