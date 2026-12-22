@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
+import { DEFAULT_HOMEPAGE_HIGHLIGHTS, normalizeHomepageHighlights } from "./homepage-highlights.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
 import { isOpportunityVerified, validateOpportunityVerification } from "./opportunity-verification-validation.mjs";
@@ -3222,25 +3223,53 @@ Deno.serve(async (req) => {
       return json({ checkedAt, checks });
     }
 
+    if (path === "/api/homepage-highlights" && req.method === "GET") {
+      const { data, error } = await db.from("admin_system_settings").select("settings").eq("id", "global").maybeSingle();
+      if (error) {
+        console.error("Could not read public homepage highlights.", error.message);
+        return json({ highlights: DEFAULT_HOMEPAGE_HIGHLIGHTS });
+      }
+      return json({ highlights: normalizeHomepageHighlights(data?.settings?.homepageHighlights) });
+    }
+
     if (path === "/api/admin/system-settings") {
       const user = await requireAdmin(req);
       if (req.method === "GET") {
         const { data, error } = await db.from("admin_system_settings").select("settings,updated_at").eq("id", "global").maybeSingle();
         if (error) return json({ error: "System settings are not initialized yet. Apply the admin system settings migration, then retry." }, 503);
-        return json({ settings: { ...DEFAULT_SYSTEM_SETTINGS, ...(data?.settings || {}) }, updated_at: data?.updated_at ?? null });
+        return json({
+          settings: {
+            ...DEFAULT_SYSTEM_SETTINGS,
+            ...(data?.settings || {}),
+            homepageHighlights: normalizeHomepageHighlights(data?.settings?.homepageHighlights),
+          },
+          updated_at: data?.updated_at ?? null,
+        });
       }
       if (req.method === "PUT") {
         let body: any;
         try { body = await req.json(); } catch { return json({ error: "A valid JSON request body is required." }, 400); }
         const incoming = body?.settings;
         const allowedKeys = Object.keys(DEFAULT_SYSTEM_SETTINGS);
+        const supportedKeys = new Set([...allowedKeys, "homepageHighlights"]);
         if (!incoming || typeof incoming !== "object" || Array.isArray(incoming) ||
             allowedKeys.some((key) => typeof incoming[key] !== "boolean") ||
-            Object.keys(incoming).some((key) => !allowedKeys.includes(key))) {
-          return json({ error: "Provide boolean values for all supported system settings only." }, 400);
+            Object.keys(incoming).some((key) => !supportedKeys.has(key))) {
+          return json({ error: "Provide all supported boolean settings and optional homepage highlights only." }, 400);
         }
+        const { data: currentSettings, error: currentSettingsError } = await db.from("admin_system_settings")
+          .select("settings").eq("id", "global").maybeSingle();
+        if (currentSettingsError) return json({ error: "System settings could not be loaded before saving." }, 503);
+        const settingsToSave: Record<string, any> = {
+          ...DEFAULT_SYSTEM_SETTINGS,
+          ...(currentSettings?.settings || {}),
+          ...incoming,
+          homepageHighlights: normalizeHomepageHighlights(
+            incoming.homepageHighlights ?? currentSettings?.settings?.homepageHighlights,
+          ),
+        };
         const { data, error } = await db.from("admin_system_settings")
-          .upsert({ id: "global", settings: incoming, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" })
+          .upsert({ id: "global", settings: settingsToSave, updated_by: user.id, updated_at: new Date().toISOString() }, { onConflict: "id" })
           .select("settings,updated_at").single();
         if (error) throw error;
         // Do not cancel queued deliveries when pausing alerts. The private worker
