@@ -20,8 +20,11 @@ Group items into:
 1. Examination: CBT Dashboard; Full JAMB Mock; Subject Practice; Premium Question Collections.
 2. My Learning: My Results & Performance; CBT History; Extended CBT History; Saved Questions; Detailed Explanations; Weak-topic Recommendations.
 3. Academic Resources: Weekly Challenges; Revision Materials; Special Assessments; Courses & Lessons (course access is configured per course in a later phase).
+4. Ebook Library: an expandable dropdown with All Ebooks, Mathematics, Biology, Chemistry, Physics, Government, Economics, Literature in English, Use of English, CRS/Other Subjects, and My Purchased Ebooks.
 
-Display Free/Premium labels beside the relevant items for all visitors. Labels are explanatory only; access must be enforced server-side using account entitlements, never by hiding the menu item alone.
+- Display Free/Premium labels beside relevant items for all visitors. Labels are explanatory only; access must be enforced server-side using account entitlements, never by hiding the menu item alone.
+- Ebook Library dropdown should expand on click/tap and remain compact, keyboard accessible, and usable on Android-sized screens. Category selection opens a filtered catalogue; All Ebooks opens the full searchable catalogue; My Purchased Ebooks requires the shared signed-in student account.
+- The main EDUKEN website should also expose a standalone “Ebooks & Learning Resources” storefront entry point. The store is not exclusive to Academy members; visitors, Free students and Premium students can browse and buy eligible ebooks.
 
 ## Approved membership rules
 
@@ -41,6 +44,30 @@ Display Free/Premium labels beside the relevant items for all visitors. Labels a
 
 Existing users must not be auto-enrolled, auto-charged or lose existing access. Historical CBT results and certificates remain accessible after trial expiry or membership lapse.
 
+## Ebook Store — approved launch specification
+
+### Launch catalogue and prices
+- Launch with ebooks containing at least 500 questions and answers only. Do not list short notes or smaller question collections in the initial store.
+- Introductory price guidance:
+  - Standard subjects (e.g. Biology, Use of English, Government, Economics, Literature, CRS and other standard collections): ₦1,500.
+  - Mathematics, Physics and Chemistry: ₦2,000.
+  - Exceptional technical collections with detailed worked solutions may be priced at ₦2,500.
+- Prices are editable by an authorised admin per ebook; do not automatically price solely by subject if the content/quality differs.
+- Show a crossed-out previous price only where it is a genuine previous/established price.
+- Store must support catalogue search and subject/category filtering, ebook details, cover, verified question count, description, price, payment state, and secure access after successful payment.
+- Add “My Purchased Ebooks” under the shared student account. Visitors may browse and purchase; account sign-in is required to associate purchases and manage access.
+- Admin controls should eventually support PDF and cover upload, title/description/subject, verified question count, price, publish/unpublish, genuine promotional price, purchase/payment status and download permissions.
+- Only distribute materials EDUKEN owns or is licensed to distribute. Purchased files must not be exposed through unrestricted public PDF URLs.
+
+### Premium ebook entitlement
+- Each active Premium subscription period grants one complimentary ebook selection from the eligible Ebook Library catalogue, at no extra charge.
+- The student chooses the ebook; the system records the selected ebook, student, subscription period and claim time to prevent duplicate claims in that period.
+- Once claimed, the student retains permanent access to that ebook even after Premium expires.
+- On a new paid renewal/subscription period, the student becomes eligible to select one additional ebook.
+- Other ebooks remain individually purchasable by Free, Premium and non-member customers.
+- Premium membership does not automatically unlock every ebook. If an ebook is already claimed, do not charge the student again for that same entitlement.
+- Clearly distinguish “Included with Premium — claim your ebook” from paid individual purchases. The claim action must validate active Premium entitlement server-side.
+
 ## Certificates and weekly competition
 
 - Weekly CBT recognition remains independent of membership.
@@ -59,23 +86,27 @@ Reuse the existing student account/dashboard and surface:
 - Start mock and subject practice actions.
 - Results and standard performance analysis for everyone.
 - Premium-only learning tools with clear upgrade explanation when a Free user opens them.
-- Existing My Achievements/certificates and notification centre, with correct deep links.
+- Premium ebook selection status, claim action when eligible, and permanent claimed-ebook library.
+- Purchased ebooks, existing My Achievements/certificates and notification centre, with correct deep links.
 
 ## Preview implementation and acceptance gates
 
 1. Map the current App route composition and CBT header/menu before editing; preserve existing public navigation and CBT workflows.
-2. Implement navigation/landing/dashboard presentation in a feature branch and isolated preview only.
+2. Implement navigation/storefront presentation in a feature branch and isolated preview only.
 3. Do not add production schema, production data, payment charges, subscriptions or award mutations.
 4. Before entitlement backend implementation, inspect the current CBT start/attempt/grading flow and design server-side checks. Never enforce monthly mock counts only in the browser.
-5. Test signed-out, Free, Premium, expired-trial and expired-subscription menu states; test 100-question practice versus 180-question full mocks; test month boundaries and server-side enforcement.
-6. Test Free and Premium weekly certificate ranking with fixture records: higher-scoring Free beats lower-scoring Premium; best eligible weekly score wins; existing approval and name snapshot remain unchanged.
-7. Test mobile Android-sized layouts, keyboard/accessibility, menu expansion/collapse, loading/error/empty states, and regression of main-site navigation, shared login, CBT, notifications, results and certificates.
-8. Keep changes in draft PR/isolated preview. No merge, production deployment, production DB migration, or live payment/award mutation without separate explicit owner approval.
+5. Before ebook purchase/claim backend implementation, inspect current payment verification and private file storage patterns. Never trust client-supplied payment success, Premium status, ebook ownership or claim period.
+6. Test signed-out, Free, Premium, expired-trial and expired-subscription menu/store states; test 100-question practice versus 180-question full mocks; test month boundaries and server-side enforcement.
+7. Test ebook purchase confirmation, failed/pending payment, secure download authorization, permanent claimed access after Premium expiry, one claim per subscription period, renewal eligibility, and prevention of duplicate claims.
+8. Test Free and Premium weekly certificate ranking with fixture records: higher-scoring Free beats lower-scoring Premium; best eligible weekly score wins; existing approval and name snapshot remain unchanged.
+9. Test mobile Android-sized layouts, keyboard/accessibility, menu expansion/collapse, loading/error/empty states, and regression of main-site navigation, shared login, CBT, notifications, results and certificates.
+10. Keep changes in draft PR/isolated preview. No merge, production deployment, production DB migration, or live payment/award mutation without separate explicit owner approval.
 
-## Important non-goals for this first navigation phase
+## Important non-goals for this first preview phase
 
 - No new website or second login system.
 - No automatic recurring billing.
 - No course catalogue/pricing assumptions.
 - No change to existing award records or certificate eligibility history.
 - No public hosting of private learning materials.
+- No assumption that every ebook is included in Premium; only one selected eligible ebook per subscription period is included.
