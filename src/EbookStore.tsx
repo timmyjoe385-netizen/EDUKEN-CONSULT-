@@ -12,7 +12,7 @@ const subjects = [
   { name: 'Economics', price: '₦1,500', image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80', description: 'Understand markets, choices and economic principles.' },
   { name: 'Literature in English', price: '₦1,500', image: 'https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=80', description: 'Prepare for literary appreciation and critical reading.' },
   { name: 'Use of English', price: '₦1,500', image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80', description: 'Improve comprehension, grammar and language skills.' },
-  { name: 'CRS & Other Subjects', price: '₦1,500', image: 'https://images.unsplash.com/photo-149544짜?auto=format&fit=crop&w=900&q=80', description: 'Explore additional subjects as their collections are prepared.' },
+  { name: 'CRS & Other Subjects', price: '₦1,500', image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=80', description: 'Explore additional subjects as their collections are prepared.' },
 ];
 
 const filters = ['All Ebooks', ...subjects.map((item) => item.name)];
