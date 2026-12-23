@@ -8,6 +8,7 @@ export default function WoundsToWingsReader() {
   const [downloadUrl, setDownloadUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const readerDisplayUrl = url ? `${url}#toolbar=1&navpanes=0&view=FitH` : '';
 
   const openReader = async () => {
     if (!auth.isGoogleSignedIn()) {
@@ -45,6 +46,6 @@ export default function WoundsToWingsReader() {
       <span className="wtw-private-note"><LockKeyhole size={14} /> Secure student access · Download once, keep your copy</span>
     </div>
     {error ? <p className="wtw-reader-error" role="alert">{error}</p> : null}
-    {url ? <div className="wtw-reader-frame"><iframe title="Wounds to Wings — online reader" src={url} loading="lazy" /></div> : <p className="wtw-reader-hint">Read online or download the PDF to your device and read offline whenever you want.</p>}
+    {url ? <div className="wtw-reader-frame"><iframe title="Wounds to Wings — online reader" src={readerDisplayUrl} loading="eager" /></div> : <p className="wtw-reader-hint">Read online or download the PDF to your device and read offline whenever you want.</p>}
   </section>;
 }
