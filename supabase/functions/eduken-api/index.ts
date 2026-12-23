@@ -3427,7 +3427,7 @@ Deno.serve(async (req) => {
       const storage = db.storage.from("student-library");
       // Prefer the canonical upload name, but also support the PDF already placed
       // in the private bucket through the Supabase Dashboard.
-      const candidatePaths = ["Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_FastWeb.pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_Optimized (1).pdf", "wounds-to-wings-2027.pdf", "Wounds to Wings PDF.pdf"];
+      const candidatePaths = ["Wounds-to-Wings-PDF_comp (1).pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_FastWeb.pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_Optimized (1).pdf", "wounds-to-wings-2027.pdf", "Wounds to Wings PDF.pdf"];
       let reader: any = null;
       let download: any = null;
       let lastError: any = null;
