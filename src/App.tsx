@@ -9,6 +9,7 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import AcademyNavigation from './components/AcademyNavigation';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -2983,7 +2984,7 @@ function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        {sharedPublicNavigation}
+        <AcademyNavigation />
         <CbtPage />
       </div>
     );
