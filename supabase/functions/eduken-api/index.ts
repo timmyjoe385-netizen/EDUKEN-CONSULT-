@@ -3388,6 +3388,68 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/admin/cbt/book/wounds-to-wings/upload" && req.method === "POST") {
+      await requireAdmin(req);
+      const contentType = req.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
+        return json({ error: "Upload the PDF using the file picker." }, 415);
+      }
+      let form: FormData;
+      try { form = await req.formData(); }
+      catch { return json({ error: "The upload form could not be read. Please try again." }, 400); }
+      const file = form.get("file");
+      if (!(file instanceof File)) return json({ error: "Choose the Wounds to Wings PDF first." }, 400);
+      if (file.size < 8 || file.size > 20 * 1024 * 1024) {
+        return json({ error: "The PDF must be larger than 0 bytes and no more than 20 MB." }, 413);
+      }
+      if (file.type && file.type !== "application/pdf") {
+        return json({ error: "Only a PDF file is accepted." }, 415);
+      }
+      const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (new TextDecoder().decode(signature) !== "%PDF-") {
+        return json({ error: "The selected file does not have a valid PDF signature." }, 415);
+      }
+      const { error } = await db.storage.from("student-library").upload("wounds-to-wings-2027.pdf", file, {
+        contentType: "application/pdf", cacheControl: "3600", upsert: true,
+      });
+      if (error) throw error;
+      return json({ uploaded: true, filename: "wounds-to-wings-2027.pdf", size: file.size });
+    }
+
+    if (path === "/api/cbt/book/wounds-to-wings/url" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data: studentProfile, error: studentProfileError } = await db.from("cbt_student_profiles")
+        .select("username").eq("user_id", user.id).maybeSingle();
+      if (studentProfileError) throw studentProfileError;
+      if (!studentProfile?.username) {
+        return json({ error: "Complete your free EDUKEN student registration and create a CBT username to read or download this book." }, 403);
+      }
+      const storage = db.storage.from("student-library");
+      // Prefer the canonical upload name, but also support the PDF already placed
+      // in the private bucket through the Supabase Dashboard.
+      const candidatePaths = ["Wounds-to-Wings-PDF_comp (1).pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_FastWeb.pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_Optimized (1).pdf", "wounds-to-wings-2027.pdf", "Wounds to Wings PDF.pdf"];
+      let reader: any = null;
+      let download: any = null;
+      let lastError: any = null;
+      for (const objectPath of candidatePaths) {
+        const [{ data: readerData, error: readerError }, { data: downloadData, error: downloadError }] = await Promise.all([
+          storage.createSignedUrl(objectPath, 86400),
+          storage.createSignedUrl(objectPath, 86400, { download: true }),
+        ]);
+        lastError = readerError || downloadError;
+        if (!lastError && readerData?.signedUrl && downloadData?.signedUrl) {
+          reader = readerData;
+          download = downloadData;
+          break;
+        }
+        if (lastError && !/not found|object not found/i.test(lastError.message || "")) throw lastError;
+      }
+      if (!reader || !download) {
+        return json({ error: "The Wounds to Wings PDF could not be found in the private student library." }, 404);
+      }
+      return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 86400 });
+    }
+
     if (path === "/api/cbt/start" && req.method === "POST") {
       // Every CBT session requires a verified Google account with a claimed unique student username.
       const user = await requireGoogleUser(req);
