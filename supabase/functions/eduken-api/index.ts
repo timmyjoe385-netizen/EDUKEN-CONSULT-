@@ -3425,16 +3425,27 @@ Deno.serve(async (req) => {
         return json({ error: "Complete your free EDUKEN student registration and create a CBT username to read or download this book." }, 403);
       }
       const storage = db.storage.from("student-library");
-      const [{ data: reader, error: readerError }, { data: download, error: downloadError }] = await Promise.all([
-        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400),
-        storage.createSignedUrl("wounds-to-wings-2027.pdf", 86400, { download: true }),
-      ]);
-      const error = readerError || downloadError;
-      if (error) {
-        if (/not found|object not found/i.test(error.message || "")) {
-          return json({ error: "The Wounds to Wings reader is being prepared. Please check back shortly." }, 404);
+      // Prefer the canonical upload name, but also support the PDF already placed
+      // in the private bucket through the Supabase Dashboard.
+      const candidatePaths = ["wounds-to-wings-2027.pdf", "Wounds to Wings PDF.pdf"];
+      let reader: any = null;
+      let download: any = null;
+      let lastError: any = null;
+      for (const objectPath of candidatePaths) {
+        const [{ data: readerData, error: readerError }, { data: downloadData, error: downloadError }] = await Promise.all([
+          storage.createSignedUrl(objectPath, 86400),
+          storage.createSignedUrl(objectPath, 86400, { download: true }),
+        ]);
+        lastError = readerError || downloadError;
+        if (!lastError && readerData?.signedUrl && downloadData?.signedUrl) {
+          reader = readerData;
+          download = downloadData;
+          break;
         }
-        throw error;
+        if (lastError && !/not found|object not found/i.test(lastError.message || "")) throw lastError;
+      }
+      if (!reader || !download) {
+        return json({ error: "The Wounds to Wings PDF could not be found in the private student library." }, 404);
       }
       return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 86400 });
     }
