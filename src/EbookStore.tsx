@@ -67,7 +67,7 @@ export default function EbookStore() {
           </div>
           <div className="ebook-subject-content">
             <h3>{item.name}</h3>
-            <p className="ebook-question-count">500+ Questions &amp; Answers</p>
+            <p className="ebook-question-count">Questions &amp; Answers</p>
             <p className="ebook-subject-description">{item.description}</p>
             <strong className="ebook-subject-price">From {item.price}</strong>
             <span className="ebook-coming-soon">Collection being prepared</span>
@@ -78,7 +78,7 @@ export default function EbookStore() {
 
       <section className="ebook-trust-strip" aria-label="EDUKEN highlights">
         <div><ShieldCheck /><span><b>Trusted by 55,000+ Students</b><small>Join the EDUKEN learning community</small></span></div>
-        <div><Star /><span><b>500+ Questions per Subject</b><small>Question-and-answer collection format</small></span></div>
+        <div><Star /><span><b>Exam-focused Collections</b><small>Question-and-answer collection format</small></span></div>
         <div><Zap /><span><b>Secure Access</b><small>Protected ebook access after launch</small></span></div>
       </section>
       <p className="ebook-note"><LockKeyhole size={14} /> These are subject-page design previews. Verified ebook files, final prices and secure purchase/download access will appear when each collection is ready. Standard subjects: ₦1,500; Mathematics, Physics and Chemistry: ₦2,000. Exceptional technical collections may be ₦2,500.</p>
