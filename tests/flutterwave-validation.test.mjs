@@ -167,3 +167,48 @@ test("isolated preview blocks external service and wallet checkout before provid
   assert.match(hub, /if \(usesIsolatedTestBackend\) \{\s*setWalletMessage\('Preview safety is enabled: external wallet checkout is disabled here\. No payment has been started\.'\);\s*return;/);
   assert.match(app, /external service and wallet checkouts are disabled/);
 });
+
+
+test("Academy Flutterwave checkout is authenticated, idempotent and server-priced", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const academy = await readFile(new URL("../supabase/functions/eduken-academy/index.ts", import.meta.url), "utf8");
+  const webhook = await readFile(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261224190000_academy_flutterwave_checkout_preview.sql", import.meta.url), "utf8");
+  const initializeStart = academy.indexOf('if (req.method === "POST" && path === "/checkout/initialize")');
+  const verifyStart = academy.indexOf('if (req.method === "POST" && path === "/checkout/verify")');
+  expect(initializeStart).toBeGreaterThanOrEqual(0);
+  expect(verifyStart).toBeGreaterThan(initializeStart);
+  const initialize = academy.slice(initializeStart, verifyStart);
+  expect(initialize).toContain('await requireUser(req)');
+  expect(initialize).toContain('flutterwaveModeEnabled(mode, secret)');
+  expect(initialize).toContain('.eq("is_published", true)');
+  expect(initialize).toContain('amount = Number(data.price_ngn)');
+  expect(initialize).toContain('paymentType = "academy_ebook_purchase"');
+  expect(initialize).toContain('paymentType = "academy_membership"');
+  expect(initialize).toContain('.eq("status", "pending")');
+  expect(initialize).toContain('idempotency_key: idempotencyKey');
+  expect(initialize).toContain('flutterwaveCheckoutUrl(result)');
+  const verify = academy.slice(verifyStart);
+  expect(verify).toContain('await requireUser(req)');
+  expect(verify).toContain('.eq("user_id", user.id)');
+  expect(verify).toContain('matchesFlutterwavePayment(transaction');
+  expect(verify).toContain('settle_academy_payment');
+  expect(webhook).toContain('["academy_ebook_purchase", "academy_membership"].includes(existingPayment.payment_type)');
+  expect(webhook).toContain('db.rpc("settle_academy_payment"');
+  expect(migration).toContain("'academy_ebook_purchase', 'academy_membership'");
+  expect(migration).toContain('revoke all on function public.settle_academy_payment');
+  expect(migration).toContain('grant execute on function public.settle_academy_payment(uuid, text) to service_role');
+});
+
+test("Academy payment settlement migration keeps repeated Flutterwave events idempotent", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../supabase/migrations/20261224190000_academy_flutterwave_checkout_preview.sql", import.meta.url), "utf8");
+  const smoke = await readFile(new URL("../tests/sql/academy-payment-settlement-smoke.sql", import.meta.url), "utf8");
+  expect(migration).toContain('for update');
+  expect(migration).toContain('on public.academy_membership_periods (payment_id)');
+  expect(migration).toContain("set status = 'paid'");
+  expect(migration).toContain("period_type, status, payment_id");
+  expect(smoke).toContain('settle_academy_payment');
+  expect(smoke).toContain('Duplicate Premium period was created');
+  expect(smoke).toContain('Duplicate ebook purchase was created');
+});
