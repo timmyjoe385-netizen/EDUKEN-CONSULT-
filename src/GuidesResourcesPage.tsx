@@ -29,7 +29,6 @@ const resourceGroups = [
     icon: Library,
     links: [
       { title: 'EDUKEN Academy and CBT', detail: 'Open the integrated student learning and examination practice area.', href: '/cbt' },
-      { title: 'Ebooks and learning resources', detail: 'Explore the learning resources entry point on EDUKEN.', href: '/#ebooks' },
     ],
   },
   {
