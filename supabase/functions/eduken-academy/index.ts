@@ -110,6 +110,32 @@ Deno.serve(async (req: Request) => {
         if (paidPurchase) return json({ error: "You already own this ebook. Open My Ebook Library to download it.", code: "EBOOK_ALREADY_OWNED" }, 409);
       }
       if (!Number.isFinite(amount) || amount <= 0 || amount > 500000) return json({ error: "The Academy price is not valid for checkout." }, 409);
+      if (ebook) {
+        const { data: pendingPurchase, error: pendingPurchaseError } = await db.from("ebook_purchases")
+          .select("payment_id").eq("user_id", user.id).eq("ebook_id", ebook.id).eq("status", "pending").limit(1).maybeSingle();
+        if (pendingPurchaseError) throw pendingPurchaseError;
+        if (pendingPurchase?.payment_id) {
+          const { data: pendingPayment, error: pendingPaymentError } = await db.from("payments")
+            .select("amount,status,payment_reference,authorization_url").eq("id", pendingPurchase.payment_id).maybeSingle();
+          if (pendingPaymentError) throw pendingPaymentError;
+          if (pendingPayment?.authorization_url && Number(pendingPayment.amount) === amount) {
+            return json({ authorizationUrl: pendingPayment.authorization_url, reference: pendingPayment.payment_reference, reused: true });
+          }
+          return json({ error: "An earlier payment for this ebook is still being checked. Do not pay again; retry verification or contact EDUKEN support.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
+        }
+      } else {
+        const { data: pendingMembership, error: pendingMembershipError } = await db.from("payments")
+          .select("amount,status,payment_reference,authorization_url").eq("user_id", user.id)
+          .eq("payment_type", "academy_membership").eq("payment_provider", "flutterwave").eq("status", "Pending")
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (pendingMembershipError) throw pendingMembershipError;
+        if (pendingMembership) {
+          if (pendingMembership.authorization_url && Number(pendingMembership.amount) === amount) {
+            return json({ authorizationUrl: pendingMembership.authorization_url, reference: pendingMembership.payment_reference, reused: true });
+          }
+          return json({ error: "An earlier Premium payment is still being checked. Do not pay again; retry verification or contact EDUKEN support.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
+        }
+      }
       const idempotencyKey = "academy:" + idempotency;
       const { data: existing, error: existingError } = await db.from("payments")
         .select("id,amount,status,payment_reference,authorization_url,payment_type")
