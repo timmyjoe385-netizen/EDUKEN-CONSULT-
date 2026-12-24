@@ -57,8 +57,8 @@ export default function AcademyLibrary() {
     setBusyId(ebook.id); setError(''); setMessage('');
     try {
       await academyApi.claimEbook(ebook.id);
-      setMessage('Ebook added to your library. Your access to this claimed ebook is permanent.');
       await refresh();
+      setMessage('Ebook added to your library. Your access to this claimed ebook is permanent.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This ebook could not be claimed.');
     } finally { setBusyId(''); }
