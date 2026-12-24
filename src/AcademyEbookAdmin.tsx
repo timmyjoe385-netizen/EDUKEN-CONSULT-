@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { academyApi } from './lib/api';
+import './academy-ebook-admin.css';
 
 const subjects = [
   'Mathematics', 'Biology', 'Chemistry', 'Physics', 'Government',
