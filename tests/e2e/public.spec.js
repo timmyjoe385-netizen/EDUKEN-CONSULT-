@@ -29,6 +29,24 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
 });
 
+test('Guides & Resources directory loads and links to existing EDUKEN destinations', async ({ page }) => {
+  const response = await page.goto('/guides-resources', { waitUntil: 'domcontentloaded' });
+  expect(response, 'Guides & Resources should return a document response').not.toBeNull();
+  expect(response.status(), 'Guides & Resources should return HTTP 200').toBe(200);
+  await expect(page).toHaveTitle(/Guides & Resources/i);
+  await expect(page.getByRole('heading', { level: 1, name: 'Guides & Resources' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admissions & JAMB' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Admission updates and guidance/ })).toHaveAttribute('href', '/admissions');
+  await expect(page.getByRole('link', { name: /JAMB and UTME preparation/ })).toHaveAttribute('href', '/cbt');
+  await expect(page.getByRole('link', { name: /EDUKEN Academy and CBT/ })).toHaveAttribute('href', '/my-eduken');
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveAttribute('href', '/scholarships');
+  await expect(page.getByRole('link', { name: /Jobs and internships/ })).toHaveAttribute('href', '/jobs-internships');
+  await expect(page.getByRole('link', { name: /Frequently asked questions/ })).toHaveAttribute('href', '/faqs');
+  await page.getByRole('textbox', { name: 'Search guides and resources' }).fill('aggregate');
+  await expect(page.getByRole('link', { name: /Admission aggregate calculator/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveCount(0);
+});
+
 test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
   expect(CBT_SUBJECT_PAGES).toHaveLength(11);
 
