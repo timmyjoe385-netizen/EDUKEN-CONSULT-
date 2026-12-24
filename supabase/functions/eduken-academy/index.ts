@@ -156,6 +156,15 @@ Deno.serve(async (req: Request) => {
       return json({ download_url: data.signedUrl, expires_in: 60 });
     }
 
+    if (req.method === "GET" && path === "/admin/ebooks") {
+      await requireAdmin(req);
+      const { data, error } = await db.from("ebook_products")
+        .select("id,slug,title,description,subject,question_count,price_ngn,previous_price_ngn,is_published,created_at")
+        .order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return json({ ebooks: data || [] });
+    }
+
     if (req.method === "POST" && path === "/admin/ebooks/upload-url") {
       const admin = await requireAdmin(req);
       const body = await req.json();
