@@ -1966,7 +1966,7 @@ function App() {
         )}
         <header className="admin-header">
           <div className="admin-header-brand">
-            <button className="admin-mobile-menu" type="button" aria-label="Open admin navigation" aria-expanded={adminNavOpen} onClick={() => setAdminNavOpen(value => !value)}>
+            <button className="admin-mobile-menu" type="button" aria-label="Open admin navigation" aria-controls="eduken-admin-nav" aria-expanded={adminNavOpen} onClick={() => setAdminNavOpen(value => !value)}>
               <Menu size={21} />
             </button>
             <div className="brand">
@@ -1993,7 +1993,7 @@ function App() {
         </header>
         <div className="admin-layout">
           {adminNavOpen ? <button className="admin-nav-backdrop" type="button" aria-label="Close admin navigation" onClick={() => setAdminNavOpen(false)} /> : null}
-          <aside className={`admin-side ${adminNavOpen ? 'is-open' : ''}`} aria-label="Admin navigation">
+          <aside className={`admin-side ${adminNavOpen ? 'is-open' : ''}`} id="eduken-admin-nav" aria-label="Admin navigation">
             <div className="admin-side-heading">
               <span className="admin-side-eyebrow">WORKSPACE</span>
               <strong>Management</strong>
