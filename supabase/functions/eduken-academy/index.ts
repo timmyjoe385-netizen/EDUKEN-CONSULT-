@@ -44,6 +44,27 @@ async function requireAdmin(req: Request) {
   }
   return user;
 }
+
+const flutterwaveModeEnabled = (mode: string | undefined, key: string | undefined) => {
+  if (!mode || !key) return false;
+  const normalized = mode.trim().toLowerCase();
+  const secret = key.trim();
+  return normalized === "test" ? /^FLWSECK_TEST-[A-Za-z0-9_-]+$/.test(secret)
+    : normalized === "live" ? /^FLWSECK-(?!TEST-)[A-Za-z0-9_-]+$/.test(secret) : false;
+};
+const flutterwaveCheckoutUrl = (result: any) => {
+  if (result?.status !== "success" || typeof result?.data?.link !== "string") return null;
+  try {
+    const parsed = new URL(result.data.link);
+    if (parsed.protocol !== "https:" || !["checkout.flutterwave.com", "checkout-v2.dev-flutterwave.com"].includes(parsed.hostname) || parsed.port || parsed.username || parsed.password || parsed.pathname === "/") return null;
+    return parsed.toString();
+  } catch { return null; }
+};
+const successfulFlutterwave = (transaction: any) => String(transaction?.status || "").trim().toLowerCase() === "successful";
+const matchesFlutterwavePayment = (transaction: any, amount: number, reference: string) =>
+  successfulFlutterwave(transaction) && Math.round(Number(transaction.amount) * 100) === Math.round(amount * 100)
+  && String(transaction.currency || "").toUpperCase() === "NGN" && String(transaction.tx_ref || "") === reference;
+
 const publicProduct = (row: any) => ({
   id: row.id, slug: row.slug, title: row.title, description: row.description,
   subject: row.subject, question_count: row.question_count, price_ngn: row.price_ngn,
@@ -57,6 +78,153 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET" && path === "/health") {
       return json({ ok: true, service: "EDUKEN Academy API", version: 1 });
+    }
+
+    if (req.method === "POST" && path === "/checkout/initialize") {
+      const user = await requireUser(req);
+      const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
+      const mode = Deno.env.get("FLUTTERWAVE_MODE");
+      if (!flutterwaveModeEnabled(mode, secret)) return json({ error: "Flutterwave checkout is not enabled for the configured mode and key.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
+      if (!user.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) return json({ error: "Your EDUKEN account needs a valid email address before checkout." }, 400);
+      let body: any;
+      try { body = await req.json(); } catch { return json({ error: "A valid checkout request is required." }, 400); }
+      const type = String(body?.type || "");
+      const idempotency = String(body?.idempotency_key || "");
+      if (!["ebook_purchase", "premium_membership"].includes(type) || !/^[A-Za-z0-9:_-]{8,100}$/.test(idempotency)) return json({ error: "Choose a valid Academy checkout option and retry." }, 400);
+      let amount = 1500;
+      let ebook: any = null;
+      let paymentType = "academy_membership";
+      if (type === "ebook_purchase") {
+        const ebookId = String(body?.ebook_id || "");
+        if (!/^[0-9a-f-]{36}$/i.test(ebookId)) return json({ error: "Choose a valid ebook." }, 400);
+        const { data, error } = await db.from("ebook_products").select("id,title,price_ngn")
+          .eq("id", ebookId).eq("is_published", true).maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "This ebook is no longer available." }, 404);
+        ebook = data;
+        amount = Number(data.price_ngn);
+        paymentType = "academy_ebook_purchase";
+        const { data: paidPurchase, error: paidError } = await db.from("ebook_purchases")
+          .select("id").eq("user_id", user.id).eq("ebook_id", ebookId).eq("status", "paid").limit(1).maybeSingle();
+        if (paidError) throw paidError;
+        if (paidPurchase) return json({ error: "You already own this ebook. Open My Ebook Library to download it.", code: "EBOOK_ALREADY_OWNED" }, 409);
+      }
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 500000) return json({ error: "The Academy price is not valid for checkout." }, 409);
+      const idempotencyKey = "academy:" + idempotency;
+      const { data: existing, error: existingError } = await db.from("payments")
+        .select("id,amount,status,payment_reference,authorization_url,payment_type")
+        .eq("user_id", user.id).eq("idempotency_key", idempotencyKey).eq("payment_provider", "flutterwave").maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) {
+        if (existing.status === "Paid") return json({ error: "This Academy payment is already complete.", code: "ACADEMY_PAYMENT_ALREADY_PAID" }, 409);
+        if (existing.authorization_url && Number(existing.amount) === amount && existing.payment_type === paymentType) {
+          return json({ authorizationUrl: existing.authorization_url, reference: existing.payment_reference, reused: true });
+        }
+        return json({ error: "An earlier Academy payment attempt is still being checked. Do not pay again; refresh or contact EDUKEN support.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
+      }
+      const reference = "EDK-PAY-" + crypto.randomUUID().replace(/-/g, "").slice(0, 18).toUpperCase();
+      const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "";
+      let callbackUrl: string;
+      try {
+        const origin = new URL(siteUrl);
+        if (origin.protocol !== "https:" || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) throw new Error("invalid site URL");
+        const callback = new URL("/my-library", origin.origin);
+        callback.searchParams.set("academy_payment", "1");
+        callback.searchParams.set("reference", reference);
+        callback.searchParams.set("provider", "flutterwave");
+        callbackUrl = callback.toString();
+      } catch { return json({ error: "Secure Academy payment callback configuration is missing.", code: "PAYMENT_CALLBACK_NOT_CONFIGURED" }, 503); }
+      const { data: reservation, error: reservationError } = await db.from("payments").insert({
+        user_id: user.id, service_request_id: null, amount, currency: "NGN", status: "Pending",
+        payment_reference: reference, authorization_url: null, payment_type: paymentType,
+        payment_provider: "flutterwave", idempotency_key: idempotencyKey,
+      }).select("id,payment_reference").single();
+      if (reservationError) {
+        if (reservationError.code === "23505") return json({ error: "This Academy payment attempt already exists. Refresh and check its status before retrying.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
+        throw reservationError;
+      }
+      if (ebook) {
+        const { error } = await db.from("ebook_purchases").insert({
+          user_id: user.id, ebook_id: ebook.id, payment_id: reservation.id,
+          payment_reference: reference, amount_ngn: amount, status: "pending",
+        });
+        if (error) {
+          await db.from("payments").update({ status: "Failed" }).eq("id", reservation.id).eq("status", "Pending");
+          throw error;
+        }
+      }
+      let response: Response;
+      try {
+        response = await fetch("https://api.flutterwave.com/v3/payments", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + secret, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tx_ref: reference, amount, currency: "NGN", redirect_url: callbackUrl,
+            customer: { email: user.email },
+            customizations: { title: "EDUKEN ACADEMY", description: ebook ? "Ebook: " + ebook.title : "EDUKEN Premium monthly membership" },
+            meta: { type, user_id: user.id, ebook_id: ebook?.id || null },
+          }),
+        });
+      } catch {
+        return json({ error: "Flutterwave could not confirm whether checkout was created. Do not start another payment; contact EDUKEN support with reference " + reference + ".", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN", reference }, 502);
+      }
+      let result: any;
+      try { result = await response.json(); } catch { result = null; }
+      const authorizationUrl = flutterwaveCheckoutUrl(result);
+      if (!response.ok || !authorizationUrl) {
+        const definitive = response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429;
+        if (definitive) {
+          await db.from("payments").update({ status: "Failed" }).eq("id", reservation.id).eq("status", "Pending");
+          if (ebook) await db.from("ebook_purchases").update({ status: "failed" }).eq("payment_id", reservation.id);
+          return json({ error: "Flutterwave rejected this Academy checkout. You can start a new attempt.", code: "ACADEMY_PAYMENT_INITIALIZATION_FAILED" }, 502);
+        }
+        return json({ error: "Flutterwave could not confirm whether checkout was created. Do not start another payment; contact EDUKEN support with reference " + reference + ".", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN", reference }, 502);
+      }
+      const { error: saveError } = await db.from("payments").update({ authorization_url: authorizationUrl })
+        .eq("id", reservation.id).eq("status", "Pending");
+      if (saveError) return json({ error: "Flutterwave checkout was created but needs recovery. Do not create another payment; contact EDUKEN support with reference " + reference + ".", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN", reference }, 503);
+      return json({ authorizationUrl, reference });
+    }
+
+    if (req.method === "POST" && path === "/checkout/verify") {
+      const user = await requireUser(req);
+      const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
+      if (!flutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret)) return json({ error: "Flutterwave verification is not enabled for the configured mode and key." }, 503);
+      let body: any;
+      try { body = await req.json(); } catch { return json({ error: "A valid payment reference is required." }, 400); }
+      const reference = String(body?.reference || "");
+      if (!/^EDK-PAY-[A-Z0-9]{18}$/.test(reference)) return json({ error: "The Academy payment reference is invalid." }, 400);
+      const { data: payment, error: paymentError } = await db.from("payments")
+        .select("id,amount,status,payment_type,payment_reference,payment_provider")
+        .eq("payment_reference", reference).eq("user_id", user.id).eq("payment_provider", "flutterwave")
+        .in("payment_type", ["academy_ebook_purchase", "academy_membership"]).maybeSingle();
+      if (paymentError) throw paymentError;
+      if (!payment) return json({ error: "No Academy payment was found for this account." }, 404);
+      if (payment.status === "Paid") return json({ paid: true, status: "Paid" });
+      let response: Response;
+      try {
+        const verifyUrl = new URL("https://api.flutterwave.com/v3/transactions/verify_by_reference");
+        verifyUrl.searchParams.set("tx_ref", reference);
+        response = await fetch(verifyUrl, { headers: { "Authorization": "Bearer " + secret, "Content-Type": "application/json" } });
+      } catch { return json({ error: "Flutterwave verification is temporarily unavailable. Do not pay again immediately." }, 502); }
+      let result: any;
+      try { result = await response.json(); } catch { return json({ error: "Flutterwave returned an unreadable verification response." }, 502); }
+      if (!response.ok || result?.status !== "success" || !result?.data) return json({ error: "Flutterwave could not verify this payment yet." }, 502);
+      const transaction = result.data;
+      if (String(transaction.tx_ref || "") !== reference) return json({ error: "Flutterwave returned a different payment reference." }, 409);
+      if (successfulFlutterwave(transaction)) {
+        if (!matchesFlutterwavePayment(transaction, Number(payment.amount), reference)) return json({ error: "The provider payment details do not match the stored Academy payment." }, 409);
+        const { data, error } = await db.rpc("settle_academy_payment", { p_payment_id: payment.id, p_reference: reference });
+        if (error) throw error;
+        return json({ paid: true, status: "Paid", settlement: data });
+      }
+      const state = String(transaction.status || "").toLowerCase();
+      if (["failed", "cancelled", "canceled", "expired"].includes(state)) {
+        await db.from("payments").update({ status: "Failed" }).eq("id", payment.id).eq("status", "Pending");
+        if (payment.payment_type === "academy_ebook_purchase") await db.from("ebook_purchases").update({ status: "failed" }).eq("payment_id", payment.id);
+        return json({ paid: false, status: "Failed" });
+      }
+      return json({ paid: false, status: "Pending" });
     }
 
     if (req.method === "GET" && path === "/catalog") {
