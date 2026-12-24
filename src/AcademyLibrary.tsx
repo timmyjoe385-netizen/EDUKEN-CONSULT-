@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Download, Library, RefreshCw, ShieldCheck } from 'lucide-react';
-import { academyApi, auth } from './lib/api';
+import { academyApi, auth, isFlutterwaveLiveUiEnabled } from './lib/api';
 import AcademyNavigation from './components/AcademyNavigation';
 import './academy-library.css';
 import './academy-library.css';
@@ -49,6 +49,37 @@ export default function AcademyLibrary() {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get('reference');
+    if (params.get('academy_payment') !== '1' || !reference) return;
+    if (!auth.isSignedIn()) {
+      setError('Sign in with the same EDUKEN account used at checkout, then reopen this page to verify your payment.');
+      return;
+    }
+    let active = true;
+    setBusyId('payment-verification');
+    setError('');
+    academyApi.verifyCheckout(reference).then(async (result: any) => {
+      if (!active) return;
+      if (result?.paid) {
+        await refresh();
+        if (!active) return;
+        setMessage('Payment confirmed. Your Academy purchase or Premium membership is now active.');
+        window.history.replaceState({}, document.title, '/my-library');
+      } else {
+        setMessage(result?.status === 'Failed'
+          ? 'Flutterwave did not complete this payment. No ebook access or Premium period was added.'
+          : 'Payment is not confirmed yet. Do not pay again immediately; refresh this page to check the same reference.');
+      }
+    }).catch((err: unknown) => {
+      if (active) setError(err instanceof Error ? err.message : 'Payment verification is not available yet. Keep your reference and try again.');
+    }).finally(() => { if (active) setBusyId(''); });
+    return () => { active = false; };
+  }, [refresh]);
+
+
 
   const available = useMemo(() => catalog.filter(book => !items.some(item => item.ebook_id === book.id)), [catalog, items]);
 
@@ -111,6 +142,19 @@ export default function AcademyLibrary() {
           </article>)}</div>
         </section>}
       </>}
+
+      {!premiumActive && isFlutterwaveLiveUiEnabled && <section className="academy-library-section academy-library-premium-upgrade">
+        <h2>Join EDUKEN Premium</h2><p>₦1,500 for 30 days. Claim one eligible ebook during each paid subscription period; every claimed ebook remains yours permanently.</p>
+        <button type="button" onClick={() => void (async () => {
+          if (!auth.isSignedIn()) { setError('Sign in to your EDUKEN account before subscribing.'); return; }
+          setBusyId('premium');
+          try {
+            const result = await academyApi.initializeCheckout({ type: 'premium_membership', idempotency_key: 'web-' + crypto.randomUUID() });
+            if (!result?.authorizationUrl) throw new Error('A secure Flutterwave checkout link was not returned.');
+            window.location.assign(result.authorizationUrl);
+          } catch (err) { setError(err instanceof Error ? err.message : 'Premium checkout could not be started.'); setBusyId(''); }
+        })()} disabled={!!busyId}>{busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦1,500'}</button>
+      </section>}
       <p className="academy-library-note">Downloads use private, short-lived links. If a link expires, return here and request the download again.</p>
     </main>
   </div>;
