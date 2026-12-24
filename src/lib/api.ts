@@ -462,7 +462,23 @@ export const academyApi = {
   library: () => academyRequest('/my-library'),
   claimEbook: (ebookId: string) => academyRequest('/claim-ebook', 'POST', { ebook_id: ebookId }),
   downloadEbook: (ebookId: string) => academyRequest('/library/download', 'POST', { ebook_id: ebookId }),
+  adminCatalog: () => academyRequest('/admin/ebooks'),
   createEbookUploadUrl: (filename: string) => academyRequest('/admin/ebooks/upload-url', 'POST', { filename }),
+  uploadEbookFile: async (file: File, signed: { path: string; token: string }) => {
+    const objectPath = String(signed.path || '').split('/').map(encodeURIComponent).join('/');
+    if (!objectPath.startsWith('catalog/')) throw new Error('The secure upload path is invalid.');
+    const response = await fetch(SUPABASE_URL + '/storage/v1/object/upload/sign/eduken-ebooks/' + objectPath + '?token=' + encodeURIComponent(signed.token), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' },
+      body: file,
+    });
+    if (!response.ok) {
+      let message = 'The PDF could not be uploaded. Please try again.';
+      try { const payload = await response.json(); message = payload.message || payload.error || message; } catch { /* use safe fallback */ }
+      throw new Error(message);
+    }
+    return { path: signed.path };
+  },
   saveEbookDraft: (details: Record<string, any>) => academyRequest('/admin/ebooks', 'POST', details),
   publishEbook: (ebookId: string, publish: boolean) => academyRequest('/admin/ebooks/publish', 'POST', { ebook_id: ebookId, publish }),
 };
