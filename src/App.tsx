@@ -687,9 +687,6 @@ function App() {
     let active = true;
     // Admin entry stays off the public homepage and navigation.
     // Owners can always open /admin directly, including after signing out.
-    if (window.location.pathname.replace(/\\/+$/, '') === '/ebooks') {
-    return <EbookStore />;
-  }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       setLoginOpen(true);
@@ -3029,6 +3026,10 @@ function App() {
         </div>
       );
     }
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') {
+    return <EbookStore />;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
