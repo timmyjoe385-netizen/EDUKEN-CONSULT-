@@ -10,6 +10,7 @@ import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
 import EbookStore from './EbookStore';
+import AcademyLibrary from './AcademyLibrary';
 import AcademyNavigation from './components/AcademyNavigation';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
@@ -3029,6 +3030,10 @@ function App() {
         </div>
       );
     }
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') {
+    return <AcademyLibrary />;
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') {
