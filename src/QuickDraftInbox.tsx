@@ -26,7 +26,7 @@ export default function QuickDraftInbox() {
     const common = { status: 'DRAFT', is_published: false, category: category.trim() };
     const source = ['opportunities', 'admissions', 'updates'].includes(section) ? { sourceUrl: cleanSource } : {};
     let payload: Record<string, unknown>;
-    if (section === 'opportunities') payload = { ...common, ...source, title: cleanTitle, description: summary.trim() || cleanContent.split(/\\r?\\n/)[0].slice(0, 180), content: cleanContent, verified: false, featured: false, urgent: false, notifyOnPublish: false };
+    if (section === 'opportunities') payload = { ...common, ...source, title: cleanTitle, description: summary.trim() || cleanContent.split(/\r?\n/)[0].slice(0, 180), content: cleanContent, verified: false, featured: false, urgent: false, notifyOnPublish: false };
     else if (section === 'admissions') payload = { ...common, ...source, school: cleanTitle, title: cleanTitle, description: summary.trim(), details: cleanContent, verified: false, featured: false, urgent: false, notifyOnPublish: false };
     else if (section === 'updates') payload = { ...common, ...source, title: cleanTitle, description: summary.trim(), body: cleanContent, verified: false, featured: false, urgent: false, notifyOnPublish: false };
     else if (section === 'services') payload = { ...common, name: cleanTitle, description: summary.trim() || cleanContent.slice(0, 240), requirements: cleanContent };

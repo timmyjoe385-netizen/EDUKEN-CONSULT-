@@ -242,7 +242,11 @@ const request = async (
     const refreshedSession = await refreshSession(session);
     return request(path, options, false, refreshedSession);
   }
-  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  if (!response.ok) {
+    const error = new Error(data.error || 'Request failed.') as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
   return { data };
 };
 
