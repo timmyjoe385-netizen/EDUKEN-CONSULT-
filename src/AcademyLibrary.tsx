@@ -13,6 +13,7 @@ export default function AcademyLibrary() {
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [catalog, setCatalog] = useState<any[]>([]);
   const [membership, setMembership] = useState<any>(null);
+  const [activePeriod, setActivePeriod] = useState<any>(null);
   const [canClaim, setCanClaim] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
@@ -39,6 +40,7 @@ export default function AcademyLibrary() {
       setItems(Array.from(unique.values()));
       setCatalog(Array.isArray(catalogResult.ebooks) ? catalogResult.ebooks : []);
       setMembership(membershipResult.membership || null);
+      setActivePeriod(membershipResult.active_period || null);
       setCanClaim(membershipResult.can_claim_ebook === true);
       setSignedIn(true);
     } catch (err) {
@@ -108,7 +110,7 @@ export default function AcademyLibrary() {
     }
   };
 
-  const premiumActive = membership?.plan === 'premium' && ['active', 'trialing'].includes(membership?.status);
+  const premiumActive = membership?.plan === 'premium' && ['active', 'trialing'].includes(membership?.status) && Boolean(activePeriod);
 
   return <div className="site academy-library-route">
     <AcademyNavigation />
