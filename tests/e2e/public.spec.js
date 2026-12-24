@@ -2560,3 +2560,40 @@ test('mobile navigation drawer stays fixed and independently scrollable at table
   expect(['auto', 'scroll']).toContain(styles.overflowY);
   expect(parseFloat(styles.height)).toBeGreaterThan(700);
 });
+
+
+test('student ebook library exposes sign-in guidance without leaking private catalogue files', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-academy/**', route =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Please sign in to continue.' }) }),
+  );
+  await page.goto('/my-library', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'My Ebook Library' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in to your EDUKEN account' })).toHaveAttribute('href', '/my-eduken');
+  await expect(page.getByRole('link', { name: 'Back to Ebook Library' })).toHaveAttribute('href', '/ebooks');
+});
+
+test('Academy ebook library downloads and claims remain server-authorized and private', () => {
+  const edge = readFileSync('supabase/functions/eduken-academy/index.ts', 'utf8');
+  const migration = readFileSync('supabase/migrations/20261223175538_academy_ebook_store_preview.sql', 'utf8');
+  const libraryStart = edge.indexOf('if (req.method === "GET" && path === "/my-library")');
+  const claimStart = edge.indexOf('if (req.method === "POST" && path === "/claim-ebook")');
+  const downloadStart = edge.indexOf('if (req.method === "POST" && path === "/library/download")');
+  const adminStart = edge.indexOf('if (req.method === "GET" && path === "/admin/ebooks")');
+  expect(libraryStart).toBeGreaterThanOrEqual(0);
+  expect(claimStart).toBeGreaterThan(libraryStart);
+  expect(downloadStart).toBeGreaterThan(claimStart);
+  expect(adminStart).toBeGreaterThan(downloadStart);
+  const library = edge.slice(libraryStart, claimStart);
+  const claim = edge.slice(claimStart, downloadStart);
+  const download = edge.slice(downloadStart, adminStart);
+  expect(library).toContain('await requireUser(req)');
+  expect(library).toContain('.eq("status", "paid")');
+  expect(claim).toContain('await requireUser(req)');
+  expect(claim).toContain('membership.plan !== "premium"');
+  expect(claim).toContain('.eq("is_published", true)');
+  expect(download).toContain('await requireUser(req)');
+  expect(download).toContain('createSignedUrl(ebook.data.storage_path, 60');
+  expect(download).toContain('(!purchase.data && !claim.data)');
+  expect(migration).toContain("values ('eduken-ebooks', 'eduken-ebooks', false, 20971520");
+  expect(migration).toContain('unique (user_id, membership_period_id)');
+});
