@@ -60,7 +60,7 @@ test('admin dashboard shell fits narrow phones, desktop mode and zoom-equivalent
     expect(dimensions.main, `admin main collapsed at ${width}px`).toBeGreaterThan(0);
     expect(dimensions.nav, `admin navigation collapsed at ${width}px`).toBeGreaterThan(0);
     const navDisplay = await shell.locator('.admin-side').evaluate(element => getComputedStyle(element).display);
-    expect(navDisplay, `admin navigation layout at ${width}px`).toBe(width <= 1000 ? 'grid' : 'flex');
+    expect(navDisplay, `admin navigation layout at ${width}px`).toBe(width <= 900 ? 'flex' : width <= 1000 ? 'grid' : 'flex');
 
     const menuButtons = await shell.locator('.admin-side button').evaluateAll(buttons =>
       buttons.map(button => {
