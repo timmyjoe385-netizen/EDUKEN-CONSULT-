@@ -1186,7 +1186,16 @@ function App() {
     }
   };
 
+  const adminLoadSequence = useRef(0);
+
   const loadAdmin = async (table = adminTab) => {
+    const requestId = ++adminLoadSequence.current;
+    // Clear the previous section immediately so stale records never appear
+    // beneath a newly selected section while its request is in flight.
+    if (table === 'consultations') setConsultations([]);
+    else if (table === 'service-requests') setServiceRequests([]);
+    else setAdminItems([]);
+
     try {
       const res =
         table === 'consultations'
@@ -1194,6 +1203,7 @@ function App() {
           : table === 'service-requests'
             ? await api.get('/api/admin/service-requests')
             : await api.get('/api/admin/content/' + table);
+      if (requestId !== adminLoadSequence.current) return;
       if (table === 'consultations') {
         setConsultations(res.data.items || []);
         return;
@@ -1253,12 +1263,20 @@ function App() {
         }
         return { ...item, status: published ? 'PUBLISHED' : 'DRAFT' };
       });
-      setAdminItems(items);
-    } catch {
-      showToast(
-        'Access denied. Only authorized EDUKEN administrators can use the dashboard.'
-      );
-      setAdminView(false);
+      if (requestId === adminLoadSequence.current) setAdminItems(items);
+    } catch (error) {
+      // A temporary network/server error must not sign an administrator out.
+      // Only authentication/authorization responses should leave the dashboard.
+      if (requestId !== adminLoadSequence.current) return;
+      const status = (error as Error & { status?: number })?.status;
+      if (status === 401 || status === 403) {
+        showToast('Your admin session is no longer authorized. Please sign in again.');
+        setAdminView(false);
+        return;
+      }
+      showToast(error instanceof Error
+        ? 'Could not load ' + table.replace(/-/g, ' ') + ': ' + error.message
+        : 'Could not load ' + table.replace(/-/g, ' ') + '. Check your connection and try again.');
     }
   };
 
@@ -1908,6 +1926,8 @@ function App() {
   };
 
   const selectAdminTab = (tab: string) => {
+    // Invalidate any slower request from the section we just left.
+    adminLoadSequence.current += 1;
     setAdminTab(tab);
     setAdminNavOpen(false);
     setForm({});
