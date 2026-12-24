@@ -13,7 +13,7 @@ const ebookCategories = [
   ['Literature in English', '/ebooks?subject=literature'],
   ['Use of English', '/ebooks?subject=english'],
   ['CRS & Other Subjects', '/ebooks?subject=other'],
-  ['My Purchased Ebooks', '/my-eduken?tab=ebooks'],
+  ['My Purchased Ebooks', '/my-library'],
 ];
 
 export default function AcademyNavigation() {
