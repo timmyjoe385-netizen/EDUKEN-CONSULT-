@@ -156,22 +156,6 @@ jobs:
           postgres:16
           psql -h 127.0.0.1 -U postgres -d eduken_wallet_test
           -v ON_ERROR_STOP=1 -f /workspace/tests/sql/academy-payment-settlement-smoke.sql
-      - name: Apply Academy ebook schema and Flutterwave settlement migrations
-        run: |
-          set -e
-          for migration in 20261223175538_academy_ebook_store_preview.sql 20261224190000_academy_flutterwave_checkout_preview.sql; do
-            docker run --rm --network host -v "$GITHUB_WORKSPACE:/workspace" -e PGPASSWORD=postgres postgres:16 \
-              psql -h 127.0.0.1 -U postgres -d eduken_wallet_test \
-              -v ON_ERROR_STOP=1 -f "/workspace/supabase/migrations/$migration"
-          done
-      - name: Verify Academy payment settlement and idempotency
-        run: >-
-          docker run --rm --network host
-          -v "$GITHUB_WORKSPACE:/workspace"
-          -e PGPASSWORD=postgres
-          postgres:16
-          psql -h 127.0.0.1 -U postgres -d eduken_wallet_test
-          -v ON_ERROR_STOP=1 -f /workspace/tests/sql/academy-payment-settlement-smoke.sql
       - name: Apply provider-aware wallet deposit settlement in disposable PostgreSQL
         run: >-
           docker run --rm --network host
