@@ -1056,6 +1056,14 @@ Deno.serve(async (req) => {
       })) {
         return json({ error: "Provider payment details do not match the stored payment." }, 409);
       }
+      if (["academy_ebook_purchase", "academy_membership"].includes(existingPayment.payment_type)) {
+        const { data: settlement, error: settlementError } = await db.rpc("settle_academy_payment", {
+          p_payment_id: existingPayment.id,
+          p_reference: reference,
+        });
+        if (settlementError) throw settlementError;
+        return json({ ok: true, paid: true, academy: settlement });
+      }
       if (existingPayment.payment_type === "wallet_deposit") {
         const { data: walletSettlement, error: walletSettlementError } = await db.rpc("settle_customer_wallet_deposit", {
           p_payment_id: existingPayment.id,
