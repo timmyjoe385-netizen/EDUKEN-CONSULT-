@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, Download, Library, RefreshCw, ShieldCheck } from '
 import { academyApi, auth } from './lib/api';
 import AcademyNavigation from './components/AcademyNavigation';
 import './academy-library.css';
+import './academy-library.css';
 
 type LibraryItem = { id: string; ebook_id: string; title: string; subject: string; question_count: number; source: 'Premium claim' | 'Purchase'; date: string };
 
