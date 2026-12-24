@@ -5729,9 +5729,9 @@ html[data-theme="dark"] .site .mobile-bottom-nav a.is-active { color: #b9e8d0; }
   .admin-side {
     position:fixed; top:0; bottom:0; left:0; width:min(84vw,320px); height:100dvh; max-height:100dvh;
     padding:24px 15px calc(24px + env(safe-area-inset-bottom)); transform:translateX(-105%);
-    transition:transform .22s ease; box-shadow:18px 0 45px rgba(7,27,17,.2);
+    visibility:hidden; transition:transform .22s ease,visibility .22s ease; box-shadow:18px 0 45px rgba(7,27,17,.2);
   }
-  .admin-side.is-open { transform:translateX(0); }
+  .admin-side.is-open { transform:translateX(0); visibility:visible; }
   .admin-nav-backdrop { display:block; position:fixed; inset:0; z-index:30; border:0; background:rgba(8,24,16,.48); }
   .admin-mobile-menu { display:inline-flex; }
   .admin-header { min-height:68px; padding:9px 15px; position:sticky; top:0; }
