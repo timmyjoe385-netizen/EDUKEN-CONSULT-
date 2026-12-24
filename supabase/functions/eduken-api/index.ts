@@ -3212,12 +3212,13 @@ Deno.serve(async (req) => {
         }, "Authentication health endpoint did not return success."),
         check("Transactional email provider", async () => Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("EMAIL_FROM")), "Resend configuration is incomplete. This does not verify outage-alert delivery to Gmail."),
         { name: "Outage email alerts", status: "not_checked", checkedAt, detail: "GitHub Actions SMTP secrets and Gmail delivery must be verified with the workflow test-email option." },
-        check("Payment safety configuration", async () => {
-          const mode = (Deno.env.get("PAYSTACK_MODE") || "").trim().toLowerCase();
-          const secret = (Deno.env.get("PAYSTACK_SECRET_KEY") || "").trim();
-          // Require both the explicit mode flag and a test secret key, matching checkout initialization safety.
-          return mode === "test" && /^sk_test_[A-Za-z0-9]+$/.test(secret);
-        }, "Paystack is not configured in explicit test-only mode. No payment was initiated."),
+        check("Flutterwave payment configuration", async () => {
+          const mode = Deno.env.get("FLUTTERWAVE_MODE") || "";
+          const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "";
+          const webhookHash = (Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH") || "").trim();
+          // Check the provider used by EDUKEN checkout, including the webhook verification secret.
+          return isFlutterwaveModeEnabled(mode, secret) && Boolean(webhookHash);
+        }, "Flutterwave mode, secret key or webhook hash is missing or mismatched. No payment was initiated."),
       ]);
       return json({ checkedAt, checks });
     }
