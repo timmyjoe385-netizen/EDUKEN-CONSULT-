@@ -438,6 +438,35 @@ const workerRequest = async (path: string): Promise<any> => {
   return { data };
 };
 
+
+const academyRequest = async (path: string, method = 'GET', body?: any): Promise<any> => {
+  const session = await validSession();
+  const headers = new Headers({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json' });
+  if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
+  const response = await fetch(SUPABASE_URL + '/functions/v1/eduken-academy' + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: raw }; }
+  if (!response.ok) throw new Error(data.error || 'Academy request failed.');
+  return data;
+};
+
+export const academyApi = {
+  catalog: (subject = 'all') => academyRequest('/catalog?subject=' + encodeURIComponent(subject)),
+  membership: () => academyRequest('/membership'),
+  library: () => academyRequest('/my-library'),
+  claimEbook: (ebookId: string) => academyRequest('/claim-ebook', 'POST', { ebook_id: ebookId }),
+  downloadEbook: (ebookId: string) => academyRequest('/library/download', 'POST', { ebook_id: ebookId }),
+  createEbookUploadUrl: (filename: string) => academyRequest('/admin/ebooks/upload-url', 'POST', { filename }),
+  saveEbookDraft: (details: Record<string, any>) => academyRequest('/admin/ebooks', 'POST', details),
+  publishEbook: (ebookId: string, publish: boolean) => academyRequest('/admin/ebooks/publish', 'POST', { ebook_id: ebookId, publish }),
+};
+
 export const analyticsApi = {
   summary: (days = 30) => workerRequest('/api/analytics/summary?days=' + encodeURIComponent(String(days))),
 };
