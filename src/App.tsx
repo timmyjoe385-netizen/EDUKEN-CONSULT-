@@ -2959,7 +2959,7 @@ function App() {
     );
   }
 
-  if (window.location.pathname.replace(/\\/+$/, '') === '/guides-resources') {
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
     return (
       <div className="site guides-resources-route">
         {sharedPublicNavigation}
