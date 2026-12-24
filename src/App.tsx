@@ -52,6 +52,7 @@ const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
 const QuickDraftInbox = lazy(() => import('./QuickDraftInbox'));
 const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
 const CbtWeeklyRecognitionAdmin = lazy(() => import('./CbtWeeklyRecognitionAdmin'));
+const AcademyEbookAdmin = lazy(() => import('./AcademyEbookAdmin'));
 
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
@@ -1939,7 +1940,7 @@ function App() {
     if (tab === 'analytics') loadAnalytics();
     else if (tab === 'system-settings') loadSystemSettings();
     else if (tab === 'system-health') loadSystemHealth();
-    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
+    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'academy-ebooks' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
   };
 
   if (adminView) {
@@ -2029,7 +2030,7 @@ function App() {
             {[
               { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs'] },
               { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
-              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions'] },
+              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions', 'academy-ebooks'] },
               { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
             ].map(group => (
               <div className="admin-nav-group" key={group.title}>
@@ -2037,7 +2038,7 @@ function App() {
                 {group.items.map(tab => (
                   <button className={adminTab === tab ? 'active' : ''} key={tab} onClick={() => selectAdminTab(tab)}>
                     <span className="admin-nav-dot" aria-hidden="true" />
-                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
+                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
                   </button>
                 ))}
               </div>
@@ -2050,7 +2051,7 @@ function App() {
             <div className="admin-title">
               <div>
                 <span className="kicker">EDUKEN CONSULT</span>
-                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
+                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
               {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -2070,7 +2071,9 @@ function App() {
                 </div>
               )}
             </div>
-            {adminTab === 'overview' ? (
+            {adminTab === 'academy-ebooks' ? (
+              <Suspense fallback={<SectionLoading />}><AcademyEbookAdmin /></Suspense>
+            ) : adminTab === 'overview' ? (
               <section className="admin-overview">
                 <div className="admin-welcome-card">
                   <div>
