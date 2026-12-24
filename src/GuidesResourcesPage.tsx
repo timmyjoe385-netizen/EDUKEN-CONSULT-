@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import './guides-resources.css';
 import { ArrowRight, BookOpen, GraduationCap, BriefcaseBusiness, Search, Calculator, HelpCircle, Library } from 'lucide-react';
 
 const resourceGroups = [
