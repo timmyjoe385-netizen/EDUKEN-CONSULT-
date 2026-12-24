@@ -1990,11 +1990,12 @@ test('system health endpoint is admin-protected and reports safe component statu
   expect(route).toContain('Transactional email provider');
   expect(route).toContain('Outage email alerts');
   expect(route).toContain('not_checked');
-  expect(route).toContain('Payment safety configuration');
-  expect(route).toContain('RESEND_API_KEY');
-  expect(route).toContain('Deno.env.get("PAYSTACK_MODE")');
-  expect(route).toContain('mode === "test" && /^sk_test_[A-Za-z0-9]+$/.test(secret)');
-  expect(route).not.toContain('secret.startsWith("sk_test_")');
+  expect(route).toContain('Flutterwave payment configuration');
+  expect(route).toContain('Deno.env.get("FLUTTERWAVE_MODE")');
+  expect(route).toContain('Deno.env.get("FLUTTERWAVE_SECRET_KEY")');
+  expect(route).toContain('Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH")');
+  expect(route).toContain('isFlutterwaveModeEnabled(mode, secret)');
+  expect(route).not.toContain('Deno.env.get("PAYSTACK_MODE")');
   expect(route).not.toContain('console.log');
 });
 
