@@ -2959,6 +2959,16 @@ function App() {
     );
   }
 
+  if (window.location.pathname.replace(/\\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
+  }
+
   if (window.location.pathname.replace(/\/+$/, '') === '/opportunities') {
     return (
       <div className="site opportunities-route">
