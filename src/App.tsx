@@ -9,6 +9,8 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import EbookStore from './EbookStore';
+import AcademyNavigation from './components/AcademyNavigation';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -390,6 +392,7 @@ function App() {
         <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Return to the EDUKEN homepage.</small></span></a>
         <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
         <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
+        <a href="/ebooks" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Ebooks & Learning Resources</strong><small>Browse exam-preparation ebooks.</small></span></a>
         <a href="/aggregate-calculator" onClick={() => setMenu(false)}><Calculator size={19} /><span><strong>Aggregate Calculator</strong><small>Estimate your admission aggregate.</small></span></a>
         <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration and document support.</small></span></a>
         <details className="mobile-service-details">
@@ -424,6 +427,7 @@ function App() {
         <a href="/">Home</a>
         <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
+        <a href="/ebooks">Ebooks</a>
         <a href="/aggregate-calculator">Aggregate Calculator</a>
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
@@ -683,7 +687,11 @@ function App() {
     let active = true;
     // Admin entry stays off the public homepage and navigation.
     // Owners can always open /admin directly, including after signing out.
-    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+    if (window.location.pathname.replace(/\\/+$/, '') === '/ebooks') {
+    return <EbookStore />;
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       setLoginOpen(true);
     }
     const params = new URLSearchParams(window.location.search);
@@ -3026,7 +3034,7 @@ function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        {sharedPublicNavigation}
+        <AcademyNavigation />
         <CbtPage />
       </div>
     );
