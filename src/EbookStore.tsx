@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Search, ArrowLeft, LockKeyhole, ShieldCheck, Star, Zap, Crown } from 'lucide-react';
 import AcademyNavigation from './components/AcademyNavigation';
-import { academyApi } from './lib/api';
+import { academyApi, auth, isFlutterwaveLiveUiEnabled } from './lib/api';
 import './ebook-store.css';
 
 const subjects = [
@@ -23,6 +23,8 @@ export default function EbookStore() {
   const [ebooks, setEbooks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [checkoutBusy, setCheckoutBusy] = useState('');
+  const [checkoutMessage, setCheckoutMessage] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -38,6 +40,28 @@ export default function EbookStore() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+
+
+  const startCheckout = async (type: 'ebook_purchase' | 'premium_membership', ebookId?: string) => {
+    if (!auth.isSignedIn()) {
+      setCheckoutMessage('Sign in to your EDUKEN account before making an Academy purchase.');
+      return;
+    }
+    if (checkoutBusy) return;
+    setCheckoutBusy(ebookId || 'premium');
+    setCheckoutMessage('');
+    try {
+      const result = await academyApi.initializeCheckout({
+        type, ...(ebookId ? { ebook_id: ebookId } : {}),
+        idempotency_key: 'web-' + crypto.randomUUID(),
+      });
+      if (!result?.authorizationUrl) throw new Error('A secure Flutterwave checkout link was not returned.');
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : 'Checkout could not be started. Please try again.');
+      setCheckoutBusy('');
+    }
+  };
 
   const visible = useMemo(() => ebooks.filter((item) => {
     const title = String(item.title || '').toLowerCase();
@@ -68,8 +92,11 @@ export default function EbookStore() {
             <li>Permanent access to your claimed ebook</li>
             <li>More Academy learning benefits</li>
           </ul>
+          {isFlutterwaveLiveUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership')} disabled={!!checkoutBusy}>{checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe to Premium'}</button>}
         </aside>
       </section>
+
+      {checkoutMessage && <p className="ebook-no-results" role="alert">{checkoutMessage} {!auth.isSignedIn() && <a href="/my-eduken">Sign in</a>}</p>}
 
       <div className="ebook-store-heading" id="ebook-subjects">
         <div><span className="ebook-kicker">FIND YOUR SUBJECT</span><h2>Explore the Ebook Library</h2></div>
@@ -90,7 +117,7 @@ export default function EbookStore() {
             <p className="ebook-subject-description">{item.description || 'An EDUKEN exam-preparation question-and-answer collection.'}</p>
             {item.previous_price_ngn != null && <del className="ebook-subject-price">₦{Number(item.previous_price_ngn).toLocaleString()}</del>}
             <strong className="ebook-subject-price">₦{Number(item.price_ngn).toLocaleString()}</strong>
-            <span className="ebook-coming-soon">Secure checkout is being connected</span>
+            {isFlutterwaveLiveUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Secure checkout is being connected</span>}
           </div>
         </article>)}
         {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'No ebooks have been published yet. Please check back soon.' : 'No ebook matches that search. Try another subject.'}</p>}
