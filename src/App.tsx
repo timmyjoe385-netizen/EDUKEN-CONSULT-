@@ -21,6 +21,7 @@ import {
   GraduationCap,
   Home,
   Laptop,
+  LayoutDashboard,
   Newspaper,
   LogOut,
   Menu,
@@ -162,7 +163,8 @@ function App() {
   const [user, setUser] = useState<any>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [adminView, setAdminView] = useState(false);
-  const [adminTab, setAdminTab] = useState('opportunities');
+  const [adminTab, setAdminTab] = useState('overview');
+  const [adminNavOpen, setAdminNavOpen] = useState(false);
   // Reuse OAuth callback processing across React StrictMode effect replay.
   const oauthCallbackPromiseRef = useRef<Promise<any> | null>(null);
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(DEFAULT_SYSTEM_SETTINGS);
@@ -1890,6 +1892,16 @@ function App() {
     services: ['name', 'category', 'description', 'requirements', 'price', 'is_available', 'status'],
   };
 
+  const selectAdminTab = (tab: string) => {
+    setAdminTab(tab);
+    setAdminNavOpen(false);
+    setForm({});
+    if (tab === 'analytics') loadAnalytics();
+    else if (tab === 'system-settings') loadSystemSettings();
+    else if (tab === 'system-health') loadSystemHealth();
+    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
+  };
+
   if (adminView) {
     const fields = adminFields[adminTab] || [];
     return (
@@ -1938,15 +1950,14 @@ function App() {
           </div>
         )}
         <header className="admin-header">
-          <div className="brand">
-            <img
-              className="brand-logo"
-              src="./icons/icon.svg"
-              alt="EDUKEN CONSULT"
-            />
-            <span>
-              EDUKEN <b>ADMIN</b>
-            </span>
+          <div className="admin-header-brand">
+            <button className="admin-mobile-menu" type="button" aria-label="Open admin navigation" aria-expanded={adminNavOpen} onClick={() => setAdminNavOpen(value => !value)}>
+              <Menu size={21} />
+            </button>
+            <div className="brand">
+              <img className="brand-logo" src="./icons/icon.svg" alt="EDUKEN CONSULT" />
+              <span>EDUKEN <b>ADMIN</b></span>
+            </div>
           </div>
           <div className="admin-user">
             <span>{user?.email}</span>
@@ -1966,68 +1977,34 @@ function App() {
           </div>
         </header>
         <div className="admin-layout">
-          <aside className="admin-side">
-            {[
-              'quick-drafts',
-              'opportunities',
-              'admissions',
-              'updates',
-              'faqs',
-              'services',
-              'consultations',
-              'service-requests',
-              'payments',
-              'analytics',
-              'cbt-monitoring',
-              'weekly-recognition',
-              'system-settings',
-              'system-health',
-              'cbt-questions',
-            ].map(tab => (
-              <button
-                className={adminTab === tab ? 'active' : ''}
-                key={tab}
-                onClick={() => {
-                  setAdminTab(tab);
-                  setForm({});
-                  if (tab === 'analytics') loadAnalytics();
-                  else if (tab === 'system-settings') loadSystemSettings();
-                  else if (tab === 'system-health') loadSystemHealth();
-                  else if (tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
-                }}
-              >
-                {tab === 'quick-drafts'
-                  ? '📝 Quick Draft Inbox'
-                  : tab === 'opportunities'
-                  ? '🌍 Opportunities'
-                  : tab === 'consultations'
-                    ? '📩 Consultations'
-                    : tab === 'service-requests'
-                      ? '🧾 Service Requests'
-                      : tab === 'payments'
-                        ? '💳 Payments'
-                        : tab === 'analytics'
-                      ? '📊 Analytics & Insights'
-                      : tab === 'cbt-monitoring'
-                        ? '📊 CBT Monitoring'
-                        : tab === 'weekly-recognition'
-                        ? '🏆 Weekly CBT Recognition'
-                      : tab === 'cbt-questions'
-                    ? '📝 CBT Question Bank'
-                    : tab === 'system-settings'
-                        ? '⚙️ Manage System'
-                        : tab === 'system-health'
-                          ? '🩺 System Health'
-                          : tab[0].toUpperCase() + tab.slice(1)}
-              </button>
-            ))}
-            <button
-              onClick={() => {
-                window.location.assign('/');
-              }}
-            >
-              ← Public site
+          {adminNavOpen ? <button className="admin-nav-backdrop" type="button" aria-label="Close admin navigation" onClick={() => setAdminNavOpen(false)} /> : null}
+          <aside className={`admin-side ${adminNavOpen ? 'is-open' : ''}`} aria-label="Admin navigation">
+            <div className="admin-side-heading">
+              <span className="admin-side-eyebrow">WORKSPACE</span>
+              <strong>Management</strong>
+            </div>
+            <button className={adminTab === 'overview' ? 'active' : ''} onClick={() => selectAdminTab('overview')}>
+              <LayoutDashboard size={17} /><span>Overview</span>
             </button>
+            {[
+              { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs'] },
+              { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
+              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions'] },
+              { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
+            ].map(group => (
+              <div className="admin-nav-group" key={group.title}>
+                <span className="admin-nav-group-title">{group.title}</span>
+                {group.items.map(tab => (
+                  <button className={adminTab === tab ? 'active' : ''} key={tab} onClick={() => selectAdminTab(tab)}>
+                    <span className="admin-nav-dot" aria-hidden="true" />
+                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+            <div className="admin-side-footer">
+              <button onClick={() => window.location.assign('/')}>← <span>View public website</span></button>
+            </div>
           </aside>
           <main className="admin-main">
             <div className="admin-title">
@@ -2053,7 +2030,38 @@ function App() {
                 </div>
               )}
             </div>
-            {adminTab === 'quick-drafts' ? (
+            {adminTab === 'overview' ? (
+              <section className="admin-overview">
+                <div className="admin-welcome-card">
+                  <div>
+                    <span className="admin-overline">YOUR EDUKEN WORKSPACE</span>
+                    <h2>Welcome back, Administrator</h2>
+                    <p>Manage opportunities, support students and keep your education platform up to date.</p>
+                  </div>
+                  <div className="admin-welcome-mark"><LayoutDashboard size={34} /></div>
+                </div>
+                <div className="admin-overview-heading">
+                  <div><span className="admin-overline">QUICK ACCESS</span><h2>What would you like to manage?</h2></div>
+                </div>
+                <div className="admin-shortcut-grid">
+                  {[
+                    { tab: 'quick-drafts', title: 'Quick Draft Inbox', desc: 'Review content waiting for your approval', mark: 'QD' },
+                    { tab: 'opportunities', title: 'Opportunities', desc: 'Manage jobs, scholarships and internships', mark: 'OP' },
+                    { tab: 'admissions', title: 'Admissions', desc: 'Update school and admission information', mark: 'AD' },
+                    { tab: 'updates', title: 'Education updates', desc: 'Publish important news and announcements', mark: 'UP' },
+                    { tab: 'service-requests', title: 'Service requests', desc: 'Review requests from customers', mark: 'SR' },
+                    { tab: 'cbt-monitoring', title: 'CBT monitoring', desc: 'Monitor student practice and mock activity', mark: 'CB' },
+                  ].map(item => (
+                    <button className="admin-shortcut-card" type="button" key={item.tab} onClick={() => selectAdminTab(item.tab)}>
+                      <span className="admin-shortcut-mark">{item.mark}</span>
+                      <span className="admin-shortcut-copy"><strong>{item.title}</strong><small>{item.desc}</small></span>
+                      <span className="admin-shortcut-arrow" aria-hidden="true">↗</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="admin-overview-note"><strong>Administrator access</strong><span>Changes made in this workspace use your existing protected admin account and permissions.</span></div>
+              </section>
+            ) : adminTab === 'quick-drafts' ? (
               <Suspense fallback={<SectionLoading />}><QuickDraftInbox /></Suspense>
             ) : adminTab === 'cbt-monitoring' ? (
               <Suspense fallback={<SectionLoading />}><CbtMonitoringAdmin /></Suspense>
