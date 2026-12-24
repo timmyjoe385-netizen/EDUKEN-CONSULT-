@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, usesIsolatedTestBackend } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
 import { CheckCircle2, FileSpreadsheet, Plus, RefreshCw, Save, Search, ShieldCheck, Upload, X } from 'lucide-react';
@@ -63,17 +63,23 @@ export default function CbtQuestionBankAdmin() {
   const [bookUploading,setBookUploading] = useState(false);
   const [bookUploadMessage,setBookUploadMessage] = useState('');
   const [bookUploadError,setBookUploadError] = useState('');
+  const requestSequence = useRef(0);
   const load = async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true); setError('');
     try {
       const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
       if (filter !== 'all') params.set('status', filter);
       if (search.trim()) params.set('q', search.trim());
       const result = await api.get('/api/admin/cbt/questions?' + params.toString());
+      if (requestId !== requestSequence.current) return;
       setItems(result.data?.items || []);
       setTotal(Number(result.data?.total || 0));
-    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load question bank.'); }
-    finally { setLoading(false); }
+    } catch(e) {
+      if (requestId === requestSequence.current) setError(e instanceof Error ? e.message : 'Could not load question bank.');
+    } finally {
+      if (requestId === requestSequence.current) setLoading(false);
+    }
   };
   const loadImportHistory = async () => {
     setLoadingImports(true);
@@ -86,7 +92,7 @@ export default function CbtQuestionBankAdmin() {
       setLoadingImports(false);
     }
   };
-  useEffect(()=>{ void load(); },[filter,page,search]);
+  useEffect(()=>{ void load(); return () => { requestSequence.current += 1; }; },[filter,page,search]);
   useEffect(()=>{ void loadImportHistory(); },[]);
   const visible = items;
   const change = (key: keyof Question, value: any) => setForm(current => current ? ({...current,[key]:value}) : current);

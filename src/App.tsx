@@ -2097,7 +2097,7 @@ function App() {
                 <div className="admin-overview-note"><strong>Administrator access</strong><span>Changes made in this workspace use your existing protected admin account and permissions.</span></div>
               </section>
             ) : adminTab === 'quick-drafts' ? (
-              <Suspense fallback={<SectionLoading />}><QuickDraftInbox /></Suspense>
+              <Suspense fallback={<SectionLoading />}><QuickDraftInbox onNavigate={selectAdminTab} /></Suspense>
             ) : adminTab === 'cbt-monitoring' ? (
               <Suspense fallback={<SectionLoading />}><CbtMonitoringAdmin /></Suspense>
             ) : adminTab === 'weekly-recognition' ? (
