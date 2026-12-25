@@ -148,6 +148,36 @@ test("corrected source-page references match the printed page numbers in the sup
   }
 });
 
+test("the consolidated 100-question master CSV matches all 16 chapter files and passes import validation", async () => {
+  const source = await readFile(resolve(staging, "wounds-to-wings-100-question-master.csv"), "utf8");
+  const parsed = parseCsv(source);
+  const headers = parsed.shift();
+  assert.deepEqual(headers, Object.keys(staged.questions[0]));
+  assert.equal(parsed.length, 100);
+  const expectedRows = staged.questions.map(row => headers.map(header => row[header] ?? ""));
+  assert.deepEqual(parsed, expectedRows);
+  const masterRows = parsed.map(cells => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])));
+  const masterImport = parseQuestionImportRows(masterRows.map(row => ({
+    exam_type: row.exam_type || "JAMB",
+    subject: row.subject,
+    topic: row.topic,
+    subtopic: row.subtopic,
+    question_text: row.question_text,
+    options: { A: row.option_A, B: row.option_B, C: row.option_C, D: row.option_D },
+    correct_option: row.correct_option,
+    explanation: row.explanation,
+    difficulty: row.difficulty || "medium",
+    source_type: row.source_type || "original",
+    source_name: row.source_name,
+    source_year: row.source_year,
+    provenance_notes: row.provenance_notes,
+    licensing_notes: row.licensing_notes,
+  })));
+  assert.equal(masterImport.valid.length, 100);
+  assert.deepEqual(masterImport.errors, []);
+  assert.equal(validateDifficultyDistributionBySubject(masterImport.valid.map(item => item.question)).valid, true);
+});
+
 test("answer positions remain balanced and staged stems are unique after normalisation", () => {
   const answerCounts = prepared.valid.reduce((result, item) => {
     result[item.question.correct_option] = (result[item.question.correct_option] || 0) + 1;
