@@ -21,9 +21,9 @@ export function getDifficultyTargets(total) {
  * If a level is under-stocked, its deficit is filled from unused Hard, then Medium,
  * Very Hard and Easy questions. No question is selected more than once.
  */
-export function selectDifficultyBalancedQuestions(available, total, shuffle = items => [...items]) {
+export function selectDifficultyBalancedQuestions(available, total, shuffle = items => [...items], useWoundsToWingsMix = false) {
   if (!Array.isArray(available)) throw new TypeError("Available questions must be an array.");
-  const isWoundsToWingsPool = available.length > 0 && available.every(row =>
+  const isWoundsToWingsPool = useWoundsToWingsMix && available.length > 0 && available.every(row =>
     String(row?.subject || "").trim().toLowerCase() === "use of english" &&
     String(row?.topic || "").trim().toLowerCase() === "wounds to wings"
   );
