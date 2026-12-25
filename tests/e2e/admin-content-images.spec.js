@@ -1,3 +1,5 @@
+import { test, expect } from '@playwright/test';
+
 test('admin can publish, replace and remove post images through the secure uploader', async ({ page }) => {
   test.skip(process.env.E2E_ENABLE_ADMIN_IMAGE_WRITES !== 'true', 'Run separately against the isolated fake backend with writes enabled.');
   const context = page.context();
