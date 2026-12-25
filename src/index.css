@@ -5781,3 +5781,23 @@ html[data-theme="dark"] .admin-shortcut-copy small,html[data-theme="dark"] .admi
 html[data-theme="dark"] .admin-shortcut-mark { background:#183d2b; color:#b9e8d0; }
 html[data-theme="dark"] .admin-overview-note { background:#10251d; border-color:#294438; }
 html[data-theme="dark"] .admin-overview-note strong { color:#b9e8d0; }
+
+
+/* Mobile footer repair: keep all four footer groups reachable after the footer update. */
+@media (max-width: 620px) {
+  .site .footer-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+  .site .footer-main > div {
+    display: grid !important;
+    align-content: start;
+    min-width: 0;
+  }
+  .site .footer-main > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .site .footer-main a {
+    overflow-wrap: anywhere;
+  }
+}
