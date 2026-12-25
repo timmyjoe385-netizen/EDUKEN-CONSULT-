@@ -196,7 +196,7 @@ function compactContent(content) {
 }
 
 async function isGoogleSignedInRequest(request) {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return false;
   try {
     const response = await fetch("https://pphxltbkwygqjtjgkhxu.supabase.co/auth/v1/user", {
