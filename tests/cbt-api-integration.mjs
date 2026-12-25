@@ -19,6 +19,22 @@ for (const [method, path, body] of [
   assert.equal(response.status, 401, `${method} ${path} must require an authenticated EDUKEN user.`);
 }
 
+// The private Wounds to Wings reader, PDF upload, topic practice and CSV import remain
+// unavailable to anonymous callers. These checks perform no uploads or database writes.
+for (const [method, path, body] of [
+  ["GET", "/api/cbt/book/wounds-to-wings/url", undefined],
+  ["POST", "/api/admin/cbt/book/wounds-to-wings/upload", undefined],
+  ["POST", "/api/admin/cbt/import", { filename: "wounds-to-wings-100-question-master.csv", rows: [], dryRun: true }],
+  ["POST", "/api/cbt/start", { mode: "practice", subject: "Use of English", topic: "Wounds to Wings", questionCount: 40 }],
+]) {
+  const response = await fetch(endpoint + path, {
+    method,
+    headers: { apikey: key, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  assert.equal(response.status, 401, `${method} ${path} must require the correct Google/admin session.`);
+}
+
 // Personal progress summaries must also require the authenticated account owner.
 {
   const response = await fetch(endpoint + "/api/cbt/arena/summary", { headers: { apikey: key } });
