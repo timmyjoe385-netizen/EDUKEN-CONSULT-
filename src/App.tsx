@@ -3140,7 +3140,7 @@ function App() {
                       <p className="services-page-requirements"><strong>Who can request:</strong> Candidates who need this service and meet any requirements listed below.</p>
                       {requirements ? <p className="services-page-requirements"><strong>Before you request:</strong> {requirements}</p> : <p className="services-page-requirements">No additional requirements are listed. EDUKEN will confirm any information needed after your enquiry.</p>}
                       <div className="services-page-card__meta">
-                        <strong>{hasPrice ? '₦' + price.toLocaleString('en-NG') : 'Price not set'}</strong>
+                        <strong>{hasPrice ? '₦' + price.toLocaleString('en-NG') : 'Confirm price before requesting'}</strong>
                         <span>{available ? 'Available' : 'Currently unavailable'}</span>
                       </div>
                       <button type="button" className="primary" disabled={!available} onClick={() => { if (!auth.isGoogleSignedIn()) { setServicesCustomerSignInMessage(''); setServicesCustomerSignInOpen(true); return; } setSelectedService(service); setServiceForm({}); }}>
@@ -3773,7 +3773,7 @@ function App() {
                 <h3>{s.name}</h3>
                 {s.description ? <p>{s.description}</p> : null}
                 <div className="general-service-card__footer">
-                  <strong>{s.price !== null && s.price !== undefined && s.price !== '' && Number.isFinite(Number(s.price)) ? '₦' + Number(s.price).toLocaleString('en-NG') : 'Contact for price'}</strong>
+                  <strong>{s.price !== null && s.price !== undefined && s.price !== '' && Number.isFinite(Number(s.price)) ? '₦' + Number(s.price).toLocaleString('en-NG') : 'Enquire for price'}</strong>
                   <button type="button" className="primary" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInRequest(current => current + 1); return; } setSelectedService(s); }}>Request this service <ArrowRight size={15} /></button>
                 </div>
               </article>
