@@ -138,7 +138,7 @@ test("corrected source-page references match the printed page numbers in the sup
     ["The judge's permission for Ade to testify after he volunteers his evidence is significant to the scene because it", "Original procedural/narrative inference item; evidence: printed p. 44."],
     ["Nagoma's distress when Miss Zani enters the witness stand is best explained by his feeling that", "Original character-inference item; evidence: printed p. 42."],
     ["Nagoma's qualification that loving someone does not require accepting that person's indiscipline distinguishes", "Original conceptual-inference item; evidence: printed p. 51."],
-    ["The defence's explanation for Mrs Bunmi having the drink replaced is intended to counter the implication that the action was", "Original argument-analysis item; evidence: printed p. 42."],
+    ["The defence's explanation for Mrs Bunmi having the drink replaced is intended to counter the prosecution's attempt to portray the action as", "Original argument-analysis item; evidence: printed p. 42."],
     ["The contrast between the prosecution's use of Miss Zani's presence at the event and Nagoma's reaction to her suggests that", "Original comparative-inference item; evidence: printed p. 42."],
   ]);
   for (const [prefix, provenance] of expected) {
