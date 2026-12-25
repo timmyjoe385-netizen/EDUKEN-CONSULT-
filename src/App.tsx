@@ -3348,7 +3348,7 @@ function App() {
               const Icon = card.icon;
               return (
                 <a
-                  className={card.title === 'More Services' ? 'discovery-card discovery-card--wide' : 'discovery-card'}
+                  className="discovery-card"
                   href={card.href}
                   key={card.title}
                   onClick={() => { if (card.title === 'Student Assistant') window.dispatchEvent(new CustomEvent('eduken-open-student-guide')); if ('filter' in card && card.filter) setOppFilter(card.filter); if ('updateFilter' in card && card.updateFilter) setUpdateFilter(card.updateFilter); }}
