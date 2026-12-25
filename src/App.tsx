@@ -3450,44 +3450,6 @@ function App() {
           </section>
         )}
 
-        {visibleUpdates.length > 0 && (
-          <section className="section newsroom-preview">
-            <div className="section-head">
-              <div>
-                <span className="kicker">📰 LATEST UPDATES</span>
-                <h2>What changed recently.</h2>
-              </div>
-              <p>
-                Admission, scholarship, examination and education updates
-                published by EDUKEN.
-              </p>
-            </div>
-            <div className="newsroom-grid">
-              {visibleUpdates.slice(0, 3).map(x => (
-                <article className="newsroom-card" key={x.id}>
-                  <div className="newsroom-top">
-                    <span className="tag">{x.category || 'Update'}</span>
-                    {x.verified ? (
-                      <span className="verified-pill"><ShieldCheck size={18} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span>
-                    ) : null}
-                  </div>
-                  <small>{formatPublicDate(x.date) || 'EDUKEN Update'}</small>
-                  <h3>{x.title}</h3>
-                  <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
-                  {x.sourceUrl ? (
-                    <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                      Official Source <ArrowRight size={14} />
-                    </a>
-                  ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
-                    </a>
-                  )}
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
 
         <section className="section journey-section">
           <div className="section-head">
