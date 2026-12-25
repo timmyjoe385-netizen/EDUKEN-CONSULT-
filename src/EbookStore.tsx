@@ -128,7 +128,7 @@ export default function EbookStore() {
         <div><Star /><span><b>Exam-focused Collections</b><small>Only verified collections of 500+ questions</small></span></div>
         <div><Zap /><span><b>Secure Access</b><small>Protected ebook access after launch</small></span></div>
       </section>
-      <p className="ebook-note"><LockKeyhole size={14} /> Only published collections with at least 500 verified questions and answers appear here. Secure checkout and student downloads are not available yet. Introductory price guidance: standard subjects ₦1,500; Mathematics, Physics and Chemistry ₦2,000; exceptional technical collections up to ₦2,500.</p>
+      <p className="ebook-note"><LockKeyhole size={14} /> Only published collections with at least 500 verified questions and answers appear here. Purchases and Premium claims are available when secure checkout is enabled. Purchased and claimed ebooks are delivered through My Ebook Library. Introductory price guidance: standard subjects ₦1,500; Mathematics, Physics and Chemistry ₦2,000; exceptional technical collections up to ₦2,500.</p>
     </main>
   </div>;
 }
