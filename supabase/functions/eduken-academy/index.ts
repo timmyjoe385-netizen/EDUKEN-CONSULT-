@@ -65,6 +65,43 @@ const matchesFlutterwavePayment = (transaction: any, amount: number, reference: 
   successfulFlutterwave(transaction) && Math.round(Number(transaction.amount) * 100) === Math.round(amount * 100)
   && String(transaction.currency || "").toUpperCase() === "NGN" && String(transaction.tx_ref || "") === reference;
 
+const constantTimeTextEqual = (left: string, right: string) => {
+  const encoder = new TextEncoder();
+  const a = encoder.encode(left);
+  const b = encoder.encode(right);
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+  return mismatch === 0;
+};
+
+async function validFlutterwaveWebhook(req: Request, rawBody: string) {
+  const secretHash = Deno.env.get("FLUTTERWAVE_WEBHOOK_SECRET_HASH") || "";
+  if (secretHash.length < 32) return false;
+
+  // Flutterwave v4: HMAC-SHA256 of the exact raw request body, base64 encoded.
+  const signature = req.headers.get("flutterwave-signature") || "";
+  if (signature) {
+    try {
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secretHash),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["verify"],
+      );
+      const supplied = Uint8Array.from(atob(signature), (character) => character.charCodeAt(0));
+      return await crypto.subtle.verify("HMAC", key, supplied, new TextEncoder().encode(rawBody));
+    } catch {
+      return false;
+    }
+  }
+
+  // Flutterwave v3 compatibility: verif-hash contains the configured secret hash.
+  const legacySignature = req.headers.get("verif-hash") || "";
+  return Boolean(legacySignature) && constantTimeTextEqual(legacySignature, secretHash);
+}
+
 const publicProduct = (row: any) => ({
   id: row.id, slug: row.slug, title: row.title, description: row.description,
   subject: row.subject, question_count: row.question_count, price_ngn: row.price_ngn,
@@ -78,6 +115,84 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET" && path === "/health") {
       return json({ ok: true, service: "EDUKEN Academy API", version: 1 });
+    }
+
+    if (req.method === "POST" && path === "/webhooks/flutterwave") {
+      // The gateway JWT check is disabled for this function so Flutterwave can call it.
+      // Every student/admin route below performs its own Supabase user authorization.
+      const rawBody = await req.text();
+      if (rawBody.length > 1024 * 1024) return json({ error: "Webhook payload too large." }, 413);
+      if (!await validFlutterwaveWebhook(req, rawBody)) {
+        return json({ error: "Invalid Flutterwave webhook signature." }, 401);
+      }
+
+      let event: any;
+      try { event = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook JSON." }, 400); }
+      const reference = String(event?.data?.tx_ref || event?.data?.reference || "");
+      if (!/^EDK-PAY-[A-Z0-9]{18}$/.test(reference)) {
+        return json({ received: true, ignored: true, reason: "not_an_eduken_academy_payment" });
+      }
+
+      const { data: payment, error: paymentError } = await db.from("payments")
+        .select("id,amount,status,payment_type,payment_reference,payment_provider")
+        .eq("payment_reference", reference).eq("payment_provider", "flutterwave")
+        .in("payment_type", ["academy_ebook_purchase", "academy_membership"]).maybeSingle();
+      if (paymentError) throw paymentError;
+      if (!payment) return json({ received: true, ignored: true, reason: "payment_not_found" });
+      if (payment.status === "Paid") return json({ received: true, settled: true, duplicate: true });
+
+      const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
+      if (!flutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret)) {
+        return json({ error: "Flutterwave server verification is not configured." }, 503);
+      }
+
+      // Never settle from webhook body fields alone. Ask Flutterwave's API for
+      // the canonical transaction and compare its reference, amount and currency.
+      let providerResponse: Response;
+      try {
+        const verifyUrl = new URL("https://api.flutterwave.com/v3/transactions/verify_by_reference");
+        verifyUrl.searchParams.set("tx_ref", reference);
+        providerResponse = await fetch(verifyUrl, {
+          headers: { "Authorization": "Bearer " + secret, "Content-Type": "application/json" },
+        });
+      } catch {
+        return json({ error: "Flutterwave verification is temporarily unavailable." }, 503);
+      }
+      let providerResult: any;
+      try { providerResult = await providerResponse.json(); } catch {
+        return json({ error: "Flutterwave returned an unreadable verification response." }, 503);
+      }
+      if (!providerResponse.ok || providerResult?.status !== "success" || !providerResult?.data) {
+        return json({ error: "Flutterwave transaction verification is pending; retry this webhook." }, 503);
+      }
+
+      const transaction = providerResult.data;
+      if (String(transaction.tx_ref || "") !== reference) {
+        return json({ error: "Flutterwave transaction reference mismatch." }, 409);
+      }
+      if (successfulFlutterwave(transaction)) {
+        if (!matchesFlutterwavePayment(transaction, Number(payment.amount), reference)) {
+          return json({ error: "Flutterwave transaction details do not match the stored Academy payment." }, 409);
+        }
+        const { data, error } = await db.rpc("settle_academy_payment", {
+          p_payment_id: payment.id,
+          p_reference: reference,
+        });
+        if (error) throw error;
+        return json({ received: true, settled: true, settlement: data });
+      }
+
+      const providerState = String(transaction.status || "").trim().toLowerCase();
+      if (["failed", "cancelled", "canceled", "expired"].includes(providerState)) {
+        await db.from("payments").update({ status: "Failed" })
+          .eq("id", payment.id).eq("status", "Pending");
+        if (payment.payment_type === "academy_ebook_purchase") {
+          await db.from("ebook_purchases").update({ status: "failed" })
+            .eq("payment_id", payment.id).eq("status", "pending");
+        }
+        return json({ received: true, settled: false, status: "failed" });
+      }
+      return json({ received: true, settled: false, status: "pending" });
     }
 
     if (req.method === "POST" && path === "/checkout/initialize") {
