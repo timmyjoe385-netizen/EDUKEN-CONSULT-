@@ -264,7 +264,7 @@ Deno.serve(async (req: Request) => {
       if (subject && subject !== "all") query = query.eq("subject", subject);
       const { data, error } = await query;
       if (error) throw error;
-      return json({ ebooks: (data || []).map(publicProduct) });
+      const ebooks = await Promise.all((data || []).map(async (row: any) => {\n        const item = publicProduct(row);\n        if (row.cover_path) {\n          const { data: signedCover } = await db.storage.from(BUCKET).createSignedUrl(row.cover_path, 3600);\n          item.cover_url = signedCover?.signedUrl || null;\n        }\n        return item;\n      }));\n      return json({ ebooks });
     }
 
     if (req.method === "GET" && path === "/membership") {
@@ -398,7 +398,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.from("ebook_products").insert({
         title, slug, subject, question_count: questionCount, price_ngn: price,
         previous_price_ngn: previousPrice, description: String(body?.description || "").slice(0, 4000),
-        storage_path: storagePath, cover_path: null, is_published: false,
+        storage_path: storagePath, cover_path: coverPath || null, is_published: false,
         licence_confirmed: true, created_by: admin.id,
       }).select("id,slug,title,subject,question_count,price_ngn,is_published").single();
       if (error) throw error;
