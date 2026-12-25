@@ -357,7 +357,8 @@ test('verified admission and update cards display the prominent EDUKEN badge', a
   await expect(admissionBadge).toContainText('Verified by EDUKEN');
   await expect(admissionBadge.locator('svg')).toBeVisible();
 
-  const updateCard = page.locator('.newsroom-card').filter({
+  await page.goto('/newsroom', { waitUntil: 'domcontentloaded' });
+  const updateCard = page.locator('.update-card').filter({
     has: page.getByRole('heading', { name: 'Verified Update Fixture' }),
   });
   const updateBadge = updateCard.locator('.verified-pill');
