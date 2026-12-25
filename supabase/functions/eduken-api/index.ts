@@ -1016,13 +1016,14 @@ Deno.serve(async (req) => {
       if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
-      const providedHash = req.headers.get("verif-hash") || "";
-      if (!isValidFlutterwaveWebhookSignature(providedHash, webhookHash)) {
+      const rawBody = await req.text();
+      if (rawBody.length > 1024 * 1024) return json({ error: "Webhook payload too large." }, 413);
+      if (!await isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)) {
         return json({ error: "Invalid payment provider signature." }, 401);
       }
       let event: any;
-      try { event = await req.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
-      const eventName = String(event?.event || "").trim().toLowerCase();
+      try { event = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook payload." }, 400); }
+      const eventName = String(event?.event || event?.type || "").trim().toLowerCase();
       if (!["charge.completed", "charge.success"].includes(eventName)) return json({ ok: true, ignored: true });
       const transactionId = event?.data?.id;
       if (!(typeof transactionId === "string" || (typeof transactionId === "number" && Number.isFinite(transactionId)))) {
