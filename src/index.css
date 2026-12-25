@@ -5870,3 +5870,56 @@ html[data-theme="dark"] .admin-overview-note strong { color:#b9e8d0; }
     width: 100%;
   }
 }
+
+/* Public email-alert signup: accessible tap targets and predictable mobile sizing. */
+.site .email-alert-form {
+  width: 100%;
+  min-width: 0;
+}
+.site .email-alert-form > label {
+  min-width: 0;
+}
+.site .email-alert-form > label > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.site .email-alert-topics {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.site .email-alert-topic {
+  min-height: 40px;
+  cursor: pointer;
+}
+.site .email-alert-topic input[type="checkbox"] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: #246344;
+}
+.site .email-alert-submit {
+  min-height: 48px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+@media (max-width: 560px) {
+  .site .email-alert-form {
+    gap: 13px !important;
+  }
+  .site .email-alert-topics {
+    padding: 13px !important;
+    gap: 7px !important;
+  }
+  .site .email-alert-topic {
+    min-height: 44px;
+    align-items: center;
+  }
+  .site .email-alert-submit {
+    width: 100%;
+    justify-content: center;
+  }
+}
