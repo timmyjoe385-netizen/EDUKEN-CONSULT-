@@ -1424,7 +1424,13 @@ Deno.serve(async (req) => {
             escapeEmailHtml(verificationUrl.toString()) + "\">Confirm email alerts</a></p><p>If you did not request this, ignore this message.</p><p><a href=\"" +
             escapeEmailHtml(unsubscribeUrl.toString()) + "\">Unsubscribe</a></p>"
         );
-      } catch {
+      } catch (error) {
+        // The provider helper exposes only a constrained HTTP status and allow-listed
+        // error code/reason. Log that safe diagnostic, never the recipient or token.
+        console.error(
+          "Email alert confirmation delivery failed.",
+          error instanceof Error ? error.message : "Unknown provider error.",
+        );
         await db.from("email_alert_subscriptions")
           .update({ verification_token_hash: null, verification_expires_at: null, updated_at: new Date().toISOString() })
           .eq("id", subscriptionId);
