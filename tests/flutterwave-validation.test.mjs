@@ -123,6 +123,8 @@ test("Flutterwave routes stay separate, mode-guarded, and provider-scoped", asyn
   assert.ok(source.includes('.eq("payment_provider", "paystack")'), "Paystack lookups must not settle Flutterwave records");
   assert.ok(source.includes('matchesStoredFlutterwavePayment(transaction'), "Flutterwave settlement must verify amount/currency/reference");
   assert.ok(source.includes("isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)"), "webhook signature must be checked against the raw body before processing");
+  assert.ok(source.includes('event?.event || event?.type'), "support both v3 and v4 event envelopes");
+  assert.ok(source.includes('webhookHash.trim().length < 32'), "reject weak or missing webhook secrets");
   assert.ok(source.includes("const rawBody = await req.text()"), "webhook must preserve the exact raw body for signature verification");
 });
 
@@ -197,6 +199,7 @@ test("Academy Flutterwave checkout is authenticated, idempotent and server-price
   assert.ok(initialize.includes('.eq("status", "pending")'));
   assert.ok(initialize.includes('idempotency_key: idempotencyKey'));
   assert.ok(initialize.includes('flutterwaveCheckoutUrl(result)'));
+  assert.ok(initialize.includes('FLUTTERWAVE_WEBHOOK_HASH'), "checkout must stay disabled until a strong webhook secret is configured");
   const verify = academy.slice(verifyStart);
   assert.ok(verify.includes('await requireUser(req)'));
   assert.ok(verify.includes('.eq("user_id", user.id)'));
