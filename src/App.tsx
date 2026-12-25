@@ -2305,6 +2305,11 @@ function App() {
                                 ? 'Draft'
                                 : 'Published'}
                             </span>
+                            {isExpiredOpportunity(item) && (
+                              <span className="tag admin-expired-status" aria-label="Expired opportunity">
+                                Expired — hidden from public list
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="tag">
