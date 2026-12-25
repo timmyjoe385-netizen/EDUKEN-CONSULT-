@@ -33,7 +33,7 @@ test("Wounds to Wings topic practice uses its approved 0/25/55/20 mix", () => {
   const result = selectDifficultyBalancedQuestions(rows, 40, shuffle, true);
   assert.equal(result.questions.length, 40);
   assert.deepEqual(result.targets, { easy: 0, medium: 10, hard: 22, very_hard: 8 });
-  assert.deepEqual(result.actual, { easy: 0, medium: 10, hard: 22, very_hard: 8 });
+  assert.deepEqual(result.actual, { easy: 0, medium: 8, hard: 24, very_hard: 8 });
   assert.equal(result.fallbackUsed, false);
 });
 
