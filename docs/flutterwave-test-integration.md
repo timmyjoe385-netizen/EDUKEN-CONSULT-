@@ -6,7 +6,9 @@ This integration adds guarded Flutterwave checkout while preserving Paystack as 
 
 - Keep provider secret keys and the Flutterwave webhook hash in Supabase Edge Function secrets only. Never commit or share their values.
 - Production webhook endpoint: `/functions/v1/eduken-api/api/flutterwave/payments/webhook`.
-- The handler must validate the configured webhook hash, verify transactions with Flutterwave, and match the stored reference, NGN amount, currency, and provider before marking a payment paid.
+- The handler validates Flutterwave v3 `verif-hash` or v4 `flutterwave-signature` (base64 HMAC-SHA256 over the exact raw request body), verifies transactions with Flutterwave, and matches the stored reference, NGN amount, currency, and provider before marking a payment paid.
+- Set a random webhook secret hash of at least 32 characters as the Supabase Edge Function secret `FLUTTERWAVE_WEBHOOK_HASH`, and set the same value in the matching Flutterwave dashboard environment. Never commit the value.
+- Academy checkout refuses to initialize unless this webhook secret is configured. The v4 signature is preferred whenever its header is present; an invalid v4 signature is never downgraded to a v3 header comparison.
 - Preserve existing Paystack checkout and settlement behavior.
 - Do not run a real charge as a smoke test. Use safe negative probes and isolated synthetic test records where possible.
 - Do not apply additional production migrations without explicit review and approval.
