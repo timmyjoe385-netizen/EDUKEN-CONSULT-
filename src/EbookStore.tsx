@@ -110,7 +110,7 @@ export default function EbookStore() {
         {loading && <p className="ebook-no-results" role="status">Loading published ebooks…</p>}
         {!loading && loadError && <p className="ebook-no-results" role="alert">{loadError} Please refresh to try again.</p>}
         {!loading && !loadError && visible.map((item) => <article className="ebook-subject-card" key={item.id}>
-          <div className="ebook-subject-image"><span>{item.subject}</span></div>
+          <div className="ebook-subject-image">{item.cover_url ? <img src={item.cover_url} alt={`${item.title} ebook cover`} loading="lazy" /> : <span>{item.subject}</span>}</div>
           <div className="ebook-subject-content">
             <h3>{item.title}</h3>
             <p className="ebook-question-count">{Number(item.question_count).toLocaleString()} verified questions &amp; answers</p>
