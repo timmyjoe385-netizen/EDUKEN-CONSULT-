@@ -25,7 +25,8 @@ export default function AcademyEbookAdmin() {
   const [price, setPrice] = useState(String(priceFor(subjects[0])));
   const [previousPrice, setPreviousPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [file, setFile] = useState<File | null>(null);\n  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [licence, setLicence] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -56,7 +57,11 @@ export default function AcademyEbookAdmin() {
       setError('The PDF must be 20 MB or smaller.');
       return;
     }
-    if (coverFile && (!['image/png', 'image/jpeg', 'image/webp'].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {\n      setError('Cover must be PNG, JPG or WebP and 5 MB or smaller.');\n      return;\n    }\n    if (!licence) {
+    if (coverFile && (!['image/png', 'image/jpeg', 'image/webp'].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {
+      setError('Cover must be PNG, JPG or WebP and 5 MB or smaller.');
+      return;
+    }
+    if (!licence) {
       setError('Confirm that EDUKEN owns or is licensed to distribute this PDF.');
       return;
     }
@@ -128,7 +133,11 @@ export default function AcademyEbookAdmin() {
         <input id="academy-ebook-pdf" type="file" accept="application/pdf,.pdf" required onChange={e => setFile(e.target.files?.[0] || null)} />
       </label>
       {file && <p className="academy-ebook-file">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
-      <label>Cover image (optional)\n        <input id="academy-ebook-cover" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setCoverFile(e.target.files?.[0] || null)} />\n      </label>\n      {coverFile && <p className="academy-ebook-file">{coverFile.name} · {(coverFile.size / (1024 * 1024)).toFixed(1)} MB</p>}\n      <label className="academy-ebook-licence">
+      <label>Cover image (optional)
+        <input id="academy-ebook-cover" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setCoverFile(e.target.files?.[0] || null)} />
+      </label>
+      {coverFile && <p className="academy-ebook-file">{coverFile.name} · {(coverFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
+      <label className="academy-ebook-licence">
         <input type="checkbox" checked={licence} onChange={e => setLicence(e.target.checked)} />
         I confirm EDUKEN owns this PDF or has permission/licence to distribute it.
       </label>
