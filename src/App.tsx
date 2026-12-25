@@ -407,6 +407,7 @@ function App() {
         <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
+        <a href="/guides-resources" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Guides &amp; Resources</strong><small>Practical student guides, tools and learning resources.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
