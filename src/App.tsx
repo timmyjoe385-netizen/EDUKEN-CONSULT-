@@ -425,13 +425,12 @@ function App() {
       </nav>
       <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
         <a href="/">Home</a>
-        <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
         <a href="/aggregate-calculator">Aggregate Calculator</a>
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
         <a href="/newsroom">Newsroom</a>
-              <a href="/guides-resources">Guides &amp; Resources</a>
+        <a href="/guides-resources">Guides &amp; Resources</a>
         <div className="desktop-services-menu">
           <button type="button" className="desktop-services-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
             JAMB Services <ChevronDown size={14} />
