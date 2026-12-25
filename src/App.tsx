@@ -1097,10 +1097,11 @@ function App() {
       content.opportunities
         .map(item => ({
           item,
-          time: new Date(String(item.deadline || '')).getTime(),
+          time: opportunityDeadlineTime(item.deadline),
         }))
         .filter(
           x =>
+            !isPlaceholderOpportunity(x.item) &&
             !featuredOpportunityIds.has(String(x.item.id)) &&
             opportunityStatus(x.item) !== 'Closed' &&
             Number.isFinite(x.time) &&
@@ -1110,7 +1111,7 @@ function App() {
         .sort((a, b) => a.time - b.time)
         .map(x => x.item)
         .slice(0, 4),
-    [content.opportunities]
+    [content.opportunities, featuredOpportunityIds]
   );
 
   const featuredOpps = useMemo(
