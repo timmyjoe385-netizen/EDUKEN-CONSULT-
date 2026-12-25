@@ -121,7 +121,9 @@ test('admin can publish, replace and remove post images through the secure uploa
   });
   await page.goto('/admin#access_token=synthetic-admin-token&refresh_token=synthetic-refresh-token&expires_in=3600&token_type=bearer', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.admin-shell')).toBeVisible();
-  await page.getByRole('button', { name: 'New' }).click();
+  // Current main opens the admin workspace on Overview; select the content tab first.
+  await page.getByRole('button', { name: 'Opportunities', exact: true }).click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByLabel('Title').fill('Automated EDUKEN image publishing test');
   await page.getByLabel('Category').fill('Scholarship');
   await page.locator('.admin-content-image__dropzone input[type="file"]').setInputFiles({
