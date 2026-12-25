@@ -3568,7 +3568,7 @@ Deno.serve(async (req) => {
         }
         rows = shuffleRows(subjectResults.flatMap(item => item.selected));
       }
-      if (!rows.length) return json({ error: "No published questions are available for this selection yet." }, 409);
+      if (!rows.length) return json({ error: topic ? `No published questions are available for ${topic} yet. Please check back after the reviewed set is published.` : "No published questions are available for this selection yet." }, 409);
       if (rows.length < requestedQuestionCount) {
         return json({
           error: `This selection currently has only ${rows.length} published questions; ${requestedQuestionCount} are required. Please choose a smaller set or publish more reviewed questions.`,
