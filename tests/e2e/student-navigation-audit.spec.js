@@ -116,6 +116,24 @@ test('homepage discovery cards lead to their advertised sections and pages', asy
   await expect(page.locator('#contact h2')).toContainText('your next move');
 });
 
+test('Ask EDUKEN AI is discoverable on mobile and opens the existing assistant', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Need help finding your next step?' })).toBeVisible();
+  await expect(page.getByText('Google sign-in required to start a chat.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  const aiNavigationLink = page.locator('#primary-navigation a[href="/my-eduken#ask-eduken"]');
+  await expect(aiNavigationLink).toContainText('Ask EDUKEN AI');
+  await aiNavigationLink.click();
+
+  await expect(page).toHaveURL(/\/my-eduken#ask-eduken$/);
+  const assistant = page.locator('#ask-eduken');
+  await expect(assistant).toBeVisible();
+  await expect(assistant.getByRole('heading', { name: 'Need help understanding what is published?' })).toBeVisible();
+});
+
 test('category quick links and breadcrumb return to the correct destination', async ({ page }) => {
   await mockPublicContent(page);
   await page.goto('/scholarships');
