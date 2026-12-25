@@ -68,6 +68,7 @@ test("CBT practice filters Wounds to Wings by topic while mocks keep the normal 
   const page = await read("src/CbtPage.tsx");
   assert.match(api, /const topic = String\(body\.topic \|\| ""\)/);
   assert.match(api, /if \(topic\) practiceQuery = practiceQuery\.eq\("topic", topic\)/);
+  assert.match(api, /No published questions are available for \$\{topic\} yet/);
   assert.match(api, /selectDifficultyBalancedQuestions\(data \?\? \[\], requestedQuestionCount, shuffleRows, subject\.toLowerCase\(\) === "use of english" && topic\.toLowerCase\(\) === "wounds to wings"\)/);
   assert.match(api, /selectDifficultyBalancedQuestions\(available, required, shuffleRows\)\.questions/);
   assert.match(page, /Wounds to Wings — prescribed text/);
