@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { api, auth, usesIsolatedTestBackend } from './lib/api';
+import { api, auth, usesIsolatedTestBackend, workerApi } from './lib/api';
 import { formatNigeriaDate } from './lib/date-format';
 import { FileText, Download, RefreshCw } from 'lucide-react';
 import {
@@ -630,7 +630,7 @@ export default function PlatformHub({
     setAiSources([]);
     setAiResearchStatus(null);
     try {
-      const result = await api.post('/api/ai-assistant', { question: aiQuestion });
+      const result = await workerApi.post('/api/ai-assistant', { question: aiQuestion });
       if (requestId !== aiRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
       const data = result.data;
       setAiAnswer(data.answer || 'I could not find a confident answer.');
