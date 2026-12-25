@@ -96,8 +96,7 @@ test('homepage discovery cards lead to their advertised sections and pages', asy
     ['Educational News', '/education-news', /Educational News/i],
     ['School Updates', '/school-updates', /School & Institution Updates/i],
     ['Internships & Jobs', '/jobs-internships', /Internships & Jobs/i],
-    ['Skills & Training', '/opportunities', /Find opportunities that move you forward/i],
-    ['More Services', '/services', /Educational support, made easier/i],
+    ['Guides & Resources', '/guides-resources', /Guides & Resources/i],
   ];
   for (const [label, url, heading] of checks) {
     await page.goto('/');
