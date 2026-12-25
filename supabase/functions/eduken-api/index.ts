@@ -3327,6 +3327,12 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
+      const hasWoundsToWingsRows = body.rows.some((row: any) =>
+        String(row?.topic || "").trim().toLowerCase() === "wounds to wings"
+      );
+      if (hasWoundsToWingsRows && new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Wounds to Wings validation and import are disabled outside the isolated CBT test project." }, 403);
+      }
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
       const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
       const isWoundsToWingsBatch = prepared.valid.length > 0 && prepared.valid.every(item =>
@@ -3417,6 +3423,9 @@ Deno.serve(async (req) => {
 
     if (path === "/api/admin/cbt/book/wounds-to-wings/upload" && req.method === "POST") {
       await requireAdmin(req);
+      if (new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Wounds to Wings PDF upload is disabled outside the isolated CBT test project." }, 403);
+      }
       const contentType = req.headers.get("content-type") || "";
       if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
         return json({ error: "Upload the PDF using the file picker." }, 415);
