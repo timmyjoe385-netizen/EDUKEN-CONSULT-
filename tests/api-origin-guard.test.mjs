@@ -64,3 +64,20 @@ test('preview writes require explicit opt-in and a separate Supabase backend', (
     'production origin can never write to the test backend',
   );
 });
+
+
+test('Ask EDUKEN AI uses the authenticated Cloudflare Worker research route', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const worker = await readFile(new URL('../worker/index.js', import.meta.url), 'utf8');
+  const api = await readFile(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+  const hub = await readFile(new URL('../src/PlatformHub.tsx', import.meta.url), 'utf8');
+
+  assert.match(worker, /async function isGoogleSignedInRequest/);
+  assert.match(worker, /isGoogleSignedInRequest\(request\)/);
+  assert.match(worker, /env\.TAVILY_API_KEY/);
+  assert.match(worker, /env\.AI\.run\(MODEL/);
+  assert.match(api, /export const workerApi = \{/);
+  assert.match(api, /Authorization', 'Bearer ' \+ session\.access_token/);
+  assert.match(hub, /workerApi\.post\('\/api\/ai-assistant'/);
+  assert.doesNotMatch(hub, /api\.post\('\/api\/ai-assistant'/);
+});
