@@ -357,6 +357,11 @@ test('verified admission and update cards display the prominent EDUKEN badge', a
   await expect(admissionBadge).toContainText('Verified by EDUKEN');
   await expect(admissionBadge.locator('svg')).toBeVisible();
 
+  const badgeStyle = await admissionBadge.evaluate(element => {
+    const style = window.getComputedStyle(element);
+    return { fontWeight: Number(style.fontWeight), borderWidth: style.borderTopWidth };
+  });
+
   await page.goto('/newsroom', { waitUntil: 'domcontentloaded' });
   const updateCard = page.locator('.update-card').filter({
     has: page.getByRole('heading', { name: 'Verified Update Fixture' }),
@@ -365,10 +370,6 @@ test('verified admission and update cards display the prominent EDUKEN badge', a
   await expect(updateBadge).toContainText('Verified by EDUKEN');
   await expect(updateBadge.locator('svg')).toBeVisible();
 
-  const badgeStyle = await admissionBadge.evaluate(element => {
-    const style = window.getComputedStyle(element);
-    return { fontWeight: Number(style.fontWeight), borderWidth: style.borderTopWidth };
-  });
   expect(badgeStyle.fontWeight, 'verification label should be bold').toBeGreaterThanOrEqual(700);
   expect(badgeStyle.borderWidth, 'verification badge should have a thick visible border').toBe('2px');
 });
@@ -759,7 +760,7 @@ test('mobile navigation opens and closes accessibly', async ({ page }) => {
 
   const navigation = page.locator('#primary-navigation');
   await expect(navigation).toBeVisible();
-  await navigation.getByRole('link', { name: 'Admissions' }).click();
+  await navigation.locator('a[href="/admissions"]').click();
   await expect.poll(() => page.locator('body').evaluate(element => element.style.overflow)).toBe(originalBodyOverflow);
   await expect(page).toHaveURL(/\/admissions$/);
   // Shared navigation remains mounted on every public route; the drawer closes after navigation.
