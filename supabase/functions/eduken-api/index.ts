@@ -3532,7 +3532,7 @@ Deno.serve(async (req) => {
         if (topic) practiceQuery = practiceQuery.eq("topic", topic);
         const { data, error } = await practiceQuery.limit(500);
         if (error) throw error;
-        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
+        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows, subject.toLowerCase() === "use of english" && topic.toLowerCase() === "wounds to wings").questions;
       } else {
         const fullBlueprint = requestedQuestionCount === 180;
         const counts = new Map<string, number>();
