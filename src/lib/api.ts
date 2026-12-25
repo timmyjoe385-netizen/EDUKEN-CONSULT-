@@ -466,7 +466,7 @@ export const academyApi = {
   createEbookUploadUrl: (filename: string, kind: 'pdf' | 'cover' = 'pdf') => academyRequest('/admin/ebooks/upload-url', 'POST', { filename, kind }),
   uploadEbookFile: async (file: File, signed: { path: string; token: string }, contentType = 'application/pdf') => {
     const objectPath = String(signed.path || '').split('/').map(encodeURIComponent).join('/');
-    if (!objectPath.startsWith('catalog/')) throw new Error('The secure upload path is invalid.');
+    if (!objectPath.startsWith('catalog/') && !objectPath.startsWith('covers/')) throw new Error('The secure upload path is invalid.');
     const response = await fetch(SUPABASE_URL + '/storage/v1/object/upload/sign/eduken-ebooks/' + objectPath + '?token=' + encodeURIComponent(signed.token), {
       method: 'PUT',
       headers: { 'Content-Type': contentType, 'x-upsert': 'false' },
