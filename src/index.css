@@ -5801,3 +5801,72 @@ html[data-theme="dark"] .admin-overview-note strong { color:#b9e8d0; }
     overflow-wrap: anywhere;
   }
 }
+
+/* Mobile service-request polish: prevent long labels and modal controls from
+   exceeding narrow viewports, including phones with a visible browser toolbar. */
+.site .general-service-card,
+.site .general-service-card__topline,
+.site .general-service-card__footer {
+  min-width: 0;
+}
+.site .general-service-card h3,
+.site .general-service-card p,
+.site .general-service-card__category,
+.site .general-service-card__footer strong {
+  overflow-wrap: anywhere;
+}
+.site .general-service-card__footer .primary {
+  min-height: 46px;
+  white-space: normal;
+  line-height: 1.35;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] {
+  box-sizing: border-box;
+  width: min(100%, 520px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: clamp(16px, 4vw, 22px) !important;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] > div:first-child,
+.site [role="dialog"][aria-labelledby="service-request-title"] > div:first-child > div {
+  min-width: 0;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] h2,
+.site [role="dialog"][aria-labelledby="service-request-title"] p {
+  overflow-wrap: anywhere;
+}
+.site .service-request-form,
+.site .service-request-form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.site .service-request-form input,
+.site .service-request-form select,
+.site .service-request-form textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.site .service-request-form button {
+  min-height: 46px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+@media (max-width: 480px) {
+  .site .general-service-card {
+    padding: 17px;
+  }
+  .site .general-service-card__topline {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .site [role="dialog"][aria-labelledby="service-request-title"] {
+    max-height: calc(100dvh - 16px) !important;
+  }
+  .site .service-request-form > div:last-of-type {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .site .service-request-form > div:last-of-type button {
+    width: 100%;
+  }
+}
