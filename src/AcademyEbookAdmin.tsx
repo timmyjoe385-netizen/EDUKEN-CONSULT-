@@ -25,7 +25,7 @@ export default function AcademyEbookAdmin() {
   const [price, setPrice] = useState(String(priceFor(subjects[0])));
   const [previousPrice, setPreviousPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(null);\n  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [licence, setLicence] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -56,7 +56,7 @@ export default function AcademyEbookAdmin() {
       setError('The PDF must be 20 MB or smaller.');
       return;
     }
-    if (!licence) {
+    if (coverFile && (!['image/png', 'image/jpeg', 'image/webp'].includes(coverFile.type) || coverFile.size > 5 * 1024 * 1024)) {\n      setError('Cover must be PNG, JPG or WebP and 5 MB or smaller.');\n      return;\n    }\n    if (!licence) {
       setError('Confirm that EDUKEN owns or is licensed to distribute this PDF.');
       return;
     }
@@ -68,11 +68,11 @@ export default function AcademyEbookAdmin() {
       const result = await academyApi.saveEbookDraft({
         title, slug: slugFor(title), subject, question_count: Number(questions),
         price_ngn: Number(price), previous_price_ngn: previousPrice ? Number(previousPrice) : null,
-        description, storage_path: signed.path, licence_confirmed: licence,
+        description, storage_path: signed.path, cover_path: coverPath, licence_confirmed: licence,
       });
       setMessage(result.message || 'Ebook saved as an unpublished draft. Review it before publishing.');
       setTitle(''); setQuestions('500'); setPrice(String(priceFor(subject))); setPreviousPrice('');
-      setDescription(''); setFile(null); setLicence(false);
+      setDescription(''); setFile(null); setCoverFile(null); setLicence(false);
       const input = document.getElementById('academy-ebook-pdf') as HTMLInputElement | null;
       if (input) input.value = '';
       await refresh();
@@ -98,7 +98,7 @@ export default function AcademyEbookAdmin() {
   return <section className="academy-admin-panel" aria-label="Academy ebook catalogue">
     <div className="academy-admin-intro">
       <span className="tag">ADMIN ONLY · SECURE PDF STORAGE</span>
-      <p>Upload licensed study collections, save them as drafts, then publish after reviewing the details. Only PDFs with at least 500 questions and answers are accepted. Maximum file size: 20 MB.</p>
+      <p>Upload licensed study collections, save them as drafts, then publish after reviewing the details. Only PDFs with at least 500 questions and answers are accepted. PDF maximum: 20 MB. Optional cover: PNG, JPG or WebP, maximum 5 MB.</p>
     </div>
     {message && <p className="admin-success" role="status">{message}</p>}
     {error && <p className="admin-error" role="alert">{error}</p>}
@@ -128,11 +128,11 @@ export default function AcademyEbookAdmin() {
         <input id="academy-ebook-pdf" type="file" accept="application/pdf,.pdf" required onChange={e => setFile(e.target.files?.[0] || null)} />
       </label>
       {file && <p className="academy-ebook-file">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
-      <label className="academy-ebook-licence">
+      <label>Cover image (optional)\n        <input id="academy-ebook-cover" type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setCoverFile(e.target.files?.[0] || null)} />\n      </label>\n      {coverFile && <p className="academy-ebook-file">{coverFile.name} · {(coverFile.size / (1024 * 1024)).toFixed(1)} MB</p>}\n      <label className="academy-ebook-licence">
         <input type="checkbox" checked={licence} onChange={e => setLicence(e.target.checked)} />
         I confirm EDUKEN owns this PDF or has permission/licence to distribute it.
       </label>
-      <button className="primary" type="submit" disabled={busy}>{busy ? 'Uploading and saving…' : 'Upload PDF and save draft'}</button>
+      <button className="primary" type="submit" disabled={busy}>{busy ? 'Uploading and saving…' : 'Upload PDF, cover and save draft'}</button>
       <small>The PDF is uploaded to private storage. Saving does not publish it or make it available to students.</small>
     </form>
     <div className="academy-admin-list">
