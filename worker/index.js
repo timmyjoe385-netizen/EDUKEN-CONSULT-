@@ -195,6 +195,27 @@ function compactContent(content) {
     .slice(0, 30000);
 }
 
+async function isGoogleSignedInRequest(request) {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  if (!token) return false;
+  try {
+    const response = await fetch("https://pphxltbkwygqjtjgkhxu.supabase.co/auth/v1/user", {
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + token,
+      },
+    });
+    if (!response.ok) return false;
+    const user = await response.json();
+    const providers = user?.app_metadata?.providers;
+    return user?.app_metadata?.provider === "google" ||
+      (Array.isArray(providers) && providers.includes("google")) ||
+      (Array.isArray(user?.identities) && user.identities.some((identity) => identity?.provider === "google"));
+  } catch {
+    return false;
+  }
+}
+
 const ANALYTICS_EVENTS = new Set([
   "page_view", "click", "outbound_click", "opportunity_view",
   "consultation_submit", "ai_query", "heartbeat", "whatsapp_click"
@@ -394,11 +415,19 @@ export default {
       }
 
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!(await isGoogleSignedInRequest(request))) {
+        return json({ error: "Please sign in with Google to use Ask EDUKEN AI." }, 401);
+      }
 
       try {
-        const body = await request.json();
-        const question = String(body?.question || "").trim();
+        const rawBody = await request.text();
+        if (rawBody.length > 8192) return json({ error: "Request body is too large." }, 413);
+        let body;
+        try { body = JSON.parse(rawBody); } catch { return json({ error: "A valid JSON request body is required." }, 400); }
+        if (typeof body?.question !== "string") return json({ error: "Question must be text." }, 400);
+        const question = body.question.trim();
         if (!question) return json({ error: "Please enter a question." }, 400);
+        if (question.length > 2000) return json({ error: "Question must be 2000 characters or fewer." }, 400);
 
         const content = await getLiveContent();
         const context = compactContent(content);
