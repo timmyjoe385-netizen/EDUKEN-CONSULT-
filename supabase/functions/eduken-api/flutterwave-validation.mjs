@@ -46,13 +46,38 @@ export function getFlutterwaveCheckoutUrl(result) {
   }
 }
 
-// Flutterwave's v3 webhook uses the configured secret hash in the verif-hash header.
-export function isValidFlutterwaveWebhookSignature(providedHash, configuredHash) {
-  if (typeof providedHash !== "string" || typeof configuredHash !== "string" || !providedHash || !configuredHash) return false;
-  if (providedHash.length !== configuredHash.length) return false;
+// Flutterwave v3 sends the configured secret hash in verif-hash.
+// Flutterwave v4 sends a base64 HMAC-SHA256 of the exact raw body in
+// flutterwave-signature. Prefer v4 whenever that header is present.
+export async function isValidFlutterwaveWebhookSignature(headers, rawBody, configuredHash) {
+  if (!configuredHash || typeof configuredHash !== "string" || configuredHash.length < 32) return false;
+  const v4Signature = headers?.get?.("flutterwave-signature") || "";
+  if (v4Signature) {
+    try {
+      const key = await globalThis.crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(configuredHash),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["verify"],
+      );
+      const supplied = Uint8Array.from(atob(v4Signature), character => character.charCodeAt(0));
+      return await globalThis.crypto.subtle.verify(
+        "HMAC",
+        key,
+        supplied,
+        new TextEncoder().encode(rawBody),
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  const v3Hash = headers?.get?.("verif-hash") || "";
+  if (!v3Hash || v3Hash.length !== configuredHash.length) return false;
   let difference = 0;
   for (let index = 0; index < configuredHash.length; index++) {
-    difference |= providedHash.charCodeAt(index) ^ configuredHash.charCodeAt(index);
+    difference |= v3Hash.charCodeAt(index) ^ configuredHash.charCodeAt(index);
   }
   return difference === 0;
 }
