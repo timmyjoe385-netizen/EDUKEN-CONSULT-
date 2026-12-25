@@ -3342,8 +3342,8 @@ function App() {
               { title: 'Internships & Jobs', description: 'Explore work experience and career opportunities.', href: '/jobs-internships', icon: BriefcaseBusiness, tone: 'green' },
               { title: 'Educational Consultation', description: 'Get guidance when you need personal support.', href: '#contact', icon: MessageCircle, tone: 'mint' },
               { title: 'Student Assistant', description: 'Get step-by-step help using EDUKEN CONSULT.', href: '#student-guide', icon: Sparkles, tone: 'green' },
-              { title: 'Skills & Training', description: 'Find learning programmes and skills opportunities.', href: '/opportunities', icon: Laptop, tone: 'green' },
-              { title: 'More Services', description: 'Explore other approved EDUKEN services.', href: '/services', icon: Plus, tone: 'mint' },
+
+              { title: 'Guides & Resources', description: 'Find practical student guides, useful tools and learning resources.', href: '/guides-resources', icon: BookOpen, tone: 'mint' },
             ].map(card => {
               const Icon = card.icon;
               return (
