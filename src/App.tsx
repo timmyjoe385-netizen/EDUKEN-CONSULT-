@@ -408,6 +408,7 @@ function App() {
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
         <a href="/guides-resources" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Guides &amp; Resources</strong><small>Practical student guides, tools and learning resources.</small></span></a>
+        <a href="/my-eduken#ask-eduken" onClick={() => setMenu(false)}><Sparkles size={19} /><span><strong>Ask EDUKEN AI</strong><small>Get help with admissions, scholarships and opportunities.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
@@ -431,6 +432,7 @@ function App() {
         <a href="/opportunities">Opportunities</a>
         <a href="/newsroom">Newsroom</a>
         <a href="/guides-resources">Guides &amp; Resources</a>
+        <a href="/my-eduken#ask-eduken">Ask EDUKEN AI</a>
         <div className="desktop-services-menu">
           <button type="button" className="desktop-services-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
             JAMB Services <ChevronDown size={14} />
@@ -3365,7 +3367,19 @@ function App() {
           </div>
         </section>
 
-
+        <section className="section pale ask-eduken-discovery" id="ask-eduken-intro" aria-labelledby="ask-eduken-intro-title">
+          <div className="section-head">
+            <div>
+              <span className="kicker">ASK EDUKEN AI</span>
+              <h2 id="ask-eduken-intro-title">Need help finding your next step?</h2>
+            </div>
+            <p>Ask about admissions, scholarships, JAMB, jobs and other educational information. Sign in with Google to chat with EDUKEN AI.</p>
+          </div>
+          <div className="services-page-actions">
+            <a className="primary" href="/my-eduken#ask-eduken">Ask EDUKEN AI <ArrowRight size={17} /></a>
+            <span>Google sign-in required to start a chat.</span>
+          </div>
+        </section>
 
         {featuredOpps.length > 0 && (
           <section className="section spotlight-section" id="featured">
