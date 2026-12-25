@@ -1013,7 +1013,7 @@ Deno.serve(async (req) => {
     if (path === "/api/flutterwave/payments/webhook" && req.method === "POST") {
       const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
       const webhookHash = Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH");
-      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
+      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash || webhookHash.trim().length < 32) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
       const rawBody = await req.text();
