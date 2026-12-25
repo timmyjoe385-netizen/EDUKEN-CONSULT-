@@ -85,4 +85,6 @@ test("CSV dry-run returns before any import batch or question write", async () =
   assert.match(admin, /dryRun:\s*true/);
   assert.match(admin, /writesPerformed !== false/);
   assert.match(admin, /isWoundsToWingsImport && !usesIsolatedTestBackend/);
+  assert.match(admin, /importResult\?\.dryRun !== true/);
+  assert.match(admin, /importResult\?\.eligibleRows !== importResult\?\.totalRows/);
 });
