@@ -1,7 +1,7 @@
 const DIFFICULTY_ORDER = ["easy", "medium", "hard", "very_hard"];
 const FALLBACK_PRIORITY = ["hard", "medium", "very_hard", "easy"];
 const DIFFICULTY_WEIGHTS = { easy: 5, medium: 20, hard: 55, very_hard: 20 };
-const WOUNDS_TO_WINGS_IMPORT_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
+const WOUNDS_TO_WINGS_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
 
 export function getDifficultyTargets(total) {
   if (!Number.isInteger(total) || total < 0) throw new TypeError("Question total must be a non-negative integer.");
@@ -28,7 +28,7 @@ export function selectDifficultyBalancedQuestions(available, total, shuffle = it
     String(row?.topic || "").trim().toLowerCase() === "wounds to wings"
   );
   const targets = isWoundsToWingsPool
-    ? getTargetsFromWeights(total, WOUNDS_TO_WINGS_IMPORT_WEIGHTS)
+    ? getTargetsFromWeights(total, WOUNDS_TO_WINGS_WEIGHTS)
     : getDifficultyTargets(total);
   const pools = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, shuffle(available.filter(row => row?.difficulty === level))]));
   const selected = [];
@@ -110,7 +110,7 @@ export function validateDifficultyDistributionBySubject(rows) {
     const isWoundsToWingsBatch = subject.toLowerCase() === "use of english" &&
       items.length > 0 && items.every(item => item.topic === "wounds to wings");
     const expected = isWoundsToWingsBatch
-      ? getTargetsFromWeights(items.length, WOUNDS_TO_WINGS_IMPORT_WEIGHTS)
+      ? getTargetsFromWeights(items.length, WOUNDS_TO_WINGS_WEIGHTS)
       : getDifficultyTargets(items.length);
     for (const level of DIFFICULTY_ORDER) {
       if (actual[level] !== expected[level]) {
