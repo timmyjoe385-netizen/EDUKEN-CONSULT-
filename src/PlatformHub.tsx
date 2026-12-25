@@ -131,6 +131,13 @@ export default function PlatformHub({
   const notificationsRequestId = useRef(0);
   const walletActionRequestId = useRef(0);
   const aiRequestId = useRef(0);
+  useEffect(() => {
+    if (window.location.hash !== '#ask-eduken') return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById('ask-eduken')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   const dashboardAccountId = useRef('');
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
   const [serviceRequestsLoading, setServiceRequestsLoading] = useState(false);
@@ -928,7 +935,7 @@ export default function PlatformHub({
         </div>
       </div>
 
-      <div className="platform-wide ai-panel">
+      <div className="platform-wide ai-panel" id="ask-eduken">
         <div>
           <span className="kicker">ASK EDUKEN</span>
           <h3>Need help understanding what is published?</h3>
