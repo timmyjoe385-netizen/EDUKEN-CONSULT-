@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
       const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
       const mode = Deno.env.get("FLUTTERWAVE_MODE");
       if (!flutterwaveModeEnabled(mode, secret)) return json({ error: "Flutterwave checkout is not enabled for the configured mode and key.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
+      if ((Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH") || "").trim().length < 32) {
+        return json({ error: "Secure Flutterwave webhook verification must be configured before Academy checkout can be enabled.", code: "FLUTTERWAVE_WEBHOOK_NOT_CONFIGURED" }, 503);
+      }
       if (!user.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) return json({ error: "Your EDUKEN account needs a valid email address before checkout." }, 400);
       let body: any;
       try { body = await req.json(); } catch { return json({ error: "A valid checkout request is required." }, 400); }
