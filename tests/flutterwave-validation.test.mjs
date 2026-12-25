@@ -63,13 +63,21 @@ test("only returns HTTPS Flutterwave-hosted checkout URLs", () => {
   assert.equal(getFlutterwaveCheckoutUrl(null), null);
 });
 
-test("Flutterwave webhook secret-hash header must match exactly", () => {
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", "my-secret-hash"), true);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", "wrong-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash ", "my-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("", "my-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", ""), false);
-  assert.equal(isValidFlutterwaveWebhookSignature(null, "my-secret-hash"), false);
+test("Flutterwave v3 webhook uses verif-hash and v4 verifies raw-body HMAC-SHA256", async () => {
+  const { createHmac } = await import("node:crypto");
+  const secret = "a-long-random-webhook-secret-hash-for-tests";
+  const rawBody = '{ "event":"charge.completed", "data":{"id":12345} }';
+  const v3Headers = new Headers({ "verif-hash": secret });
+  assert.equal(await isValidFlutterwaveWebhookSignature(v3Headers, rawBody, secret), true);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers({ "verif-hash": "wrong" }), rawBody, secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers(), rawBody, secret), false);
+
+  const signature = createHmac("sha256", secret).update(rawBody).digest("base64");
+  const v4Headers = new Headers({ "flutterwave-signature": signature });
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody, secret), true);
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody + " ", secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers({ "flutterwave-signature": "invalid", "verif-hash": secret }), rawBody, secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody, "short"), false);
 });
 
 test("Flutterwave mode must explicitly match the configured secret-key type", () => {
@@ -114,7 +122,8 @@ test("Flutterwave routes stay separate, mode-guarded, and provider-scoped", asyn
   assert.ok(source.includes('.eq("payment_provider", "flutterwave")'));
   assert.ok(source.includes('.eq("payment_provider", "paystack")'), "Paystack lookups must not settle Flutterwave records");
   assert.ok(source.includes('matchesStoredFlutterwavePayment(transaction'), "Flutterwave settlement must verify amount/currency/reference");
-  assert.ok(source.includes('isValidFlutterwaveWebhookSignature(providedHash, webhookHash)'), "webhook signature must be checked before processing");
+  assert.ok(source.includes("isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)"), "webhook signature must be checked against the raw body before processing");
+  assert.ok(source.includes("const rawBody = await req.text()"), "webhook must preserve the exact raw body for signature verification");
 });
 
 test("Flutterwave payment settlement and notification enqueue remain idempotent", async () => {
