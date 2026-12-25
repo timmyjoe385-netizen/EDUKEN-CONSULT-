@@ -31,7 +31,7 @@
 /* Compact subject picker replaces the large subject-card grid on the CBT landing page. */
 .cbt-subject-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr) minmax(200px,.9fr) auto;align-items:center;gap:16px;margin:24px 0 30px;padding:22px;border:1px solid var(--cbt-border,#dce8df);border-radius:18px;background:var(--cbt-surface,#fff)}
 .cbt-subject-picker-copy label{display:block;font-weight:700;color:var(--cbt-text,#173b2a);margin-bottom:6px}
-.cbt-english-topic-picker{display:grid;gap:6px;min-width:0;color:var(--cbt-text,#173b2a);font-size:12px;font-weight:700}.cbt-english-topic-picker .cbt-count-select{width:100%;min-height:48px}
+.cbt-english-topic-picker{display:grid;gap:6px;min-width:0;color:var(--cbt-text,#173b2a);font-size:12px;font-weight:700}.cbt-english-topic-picker .cbt-count-select{width:100%;min-height:48px}.cbt-english-topic-picker small{font-size:11px;font-weight:500;color:var(--cbt-muted,#64756b);line-height:1.4}
 .cbt-subject-picker-copy p{margin:0;color:var(--cbt-muted,#64756b);font-size:.92rem;line-height:1.5}
 .cbt-subject-select{width:100%;min-height:48px}
 .cbt-subject-picker .cbt-primary-button{white-space:nowrap;min-height:48px}
