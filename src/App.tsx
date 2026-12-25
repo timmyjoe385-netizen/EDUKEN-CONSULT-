@@ -4187,13 +4187,15 @@ function App() {
             <b>Explore</b>
             <a href="#admissions">Admissions</a>
             <a href="#opportunities">Opportunities</a>
-            <a href="#updates">Updates</a>
+            <a href="/newsroom">Newsroom</a>
+            <a href="/guides-resources">Guides &amp; Resources</a>
           </div>
           <div>
-            <b>Services</b>
-            <a href="#general-services">Consultation</a>
-            <a href="#general-services">Admission Guidance</a>
-            <a href="#general-services">Mentorship</a>
+            <b>Services &amp; Support</b>
+            <a href="#jamb-services">JAMB Services</a>
+            <a href="#general-services">General Services</a>
+            <a href="#contact">Consultation</a>
+            <a href="/my-eduken">My EDUKEN</a>
           </div>
           <div>
             <b>Stay Connected</b>
@@ -4201,13 +4203,12 @@ function App() {
               📢 WhatsApp Channel
             </a>
             <a href={WA} target="_blank" rel="noreferrer">
-              08129811733
+              WhatsApp: 08129811733
             </a>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 EDUKEN CONSULT. All rights reserved.</span>
-          <span>Privacy Policy • Terms of Service</span>
+          <span>© {new Date().getFullYear()} EDUKEN CONSULT. All rights reserved.</span>
         </div>
       </footer>
       <a className="wa-float" href={WA} target="_blank" rel="noreferrer">
