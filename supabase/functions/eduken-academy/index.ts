@@ -68,7 +68,7 @@ const matchesFlutterwavePayment = (transaction: any, amount: number, reference: 
 const publicProduct = (row: any) => ({
   id: row.id, slug: row.slug, title: row.title, description: row.description,
   subject: row.subject, question_count: row.question_count, price_ngn: row.price_ngn,
-  previous_price_ngn: row.previous_price_ngn, cover_path: row.cover_path,
+  previous_price_ngn: row.previous_price_ngn, cover_path: row.cover_path, cover_url: null as string | null,
 });
 
 Deno.serve(async (req: Request) => {
@@ -264,7 +264,15 @@ Deno.serve(async (req: Request) => {
       if (subject && subject !== "all") query = query.eq("subject", subject);
       const { data, error } = await query;
       if (error) throw error;
-      const ebooks = await Promise.all((data || []).map(async (row: any) => {\n        const item = publicProduct(row);\n        if (row.cover_path) {\n          const { data: signedCover } = await db.storage.from(BUCKET).createSignedUrl(row.cover_path, 3600);\n          item.cover_url = signedCover?.signedUrl || null;\n        }\n        return item;\n      }));\n      return json({ ebooks });
+      const ebooks = await Promise.all((data || []).map(async (row: any) => {
+        const item = publicProduct(row);
+        if (row.cover_path) {
+          const { data: signedCover } = await db.storage.from(BUCKET).createSignedUrl(row.cover_path, 3600);
+          item.cover_url = signedCover?.signedUrl || null;
+        }
+        return item;
+      }));
+      return json({ ebooks });
     }
 
     if (req.method === "GET" && path === "/membership") {
