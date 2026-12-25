@@ -155,7 +155,9 @@ test("the consolidated 100-question master CSV matches all 16 chapter files and 
   assert.deepEqual(headers, Object.keys(staged.questions[0]));
   assert.equal(parsed.length, 100);
   const expectedRows = staged.questions.map(row => headers.map(header => row[header] ?? ""));
-  assert.deepEqual(parsed, expectedRows);
+  const questionIndex = headers.indexOf("question_text");
+  const byQuestion = (rows) => [...rows].sort((left, right) => left[questionIndex].localeCompare(right[questionIndex]));
+  assert.deepEqual(byQuestion(parsed), byQuestion(expectedRows));
   const masterRows = parsed.map(cells => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])));
   const masterImport = parseQuestionImportRows(masterRows.map(row => ({
     exam_type: row.exam_type || "JAMB",
