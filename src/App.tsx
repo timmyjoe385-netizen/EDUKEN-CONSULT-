@@ -3984,15 +3984,15 @@ function App() {
             </div>
             <p>Choose the topics you care about. No account or password required. We only activate alerts after you confirm your email.</p>
           </div>
-          <form onSubmit={submitEmailAlerts} style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
+          <form className="email-alert-form" onSubmit={submitEmailAlerts} style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
             <label htmlFor="email-alert-address" style={{ display: 'grid', gap: 6, fontWeight: 600 }}>
               Email address
               <input id="email-alert-address" type="email" name="email" autoComplete="email" required maxLength={254} value={alertEmail} onChange={e => setAlertEmail(e.target.value)} placeholder="you@example.com" />
             </label>
-            <fieldset style={{ border: '1px solid var(--border, #d9e2dc)', borderRadius: 14, padding: 16, display: 'grid', gap: 12 }}>
+            <fieldset className="email-alert-topics" style={{ border: '1px solid var(--border, #d9e2dc)', borderRadius: 14, padding: 16, display: 'grid', gap: 12 }}>
               <legend style={{ padding: '0 6px', fontWeight: 700 }}>Select at least one category</legend>
               {EMAIL_ALERT_TOPICS.map(([value, label]) => (
-                <label key={value} style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 500 }}>
+                <label className="email-alert-topic" key={value} style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 500 }}>
                   <input
                     type="checkbox"
                     checked={alertTopics.includes(value)}
@@ -4002,7 +4002,7 @@ function App() {
                 </label>
               ))}
             </fieldset>
-            <button className="primary" type="submit" disabled={alertSubmitting || !alertTopics.length}>
+            <button className="primary email-alert-submit" type="submit" disabled={alertSubmitting || !alertTopics.length}>
               {alertSubmitting ? 'Sending confirmation…' : 'Subscribe to free email alerts'} <ArrowRight size={17} />
             </button>
             <p aria-live="polite" role="status" style={{ margin: 0 }}>{alertMessage}</p>
