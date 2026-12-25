@@ -374,8 +374,11 @@ Deno.serve(async (req: Request) => {
       const admin = await requireAdmin(req);
       const body = await req.json();
       const filename = String(body?.filename || "ebook.pdf").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
-      if (!filename.toLowerCase().endsWith(".pdf")) return json({ error: "Only PDF ebooks are accepted." }, 400);
-      const objectPath = "catalog/" + crypto.randomUUID() + "/" + filename;
+      const kind = String(body?.kind || "pdf");
+      const isCover = kind === "cover";
+      const allowedCover = /\.(png|jpe?g|webp)$/i.test(filename);
+      if (isCover ? !allowedCover : !filename.toLowerCase().endsWith(".pdf")) return json({ error: isCover ? "Use a PNG, JPG or WebP cover image." : "Only PDF ebooks are accepted." }, 400);
+      const objectPath = (isCover ? "covers/" : "catalog/") + crypto.randomUUID() + "/" + filename;
       const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(objectPath, { upsert: false });
       if (error) throw error;
       return json({ path: objectPath, token: data.token, signed_url: data.signedUrl, expires_in: 7200, issued_to: admin.id }, 201);
@@ -391,6 +394,7 @@ Deno.serve(async (req: Request) => {
       const price = Number(body?.price_ngn);
       const previousPrice = body?.previous_price_ngn == null || body.previous_price_ngn === "" ? null : Number(body.previous_price_ngn);
       const storagePath = String(body?.storage_path || "");
+      const coverPath = String(body?.cover_path || "");
       const licenceConfirmed = body?.licence_confirmed === true;
       if (title.length < 3 || title.length > 180 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return json({ error: "Enter a valid ebook title and URL slug." }, 400);
       if (!SUBJECTS.has(subject) || !Number.isInteger(questionCount) || questionCount < 500) return json({ error: "Only verified collections of at least 500 questions and answers can be published." }, 400);
@@ -403,6 +407,15 @@ Deno.serve(async (req: Request) => {
       if (objectError) throw objectError;
       const uploaded = (objects || []).find((item: any) => item.name === filename && Number(item.metadata?.size || 0) <= 20971520);
       if (!uploaded) return json({ error: "The PDF upload could not be verified or exceeds the 20 MB limit." }, 400);
+      if (coverPath) {
+        if (!coverPath.startsWith("covers/") || !/\.(png|jpe?g|webp)$/i.test(coverPath)) return json({ error: "The cover upload path is invalid." }, 400);
+        const coverFolder = coverPath.split("/").slice(0, -1).join("/");
+        const coverName = coverPath.split("/").pop()!;
+        const { data: coverObjects, error: coverError } = await db.storage.from(BUCKET).list(coverFolder, { search: coverName, limit: 5 });
+        if (coverError) throw coverError;
+        const cover = (coverObjects || []).find((item: any) => item.name === coverName && Number(item.metadata?.size || 0) <= 5242880);
+        if (!cover) return json({ error: "The cover image could not be verified or exceeds the 5 MB limit." }, 400);
+      }
       const { data, error } = await db.from("ebook_products").insert({
         title, slug, subject, question_count: questionCount, price_ngn: price,
         previous_price_ngn: previousPrice, description: String(body?.description || "").slice(0, 4000),
