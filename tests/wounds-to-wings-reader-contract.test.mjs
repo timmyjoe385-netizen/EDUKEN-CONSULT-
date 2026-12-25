@@ -46,6 +46,7 @@ test("admin PDF upload validates the file and writes only to private student sto
   const route = api.slice(start, end);
   assert.match(route, /requireAdmin\(req\)/);
   assert.match(route, /new URL\(url\)\.hostname !== "wpktzogarfqrgkirzdpy\.supabase\.co"/);
+  assert.ok(route.indexOf("new URL(url).hostname") < route.indexOf("req.formData()"), "production storage is rejected before reading upload bytes");
   assert.match(route, /multipart\/form-data/);
   assert.match(route, /20 \* 1024 \* 1024/);
   assert.match(route, /new TextDecoder\(\)\.decode\(signature\) !== "%PDF-"/);
@@ -86,6 +87,7 @@ test("CSV dry-run returns before any import batch or question write", async () =
   const importRoute = api.slice(start, batchInsert);
   assert.match(importRoute, /hasWoundsToWingsRows/);
   assert.match(importRoute, /wpktzogarfqrgkirzdpy\.supabase\.co/);
+  assert.ok(importRoute.indexOf("hasWoundsToWingsRows") < importRoute.indexOf("const prepared"), "production Wounds to Wings imports are rejected before validation and database reads");
   assert.match(dryRun, /writesPerformed:\s*false/);
   assert.doesNotMatch(dryRun, /\.insert\(|\.upsert\(|\.update\(/);
   const admin = await read("src/CbtQuestionBankAdmin.tsx");
