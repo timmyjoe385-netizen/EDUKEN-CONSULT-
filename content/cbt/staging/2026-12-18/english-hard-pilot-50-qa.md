@@ -1,6 +1,8 @@
 # Use of English Hard Pilot — 50 Questions
 
-**Status:** Draft / subject-specialist review required. Not imported, approved or published.
+**Status:** Subject-review approval reported by project owner on 26 Dec 2026. Approved for import preparation; not yet imported or published.
+
+**Approval record:** The project owner confirmed that the subject reviewer approved all 50 Use of English A pilot questions. Reviewer identity and a separate written review artifact were not supplied in this repository, so this record attributes the confirmation to the project owner.
 
 ## Validation snapshot
 
@@ -23,7 +25,7 @@ This 50-item pilot is not a complete syllabus-coverage claim. The remaining 150-
 
 ## Review boundary
 
-A Use of English subject specialist must independently verify every passage interpretation, grammar judgement, pronunciation key and explanation before import. This is a possible replacement pool for weak existing Use of English drafts, not an additive increase beyond the 200-question subject target. No database rows were changed by creating this file.
+The project owner reports that the Use of English subject reviewer approved all 50 items, including passage interpretation, grammar judgements, pronunciation keys and explanations. This is a possible replacement pool for weak existing Use of English drafts, not an additive increase beyond the 200-question subject target. The pilot remains staged pending technical import preparation and isolated-preview verification; no production database rows have been changed.
 
 
 ## 20 December medium-item calibration
