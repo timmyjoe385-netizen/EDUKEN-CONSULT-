@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ items: questionRows('default-question', 'Use of English') }),
   }));
-  await page.route('**/api/cbt/question-counts', route => route.fulfill({
+  await page.route('**/functions/v1/cbt-question-counts', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ counts: {
       'Use of English': 50, Mathematics: 50, Biology: 20, Chemistry: 19, Physics: 40,
