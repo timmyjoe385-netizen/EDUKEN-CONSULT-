@@ -1013,16 +1013,17 @@ Deno.serve(async (req) => {
     if (path === "/api/flutterwave/payments/webhook" && req.method === "POST") {
       const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
       const webhookHash = Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH");
-      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
+      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash || webhookHash.trim().length < 32) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
-      const providedHash = req.headers.get("verif-hash") || "";
-      if (!isValidFlutterwaveWebhookSignature(providedHash, webhookHash)) {
+      const rawBody = await req.text();
+      if (rawBody.length > 1024 * 1024) return json({ error: "Webhook payload too large." }, 413);
+      if (!await isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)) {
         return json({ error: "Invalid payment provider signature." }, 401);
       }
       let event: any;
-      try { event = await req.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
-      const eventName = String(event?.event || "").trim().toLowerCase();
+      try { event = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook payload." }, 400); }
+      const eventName = String(event?.event || event?.type || "").trim().toLowerCase();
       if (!["charge.completed", "charge.success"].includes(eventName)) return json({ ok: true, ignored: true });
       const transactionId = event?.data?.id;
       if (!(typeof transactionId === "string" || (typeof transactionId === "number" && Number.isFinite(transactionId)))) {
@@ -1055,6 +1056,14 @@ Deno.serve(async (req) => {
         amount: existingPayment.amount, currency: existingPayment.currency, reference,
       })) {
         return json({ error: "Provider payment details do not match the stored payment." }, 409);
+      }
+      if (["academy_ebook_purchase", "academy_membership"].includes(existingPayment.payment_type)) {
+        const { data: settlement, error: settlementError } = await db.rpc("settle_academy_payment", {
+          p_payment_id: existingPayment.id,
+          p_reference: reference,
+        });
+        if (settlementError) throw settlementError;
+        return json({ ok: true, paid: true, academy: settlement });
       }
       if (existingPayment.payment_type === "wallet_deposit") {
         const { data: walletSettlement, error: walletSettlementError } = await db.rpc("settle_customer_wallet_deposit", {

@@ -10,6 +10,9 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import EbookStore from './EbookStore';
+import AcademyLibrary from './AcademyLibrary';
+import AcademyNavigation from './components/AcademyNavigation';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -51,6 +54,7 @@ const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
 const QuickDraftInbox = lazy(() => import('./QuickDraftInbox'));
 const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
 const CbtWeeklyRecognitionAdmin = lazy(() => import('./CbtWeeklyRecognitionAdmin'));
+const AcademyEbookAdmin = lazy(() => import('./AcademyEbookAdmin'));
 
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
@@ -392,6 +396,7 @@ function App() {
         <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Return to the EDUKEN homepage.</small></span></a>
         <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
         <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
+        <a href="/ebooks" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Ebooks & Learning Resources</strong><small>Browse exam-preparation ebooks.</small></span></a>
         <a href="/aggregate-calculator" onClick={() => setMenu(false)}><Calculator size={19} /><span><strong>Aggregate Calculator</strong><small>Estimate your admission aggregate.</small></span></a>
         <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration and document support.</small></span></a>
         <details className="mobile-service-details">
@@ -426,6 +431,7 @@ function App() {
         <a href="/">Home</a>
         <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
+        <a href="/ebooks">Ebooks</a>
         <a href="/aggregate-calculator">Aggregate Calculator</a>
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
@@ -685,7 +691,8 @@ function App() {
     let active = true;
     // Admin entry stays off the public homepage and navigation.
     // Owners can always open /admin directly, including after signing out.
-    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       setLoginOpen(true);
     }
     const params = new URLSearchParams(window.location.search);
@@ -1936,7 +1943,7 @@ function App() {
     if (tab === 'analytics') loadAnalytics();
     else if (tab === 'system-settings') loadSystemSettings();
     else if (tab === 'system-health') loadSystemHealth();
-    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
+    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'academy-ebooks' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
   };
 
   if (adminView) {
@@ -2026,7 +2033,7 @@ function App() {
             {[
               { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs'] },
               { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
-              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions'] },
+              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions', 'academy-ebooks'] },
               { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
             ].map(group => (
               <div className="admin-nav-group" key={group.title}>
@@ -2034,7 +2041,7 @@ function App() {
                 {group.items.map(tab => (
                   <button className={adminTab === tab ? 'active' : ''} key={tab} onClick={() => selectAdminTab(tab)}>
                     <span className="admin-nav-dot" aria-hidden="true" />
-                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
+                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
                   </button>
                 ))}
               </div>
@@ -2047,7 +2054,7 @@ function App() {
             <div className="admin-title">
               <div>
                 <span className="kicker">EDUKEN CONSULT</span>
-                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
+                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
               {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -2067,7 +2074,9 @@ function App() {
                 </div>
               )}
             </div>
-            {adminTab === 'overview' ? (
+            {adminTab === 'academy-ebooks' ? (
+              <Suspense fallback={<SectionLoading />}><AcademyEbookAdmin /></Suspense>
+            ) : adminTab === 'overview' ? (
               <section className="admin-overview">
                 <div className="admin-welcome-card">
                   <div>
@@ -3025,10 +3034,18 @@ function App() {
     }
   }
 
+  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') {
+    return <AcademyLibrary />;
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') {
+    return <EbookStore />;
+  }
+
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        {sharedPublicNavigation}
+        <AcademyNavigation />
         <CbtPage />
       </div>
     );

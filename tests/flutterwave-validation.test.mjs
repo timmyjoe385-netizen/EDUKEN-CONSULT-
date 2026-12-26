@@ -63,13 +63,21 @@ test("only returns HTTPS Flutterwave-hosted checkout URLs", () => {
   assert.equal(getFlutterwaveCheckoutUrl(null), null);
 });
 
-test("Flutterwave webhook secret-hash header must match exactly", () => {
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", "my-secret-hash"), true);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", "wrong-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash ", "my-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("", "my-secret-hash"), false);
-  assert.equal(isValidFlutterwaveWebhookSignature("my-secret-hash", ""), false);
-  assert.equal(isValidFlutterwaveWebhookSignature(null, "my-secret-hash"), false);
+test("Flutterwave v3 webhook uses verif-hash and v4 verifies raw-body HMAC-SHA256", async () => {
+  const { createHmac } = await import("node:crypto");
+  const secret = "a-long-random-webhook-secret-hash-for-tests";
+  const rawBody = '{ "event":"charge.completed", "data":{"id":12345} }';
+  const v3Headers = new Headers({ "verif-hash": secret });
+  assert.equal(await isValidFlutterwaveWebhookSignature(v3Headers, rawBody, secret), true);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers({ "verif-hash": "wrong" }), rawBody, secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers(), rawBody, secret), false);
+
+  const signature = createHmac("sha256", secret).update(rawBody).digest("base64");
+  const v4Headers = new Headers({ "flutterwave-signature": signature });
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody, secret), true);
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody + " ", secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(new Headers({ "flutterwave-signature": "invalid", "verif-hash": secret }), rawBody, secret), false);
+  assert.equal(await isValidFlutterwaveWebhookSignature(v4Headers, rawBody, "short"), false);
 });
 
 test("Flutterwave mode must explicitly match the configured secret-key type", () => {
@@ -114,7 +122,10 @@ test("Flutterwave routes stay separate, mode-guarded, and provider-scoped", asyn
   assert.ok(source.includes('.eq("payment_provider", "flutterwave")'));
   assert.ok(source.includes('.eq("payment_provider", "paystack")'), "Paystack lookups must not settle Flutterwave records");
   assert.ok(source.includes('matchesStoredFlutterwavePayment(transaction'), "Flutterwave settlement must verify amount/currency/reference");
-  assert.ok(source.includes('isValidFlutterwaveWebhookSignature(providedHash, webhookHash)'), "webhook signature must be checked before processing");
+  assert.ok(source.includes("isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)"), "webhook signature must be checked against the raw body before processing");
+  assert.ok(source.includes('event?.event || event?.type'), "support both v3 and v4 event envelopes");
+  assert.ok(source.includes('webhookHash.trim().length < 32'), "reject weak or missing webhook secrets");
+  assert.ok(source.includes("const rawBody = await req.text()"), "webhook must preserve the exact raw body for signature verification");
 });
 
 test("Flutterwave payment settlement and notification enqueue remain idempotent", async () => {
@@ -166,4 +177,50 @@ test("isolated preview blocks external service and wallet checkout before provid
   assert.match(app, /if \(usesIsolatedTestBackend\) \{\s*setPaymentMessage\('Preview safety is enabled: external service checkout is disabled here\. No payment has been started\.'\);\s*return;/);
   assert.match(hub, /if \(usesIsolatedTestBackend\) \{\s*setWalletMessage\('Preview safety is enabled: external wallet checkout is disabled here\. No payment has been started\.'\);\s*return;/);
   assert.match(app, /external service and wallet checkouts are disabled/);
+});
+
+
+test("Academy Flutterwave checkout is authenticated, idempotent and server-priced", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const academy = await readFile(new URL("../supabase/functions/eduken-academy/index.ts", import.meta.url), "utf8");
+  const webhook = await readFile(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261224190000_academy_flutterwave_checkout_preview.sql", import.meta.url), "utf8");
+  const initializeStart = academy.indexOf('if (req.method === "POST" && path === "/checkout/initialize")');
+  const verifyStart = academy.indexOf('if (req.method === "POST" && path === "/checkout/verify")');
+  assert.ok(initializeStart >= 0);
+  assert.ok(verifyStart > initializeStart);
+  const initialize = academy.slice(initializeStart, verifyStart);
+  assert.ok(initialize.includes('await requireUser(req)'));
+  assert.ok(initialize.includes('flutterwaveModeEnabled(mode, secret)'));
+  assert.ok(initialize.includes('.eq("is_published", true)'));
+  assert.ok(initialize.includes('amount = Number(data.price_ngn)'));
+  assert.ok(initialize.includes('paymentType = "academy_ebook_purchase"'));
+  assert.ok(initialize.includes('paymentType = "academy_membership"'));
+  assert.ok(initialize.includes('.eq("status", "pending")'));
+  assert.ok(initialize.includes('idempotency_key: idempotencyKey'));
+  assert.ok(initialize.includes('flutterwaveCheckoutUrl(result)'));
+  assert.ok(initialize.includes('FLUTTERWAVE_WEBHOOK_HASH'), "checkout must stay disabled until a strong webhook secret is configured");
+  const verify = academy.slice(verifyStart);
+  assert.ok(verify.includes('await requireUser(req)'));
+  assert.ok(verify.includes('.eq("user_id", user.id)'));
+  assert.ok(verify.includes('matchesFlutterwavePayment(transaction'));
+  assert.ok(verify.includes('settle_academy_payment'));
+  assert.ok(webhook.includes('["academy_ebook_purchase", "academy_membership"].includes(existingPayment.payment_type)'));
+  assert.ok(webhook.includes('db.rpc("settle_academy_payment"'));
+  assert.ok(migration.includes("'academy_ebook_purchase', 'academy_membership'"));
+  assert.ok(migration.includes('revoke all on function public.settle_academy_payment'));
+  assert.ok(migration.includes('grant execute on function public.settle_academy_payment(uuid, text) to service_role'));
+});
+
+test("Academy payment settlement migration keeps repeated Flutterwave events idempotent", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../supabase/migrations/20261224190000_academy_flutterwave_checkout_preview.sql", import.meta.url), "utf8");
+  const smoke = await readFile(new URL("../tests/sql/academy-payment-settlement-smoke.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes('for update'));
+  assert.ok(migration.includes('on public.academy_membership_periods (payment_id)'));
+  assert.ok(migration.includes("set status = 'paid'"));
+  assert.ok(migration.includes("period_type, status, payment_id"));
+  assert.ok(smoke.includes('settle_academy_payment'));
+  assert.ok(smoke.includes('Duplicate Premium period was created'));
+  assert.ok(smoke.includes('Duplicate ebook purchase was created'));
 });

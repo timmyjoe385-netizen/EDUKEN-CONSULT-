@@ -452,6 +452,53 @@ const workerRequest = async (path: string): Promise<any> => {
   return { data };
 };
 
+
+const academyRequest = async (path: string, method = 'GET', body?: any): Promise<any> => {
+  const session = await validSession();
+  const headers = new Headers({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json' });
+  if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
+  const response = await fetch(SUPABASE_URL + '/functions/v1/eduken-academy' + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: raw }; }
+  if (!response.ok) throw new Error(data.error || 'Academy request failed.');
+  return data;
+};
+
+export const academyApi = {
+  catalog: (subject = 'all') => academyRequest('/catalog?subject=' + encodeURIComponent(subject)),
+  membership: () => academyRequest('/membership'),
+  library: () => academyRequest('/my-library'),
+  claimEbook: (ebookId: string) => academyRequest('/claim-ebook', 'POST', { ebook_id: ebookId }),
+  downloadEbook: (ebookId: string) => academyRequest('/library/download', 'POST', { ebook_id: ebookId }),
+  adminCatalog: () => academyRequest('/admin/ebooks'),
+  createEbookUploadUrl: (filename: string, kind: 'pdf' | 'cover' = 'pdf') => academyRequest('/admin/ebooks/upload-url', 'POST', { filename, kind }),
+  uploadEbookFile: async (file: File, signed: { path: string; token: string }, contentType = 'application/pdf') => {
+    const objectPath = String(signed.path || '').split('/').map(encodeURIComponent).join('/');
+    if (!objectPath.startsWith('catalog/') && !objectPath.startsWith('covers/')) throw new Error('The secure upload path is invalid.');
+    const response = await fetch(SUPABASE_URL + '/storage/v1/object/upload/sign/eduken-ebooks/' + objectPath + '?token=' + encodeURIComponent(signed.token), {
+      method: 'PUT',
+      headers: { 'Content-Type': contentType, 'x-upsert': 'false' },
+      body: file,
+    });
+    if (!response.ok) {
+      let message = 'The PDF could not be uploaded. Please try again.';
+      try { const payload = await response.json(); message = payload.message || payload.error || message; } catch { /* use safe fallback */ }
+      throw new Error(message);
+    }
+    return { path: signed.path };
+  },
+  saveEbookDraft: (details: Record<string, any>) => academyRequest('/admin/ebooks', 'POST', details),
+  publishEbook: (ebookId: string, publish: boolean) => academyRequest('/admin/ebooks/publish', 'POST', { ebook_id: ebookId, publish }),
+  initializeCheckout: (details: { type: 'ebook_purchase' | 'premium_membership'; ebook_id?: string; idempotency_key: string }) => academyRequest('/checkout/initialize', 'POST', details),
+  verifyCheckout: (reference: string) => academyRequest('/checkout/verify', 'POST', { reference }),
+};
+
 export const analyticsApi = {
   summary: (days = 30) => workerRequest('/api/analytics/summary?days=' + encodeURIComponent(String(days))),
 };
