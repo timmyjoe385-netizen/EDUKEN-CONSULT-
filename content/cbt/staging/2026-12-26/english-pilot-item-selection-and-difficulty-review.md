@@ -71,10 +71,10 @@
 
 Target: **50 Medium / 110 Hard / 40 Very Hard**, zero Easy.
 
-If the three pilot items above are replaced, the pilot contributes at most 47 provisional candidates, with the original labels implying 12 Medium / 26 Hard / 9 Very Hard. The legacy snapshot has 115 Medium, 3 Hard and no Very Hard; 77 Easy rows are not eligible without genuine rewriting.
+If the three pilot items above are replaced, the pilot contributes at most 47 provisional candidates, with the original labels implying 11 Medium / 26 Hard / 10 Very Hard. The legacy snapshot has 115 Medium, 3 Hard and no Very Hard; 77 Easy rows are not eligible without genuine rewriting.
 
 Therefore, before any final selection:
-1. Select no more than 38 additional Medium legacy candidates if the pilot's 12 Medium labels survive review; the exact number changes after difficulty calibration.
+1. Select 39 additional Medium legacy candidates if the pilot's 11 Medium labels survive review; the exact number changes after difficulty calibration.
 2. Build or genuinely rewrite enough Hard items to reach 110; the existing 3 Hard legacy rows plus 26 pilot-labelled Hard candidates are far short.
 3. Build or genuinely rewrite enough Very Hard items to reach 40; the legacy pool currently has zero Very Hard items.
 4. Reassess every candidate's level after rewrite. Never upgrade a label without materially increasing reasoning, application, linguistic complexity or passage-based demand.
