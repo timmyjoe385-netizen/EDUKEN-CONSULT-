@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import RichContent, { cleanArticleText } from './components/RichContent';
 import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
+import './homepage-highlights.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
@@ -91,6 +92,25 @@ const DEFAULT_SYSTEM_SETTINGS = {
   subscriberNotificationsEnabled: true,
   deadlineEmailAlertsEnabled: true,
   defaultNotifyOnPublish: false,
+};
+
+type HomepageHighlightItem = { value: string; label: string; detail: string };
+type HomepageHighlights = {
+  eyebrow: string;
+  title: string;
+  note: string;
+  items: HomepageHighlightItem[];
+};
+
+const DEFAULT_HOMEPAGE_HIGHLIGHTS: HomepageHighlights = {
+  eyebrow: 'EDUKEN COMMUNITY',
+  title: 'A clearer path to your next opportunity.',
+  note: 'Illustrative community highlights, not live counters. Figures are updated occasionally.',
+  items: [
+    { value: '11', label: 'UTME subject areas', detail: 'Practice and revision across the subjects EDUKEN supports.' },
+    { value: '180', label: 'Questions in a full mock', detail: 'A full-length UTME-style practice session.' },
+    { value: '12', label: 'Ways to explore EDUKEN', detail: 'From CBT and admissions to scholarships, jobs and other services.' },
+  ],
 };
 
 type SystemSettings = typeof DEFAULT_SYSTEM_SETTINGS;
@@ -186,6 +206,21 @@ function App() {
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState('');
+  const [homepageHighlights, setHomepageHighlights] = useState<HomepageHighlights>(DEFAULT_HOMEPAGE_HIGHLIGHTS);
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/+$/, '') !== '') return;
+    let active = true;
+    api.get('/api/homepage-highlights')
+      .then(result => {
+        if (active && result.data?.highlights?.items?.length === 3) {
+          setHomepageHighlights(result.data.highlights);
+        }
+      })
+      .catch(() => {
+        // Keep the grounded static defaults visible when the public settings endpoint is unavailable.
+      });
+    return () => { active = false; };
+  }, []);
   const [adminItems, setAdminItems] = useState<Item[]>([]);
   const [consultations, setConsultations] = useState<Item[]>([]);
   const [serviceRequests, setServiceRequests] = useState<Item[]>([]);
@@ -1162,6 +1197,9 @@ function App() {
     try {
       const result = await api.get('/api/admin/system-settings');
       setSystemSettings({ ...DEFAULT_SYSTEM_SETTINGS, ...(result.data.settings || {}) });
+      if (result.data.settings?.homepageHighlights?.items?.length === 3) {
+        setHomepageHighlights(result.data.settings.homepageHighlights);
+      }
     } catch (error) {
       setSettingsError(error instanceof Error ? error.message : 'Could not load system settings.');
     } finally {
@@ -1181,6 +1219,33 @@ function App() {
     } catch (error) {
       setSystemSettings(previous);
       setSettingsError(error instanceof Error ? error.message : 'Setting could not be saved. Your previous value was restored.');
+    } finally {
+      setSettingsSaving(null);
+    }
+  };
+
+  const updateHomepageHighlight = (index: number, key: keyof HomepageHighlightItem, value: string) => {
+    setHomepageHighlights(current => ({
+      ...current,
+      items: current.items.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item),
+    }));
+  };
+
+  const saveHomepageHighlights = async () => {
+    const previous = homepageHighlights;
+    setSettingsSaving('homepageHighlights');
+    setSettingsError('');
+    try {
+      const result = await api.put('/api/admin/system-settings', {
+        settings: { ...systemSettings, homepageHighlights },
+      });
+      if (result.data?.settings?.homepageHighlights?.items?.length === 3) {
+        setHomepageHighlights(result.data.settings.homepageHighlights);
+      }
+      showToast('Homepage highlights saved.');
+    } catch (error) {
+      setHomepageHighlights(previous);
+      setSettingsError(error instanceof Error ? error.message : 'Homepage highlights could not be saved.');
     } finally {
       setSettingsSaving(null);
     }
@@ -2140,6 +2205,7 @@ function App() {
                 </div>
                 {settingsError ? <div className="analytics-error" role="alert"><b>Settings need attention</b><p>{settingsError}</p><button className="secondary" type="button" onClick={() => void loadSystemSettings()}>Retry loading</button></div> : null}
                 {settingsLoading ? <div className="admin-empty">Loading saved system settings…</div> : (
+                  <>
                   <div className="system-settings-list">
                     <label className="system-setting-row">
                       <span className="system-setting-copy"><b>Subscriber notifications</b><small>Allow opted-in subscribers to receive notifications when an opportunity is published.</small></span>
@@ -2154,6 +2220,40 @@ function App() {
                       <span className="admin-toggle-control"><input type="checkbox" role="switch" checked={systemSettings.defaultNotifyOnPublish} disabled={settingsSaving !== null} onChange={event => void updateSystemSetting('defaultNotifyOnPublish', event.target.checked)} /><span>{settingsSaving === 'defaultNotifyOnPublish' ? 'SAVING…' : systemSettings.defaultNotifyOnPublish ? 'ON' : 'OFF'}</span></span>
                     </label>
                   </div>
+                  <section className="homepage-highlights-admin" aria-labelledby="homepage-highlights-admin-title">
+                    <div className="system-settings-intro">
+                      <h3 id="homepage-highlights-admin-title">Homepage highlights</h3>
+                      <p>Edit the three static figures shown below the homepage welcome area. They are snapshots, not live counters.</p>
+                    </div>
+                    <label>Section heading
+                      <input aria-label="Homepage highlights title" maxLength={84} value={homepageHighlights.title} onChange={event => setHomepageHighlights(current => ({ ...current, title: event.target.value }))} />
+                    </label>
+                    <div className="homepage-highlights-admin__grid">
+                      {homepageHighlights.items.map((item, index) => (
+                        <article className="homepage-highlights-admin__card" key={index}>
+                          <label>Figure
+                            <input aria-label={`Highlight ${index + 1} value`} maxLength={18} value={item.value} onChange={event => updateHomepageHighlight(index, 'value', event.target.value)} />
+                          </label>
+                          <label>Label
+                            <input aria-label={`Highlight ${index + 1} label`} maxLength={48} value={item.label} onChange={event => updateHomepageHighlight(index, 'label', event.target.value)} />
+                          </label>
+                          <label>Short description
+                            <textarea aria-label={`Highlight ${index + 1} detail`} maxLength={110} value={item.detail} onChange={event => updateHomepageHighlight(index, 'detail', event.target.value)} />
+                          </label>
+                        </article>
+                      ))}
+                    </div>
+                    <label>Snapshot note
+                      <input aria-label="Homepage highlights note" maxLength={140} value={homepageHighlights.note} onChange={event => setHomepageHighlights(current => ({ ...current, note: event.target.value }))} />
+                    </label>
+                    <div className="homepage-highlights-admin__actions">
+                      <button className="primary" type="button" onClick={() => void saveHomepageHighlights()} disabled={settingsSaving !== null}>
+                        {settingsSaving === 'homepageHighlights' ? 'Saving highlights…' : 'Save homepage highlights'}
+                      </button>
+                      <span className="homepage-highlights-admin__hint">Only the public homepage section is updated. The values are not linked to live analytics.</span>
+                    </div>
+                  </section>
+                  </>
                 )}
                 <p className="system-settings-footnote">Content publishing remains available in its own manager tabs. These settings do not grant admin access; server-side Google-account authorization remains required.</p>
               </section>
@@ -3308,6 +3408,23 @@ function App() {
           </div>
         </section>
 
+        <section className="homepage-highlights" aria-labelledby="homepage-highlights-title">
+          <div className="homepage-highlights__heading">
+            <span className="homepage-highlights__eyebrow">{homepageHighlights.eyebrow}</span>
+            <h2 id="homepage-highlights-title">{homepageHighlights.title}</h2>
+          </div>
+          <div className="homepage-highlights__grid">
+            {homepageHighlights.items.map((item, index) => (
+              <article className="homepage-highlights__item" key={index}>
+                <strong className="homepage-highlights__value">{item.value}</strong>
+                <h3>{item.label}</h3>
+                <p>{item.detail}</p>
+              </article>
+            ))}
+          </div>
+          <p className="homepage-highlights__note">{homepageHighlights.note}</p>
+        </section>
+
         <section className="section discovery-section" id="discover">
           <div className="section-head">
             <div>
@@ -3436,18 +3553,31 @@ function App() {
           </section>
         )}
 
-        {visibleUpdates.length > 0 && (
-          <section className="section newsroom-preview">
-            <div className="section-head">
-              <div>
-                <span className="kicker">📰 LATEST UPDATES</span>
-                <h2>What changed recently.</h2>
-              </div>
-              <p>
-                Admission, scholarship, examination and education updates
-                published by EDUKEN.
-              </p>
+        <section className="section newsroom-preview" id="updates">
+          <div className="section-head">
+            <div>
+              <span className="kicker">📰 LATEST UPDATES</span>
+              <h2>What changed recently.</h2>
             </div>
+            <p>
+              Admission, scholarship, examination and education updates
+              published by EDUKEN.
+            </p>
+          </div>
+          <div className="filters update-filters" role="group" aria-label="Filter educational updates">
+            {['All updates', 'JAMB & Examinations', 'Admissions', 'Scholarships', 'Universities & Institutions', 'Jobs & Internships', 'Educational News'].map(filter => (
+              <button
+                type="button"
+                key={filter}
+                className={updateFilter === filter ? 'active' : ''}
+                aria-pressed={updateFilter === filter}
+                onClick={() => setUpdateFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+          {visibleUpdates.length > 0 ? (
             <div className="newsroom-grid">
               {visibleUpdates.slice(0, 3).map(x => (
                 <article className="newsroom-card" key={x.id}>
@@ -3465,15 +3595,17 @@ function App() {
                       Official Source <ArrowRight size={14} />
                     </a>
                   ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
+                    <a href="/newsroom">
+                      Open in newsroom <ArrowRight size={14} />
                     </a>
                   )}
                 </article>
               ))}
             </div>
-          </section>
-        )}
+          ) : (
+            <p className="search-empty">{loading ? 'Loading the latest education updates…' : 'No published updates are available right now. Visit the newsroom for the latest information.'}</p>
+          )}
+        </section>
 
         <section className="section journey-section">
           <div className="section-head">
@@ -3858,61 +3990,15 @@ function App() {
           </form>
         </section>
 
-        <section className="section" id="updates">
-          <div className="section-head">
-            <div>
-              <span className="kicker">📰 EDUKEN NEWSROOM</span>
-              <h2>Stay informed. Stay ahead.</h2>
-            </div>
-            <p>
-              Important updates explained clearly, with source context where
-              available.
-            </p>
+        <section className="section newsroom-cta">
+          <div className="newsroom-cta__copy">
+            <span className="kicker">📰 EDUKEN NEWSROOM</span>
+            <h2>Stay informed. Stay ahead.</h2>
+            <p>Browse the full newsroom for admissions, scholarships, examination and education updates, with source context where available.</p>
           </div>
-          <div className="filters update-filters" role="group" aria-label="Filter educational updates">
-            {['All updates', 'JAMB & Examinations', 'Admissions', 'Scholarships', 'Universities & Institutions', 'Jobs & Internships', 'Educational News'].map(filter => (
-              <button
-                type="button"
-                key={filter}
-                className={updateFilter === filter ? 'active' : ''}
-                aria-pressed={updateFilter === filter}
-                onClick={() => setUpdateFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-          <div className="update-grid">
-            {visibleUpdates.map((x, i) => (
-              <article className="update-card" key={x.id}>
-                <div className={'update-image u' + (i % 3)}>
-                  <span>{x.category || 'Update'}</span>
-                </div>
-                <small>EDUKEN UPDATE • {x.date || 'Recent'}</small>
-                <h3>{x.title}</h3>
-                <RichContent text={x.body || 'Open this update for more information.'} title={x.title} className="rich-content update-rich-content" />
-                {x.verified ? (
-                  <span className="verified-pill inline-pill">
-                    <CheckCircle2 size={14} aria-hidden="true" /> Verified by EDUKEN
-                  </span>
-                ) : x.sourceUrl ? (
-                  <span className="source-pill inline-pill">
-                    Source available
-                  </span>
-                ) : null}
-                {x.sourceUrl ? (
-                  <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                    View Source <ArrowRight size={14} />
-                  </a>
-                ) : (
-                  <a href="#updates">
-                    Browse updates <ArrowRight size={14} />
-                  </a>
-                )}
-              </article>
-            ))}
-          </div>
-          {!loading && visibleUpdates.length === 0 ? <p className="search-empty">No published updates match this category yet. Check another category or return later.</p> : null}
+          <a className="primary" href="/newsroom">
+            Browse all education updates <ArrowRight size={16} />
+          </a>
         </section>
 
         <section className="trust-section" id="about">
@@ -3939,24 +4025,7 @@ function App() {
               </span>
             </div>
           </div>
-          <div className="stats">
-            <div>
-              <strong>01</strong>
-              <span>Trusted plug</span>
-            </div>
-            <div>
-              <strong>∞</strong>
-              <span>Opportunities to discover</span>
-            </div>
-            <div>
-              <strong>24/7</strong>
-              <span>Information access</span>
-            </div>
-            <div>
-              <strong>E+K</strong>
-              <span>Education + Knowledge</span>
-            </div>
-          </div>
+          
         </section>
 
         <section id="faq" className="faq section">
