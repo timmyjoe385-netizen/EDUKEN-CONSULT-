@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseCsv } from "../scripts/cbt-bank-validation.mjs";
-import { getDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
 
 const file = new URL("../content/cbt/staging/2026-12-04/physics-hard-pilot-50.csv", import.meta.url);
 const rows = parseCsv(readFileSync(file, "utf8"));
@@ -21,10 +20,10 @@ test("Physics pilot has 50 complete original questions", () => {
   }
 });
 
-test("Physics pilot follows the approved 5/20/55/20 difficulty mix", () => {
+test("Physics pilot follows the current no-easy expansion target", () => {
   const actual = Object.fromEntries(["easy","medium","hard","very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
-  assert.deepEqual(actual, getDifficultyTargets(50));
-  assert.deepEqual(actual, { easy: 3, medium: 10, hard: 27, very_hard: 10 });
+  assert.deepEqual(actual, { easy: 0, medium: 13, hard: 27, very_hard: 10 });
+  assert.ok(rows.every(question => question.difficulty !== "easy"), "Hard pilot must not contain easy questions.");
 });
 
 test("Physics pilot has varied syllabus coverage and balanced answer positions", () => {
@@ -33,4 +32,11 @@ test("Physics pilot has varied syllabus coverage and balanced answer positions",
   assert.ok(new Set(rows.map(q => q.topic)).size >= 12);
   const answerCounts = Object.fromEntries(["A","B","C","D"].map(k => [k, rows.filter(q => q.correct_option === k).length]));
   assert.deepEqual(answerCounts, { A: 13, B: 13, C: 12, D: 12 });
+});
+
+
+test("Physics medium items use contextual stems and explanatory reasoning", () => {
+  const medium = rows.filter(q => q.difficulty === "medium");
+  assert.equal(medium.length, 13);
+  assert.ok(medium.every(q => q.question_text.length >= 75 && q.explanation.length >= 50));
 });
