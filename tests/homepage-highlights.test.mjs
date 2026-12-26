@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_HOMEPAGE_HIGHLIGHTS, normalizeHomepageHighlights } from "../supabase/functions/eduken-api/homepage-highlights.mjs";
+import { DEFAULT_HOMEPAGE_HIGHLIGHTS, normalizeHomepageHighlights } from "../supabase/functions/eduken-homepage-preview/homepage-highlights.mjs";
 
 test("homepage highlights fall back to grounded static defaults", () => {
   assert.deepEqual(normalizeHomepageHighlights(null), DEFAULT_HOMEPAGE_HIGHLIGHTS);
