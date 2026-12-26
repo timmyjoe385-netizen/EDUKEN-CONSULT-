@@ -7,7 +7,7 @@ assert.ok(base && key, "Isolated CBT test URL and publishable key must be config
 
 // Subject counts are public aggregates only; no question text or answer keys are returned.
 {
-  const response = await fetch(endpoint + "/api/cbt/question-counts", { headers: { apikey: key } });
+  const response = await fetch(base + "/functions/v1/cbt-question-counts", { headers: { apikey: key } });
   assert.equal(response.status, 200, "Published CBT subject counts should be readable.");
   const payload = await response.json();
   assert.ok(payload.counts && typeof payload.counts === "object" && !Array.isArray(payload.counts));
