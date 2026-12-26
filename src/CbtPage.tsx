@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, Calculator, CheckCircle2, Clock3, Flag, GraduationCap, RotateCcw, ShieldCheck, Target, X } from 'lucide-react';
 import './cbt.css';
-import { api } from './lib/api';
+import { api, getCbtQuestionCounts } from './lib/api';
 import StudentArena from './StudentArena';
 import CbtIdentityGate from './CbtIdentityGate';
 import WoundsToWingsReader from './WoundsToWingsReader';
@@ -165,11 +165,11 @@ export default function CbtPage() {
     let active = true;
     Promise.allSettled([
       api.get('/api/cbt/questions'),
-      api.get('/api/cbt/question-counts'),
+      getCbtQuestionCounts(),
     ]).then(([questionsResult, countsResult]) => {
       if (!active) return;
       if (countsResult.status === 'fulfilled') {
-        const rawCounts = countsResult.value.data?.counts;
+        const rawCounts = countsResult.value;
         if (rawCounts && typeof rawCounts === 'object' && !Array.isArray(rawCounts)) {
           setPublishedQuestionCounts(Object.fromEntries(Object.entries(rawCounts).map(([subject, count]) => {
             const parsed = Number(count);
