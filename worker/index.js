@@ -331,7 +331,7 @@ async function analyticsSummary(request, env) {
 }
 
 const SITEMAP_ORIGIN = "https://eduken-consult.timmyjoe385.workers.dev";
-const SITEMAP_PATHS = ["/", "/admissions", "/opportunities", "/scholarships", "/jobs-internships", "/school-updates", "/education-news", "/jamb-news", "/newsroom", "/services", "/cbt", "/aggregate-calculator", "/faqs"];
+const SITEMAP_PATHS = ["/", "/admissions", "/opportunities", "/scholarships", "/jobs-internships", "/school-updates", "/education-news", "/jamb-news", "/newsroom", "/services", "/cbt", "/aggregate-calculator", "/faqs", "/guides-resources"];
 
 function xmlEscape(value) {
   return String(value ?? "").replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
