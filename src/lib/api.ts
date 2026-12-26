@@ -210,7 +210,13 @@ const request = async (
     window.location.origin !== 'https://eduken-consult.timmy385.workers.dev' &&
     SUPABASE_URL !== PRODUCTION_SUPABASE_URL &&
     /^\/api\/(?:admin\/)?cbt(?:\/|$)/.test(path);
-  if (!isolatedCbtTestWrite && shouldBlockWrite(window.location.origin, method, {
+  // Only the admin homepage-settings write is enabled on the dedicated preview
+  // Supabase project. All other non-CBT writes keep the normal safety guard.
+  const isolatedHomepageSettingsWrite =
+    Boolean(HOMEPAGE_SETTINGS_FUNCTION) &&
+    path === '/api/admin/system-settings' &&
+    method === 'PUT';
+  if (!isolatedCbtTestWrite && !isolatedHomepageSettingsWrite && shouldBlockWrite(window.location.origin, method, {
     supabaseUrl: SUPABASE_URL,
     allowTestWrites: ALLOW_TEST_WRITES,
   })) {
