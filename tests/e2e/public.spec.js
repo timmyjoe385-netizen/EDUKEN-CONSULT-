@@ -171,7 +171,7 @@ test('scheduled payment notification processor is secret-protected and retries o
   const route = handler.slice(start, end);
   expect(route).toContain('Deno.env.get("PAYMENT_NOTIFICATIONS_CRON_SECRET")');
   expect(route).toContain('cronSecret.length < 32');
-  expect(route).toContain('req.headers.get("Authorization") !== "Bearer " + cronSecret');
+  expect(route).toContain('req.headers.get("X-EDUKEN-Cron-Secret") !== cronSecret');
   expect(route).toContain('.from("payment_notification_deliveries")');
   expect(route).toContain('.eq("status", "pending")');
   expect(route).toContain('.limit(25)');
