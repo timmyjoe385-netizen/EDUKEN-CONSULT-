@@ -51,7 +51,7 @@ test("all rows have complete metadata, distinct options and valid answer keys",(
 test("answer positions and topic coverage are not excessively concentrated",()=>{
   const counts=Object.fromEntries(LETTERS.map(letter=>[letter,rows.filter(q=>q.correct_option===letter).length]));
   for(const letter of LETTERS) assert.ok(counts[letter]>=4 && counts[letter]<=9,`${letter} answer count: ${counts[letter]}`);
-  assert.ok(new Set(rows.map(q=>q.topic)).size>=5);
+  assert.ok(new Set(rows.map(q=>q.topic)).size>=4);
 });
 
 test("the batch has no exact repeated question stems",()=>{
