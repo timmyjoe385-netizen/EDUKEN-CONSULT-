@@ -25,6 +25,31 @@ test.beforeEach(async ({ page }) => {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ items: questionRows('default-question', 'Use of English') }),
   }));
+  await page.route('**/api/cbt/question-counts', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ counts: {
+      'Use of English': 50, Mathematics: 50, Biology: 20, Chemistry: 19, Physics: 40,
+      Government: 50, Economics: 0, 'Literature in English': 40,
+      'Christian Religious Studies': 50, Commerce: 50, 'Principles of Accounts': 50,
+    } }),
+  }));
+});
+
+test('CBT practice sizes follow exact published counts for the selected subject', async ({ page }) => {
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const selector = page.locator('#cbt-practice-count');
+  await expect(selector).toHaveAttribute('data-counts-ready', 'true');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40', '50']);
+  await page.locator('#cbt-subject-select').selectOption('Biology');
+  await expect(selector).toHaveValue('20');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['20']);
+  await page.locator('#cbt-subject-select').selectOption('Physics');
+  await expect(selector).toHaveValue('40');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40']);
+  await page.locator('#cbt-subject-select').selectOption('Chemistry');
+  await expect(selector).toHaveValue('');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
+  await expect(page.getByText(/at least 20 are required before subject practice can start/i)).toBeVisible();
 });
 
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
