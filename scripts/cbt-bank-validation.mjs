@@ -1,4 +1,4 @@
-import { getDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
+import { getExpansionDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
 
 const REQUIRED = ["subject","topic","question_text","option_A","option_B","option_C","option_D","correct_option","explanation","difficulty","source_type","source_name","provenance_notes","licensing_notes"];
 const CANONICAL = new Set(["Christian Religious Studies","Commerce","Principles of Accounts"]);
@@ -64,7 +64,7 @@ export function validateNewSubjectBank(rows,{expectedPerSubject=200,existingRows
     const topicCount=topics.get(subject)?.size||0;
     if(topicCount<(subject==="Christian Religious Studies"?25:subject==="Commerce"?12:14))errors.push({code:"weak_topic_coverage",subject,topicCount});
     const d=difficulties.get(subject)||{};
-    const expectedDifficulty=getDifficultyTargets(expectedPerSubject);
+    const expectedDifficulty=getExpansionDifficultyTargets(expectedPerSubject);
     for(const level of ["easy","medium","hard","very_hard"]){
       if((d[level]||0)!==expectedDifficulty[level])errors.push({code:"wrong_difficulty_distribution",subject,level,actual:d[level]||0,expected:expectedDifficulty[level]});
     }
