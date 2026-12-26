@@ -51,7 +51,7 @@
 | `9ecc414c-f8f0-43a6-a51f-f32aeb03b176` | Phonology | REWRITE | Photograph stress is a simple lexical stress item; contrast related forms (photograph/photography/photographic) without giving away the pattern. |
 | `f429aa6f-8c05-4dc3-92f0-910981fc6be0` | Vocabulary | REWRITE OR REPLACE | “Arsonist” is a direct definition recall item and may be too specialised; use a more syllabus-relevant contextual vocabulary item. |
 | `4ccd0125-f9a4-4863-81c8-24679d63d6d5` | Sentence structure | REWRITE | Relative-clause recognition is direct; test restrictive/non-restrictive meaning or antecedent clarity. |
-| `9ecc414c-f8f0-43a6-a51f-f32aeb03b176` | Phonology | REPLACE WITH DISTINCT STRESS ITEM | If the photograph item is retained after rewrite, do not also use another simple lexical-stress recall item for the same limited construct. |
+| `6868fc5d-9e2c-46d3-816c-5a51cd6c3de5` | Phrases | REWRITE | The infinitive phrase as subject is direct recognition; embed it in a more demanding sentence and test function against a competing clause/phrase role. |
 
 ## Items excluded from this 39-row shortlist
 
