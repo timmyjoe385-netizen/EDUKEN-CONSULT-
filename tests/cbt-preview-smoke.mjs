@@ -132,6 +132,7 @@ try {
   await subjectSelect.selectOption("Economics");
   assert.equal(await subjectSelect.inputValue(), "Economics", "The practice subject selector must update its selected value.");
   await subjectSelect.selectOption("Use of English");
+  await page.waitForFunction(() => document.querySelector("#cbt-practice-count")?.getAttribute("data-counts-ready") === "true", { timeout: 15_000 });
   assert.deepEqual(await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value)), ["40", "50"], "Practice counts must enforce the 40-question minimum.");
   console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
 } finally {
