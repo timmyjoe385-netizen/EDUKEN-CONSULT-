@@ -279,6 +279,7 @@ function App() {
       '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
       '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
+      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
     };
     const subjectPageMeta = CBT_SUBJECT_PAGES.find((item) => path === `/cbt/${item.slug}`);
     const meta = subjectPageMeta ? { title: subjectPageMeta.seoTitle, description: subjectPageMeta.seoDescription } : pages[path] || pages['/'];
