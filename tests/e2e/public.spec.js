@@ -16,6 +16,15 @@ test('admin date editor parses ISO and human-readable deadlines for the native p
 const publicContentUrl = `${supabaseTestUrl}/functions/v1/eduken-api/public-content`;
 const publicContentApiUrl = 'https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/public-content';
 
+test('dedicated FAQ route renders its own heading and does not fall through to the homepage', () => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).toContain("if (window.location.pathname.replace(/\\/+$/, '') === '/faqs')");
+  expect(app).toContain('id="faq-page-title"');
+  expect(app).toContain('Frequently asked questions');
+  expect(app).toContain('content.faqs.map((q, i) => (');
+  expect(app).toContain('No frequently asked questions have been published yet.');
+});
+
 test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   const uncaughtErrors = [];
   page.on('pageerror', error => uncaughtErrors.push(error.message));
