@@ -134,9 +134,10 @@ try {
   await subjectSelect.selectOption("Use of English");
   await page.waitForFunction(() => document.querySelector("#cbt-practice-count")?.getAttribute("data-counts-ready") === "true", { timeout: 15_000 });
   const practiceOptions = await page.locator("#cbt-practice-count option").evaluateAll(options => options.map(option => option.value));
-  assert.ok(["", "20", "40", "40,50"].includes(practiceOptions.join(",")), "Practice options must match the verified published-count thresholds (none below 20, 20 below 40, 40 below 50, or 40 and 50 at 50+).");
+  assert.ok(["", "40", "40,50"].includes(practiceOptions.join(",")), "Subject practice must offer only 40 questions, 40 and 50 questions, or no option below the 40-question minimum.");
   if (practiceOptions.length === 1 && practiceOptions[0] === "") {
-    assert.match(await page.locator(".cbt-subject-section").innerText(), /at least 20 are required/i, "Subjects with fewer than 20 published questions must explain why practice is unavailable.");
+    assert.match(await page.locator(".cbt-subject-section").innerText(), /at least 40 are required/i, "Subjects with fewer than 40 published questions must explain why practice is unavailable.");
+    assert.equal(await page.locator(".cbt-subject-picker button.cbt-primary-button").isDisabled(), true, "Subject practice must remain disabled below 40 published questions.");
   }
   console.log("Live CBT preview browser smoke passed: real question fetch, hidden answer key, mandatory identity gate, anonymous start prevention, count selector options and subject switching.");
 } finally {
