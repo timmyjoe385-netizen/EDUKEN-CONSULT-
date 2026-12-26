@@ -29,6 +29,24 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
 });
 
+test('Guides & Resources directory loads and links to existing EDUKEN destinations', async ({ page }) => {
+  const response = await page.goto('/guides-resources', { waitUntil: 'domcontentloaded' });
+  expect(response, 'Guides & Resources should return a document response').not.toBeNull();
+  expect(response.status(), 'Guides & Resources should return HTTP 200').toBe(200);
+  await expect(page).toHaveTitle(/Guides & Resources/i);
+  await expect(page.getByRole('heading', { level: 1, name: 'Guides & Resources' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admissions & JAMB' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Admission updates and guidance/ })).toHaveAttribute('href', '/admissions');
+  await expect(page.getByRole('link', { name: /JAMB and UTME preparation/ })).toHaveAttribute('href', '/cbt');
+  await expect(page.getByRole('link', { name: /EDUKEN Academy and CBT/ })).toHaveAttribute('href', '/my-eduken');
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveAttribute('href', '/scholarships');
+  await expect(page.getByRole('link', { name: /Jobs and internships/ })).toHaveAttribute('href', '/jobs-internships');
+  await expect(page.getByRole('link', { name: /Frequently asked questions/ })).toHaveAttribute('href', '/faqs');
+  await page.getByRole('textbox', { name: 'Search guides and resources' }).fill('aggregate');
+  await expect(page.getByRole('link', { name: /Admission aggregate calculator/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveCount(0);
+});
+
 test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
   expect(CBT_SUBJECT_PAGES).toHaveLength(11);
 
@@ -339,17 +357,19 @@ test('verified admission and update cards display the prominent EDUKEN badge', a
   await expect(admissionBadge).toContainText('Verified by EDUKEN');
   await expect(admissionBadge.locator('svg')).toBeVisible();
 
-  const updateCard = page.locator('.newsroom-card').filter({
+  const badgeStyle = await admissionBadge.evaluate(element => {
+    const style = window.getComputedStyle(element);
+    return { fontWeight: Number(style.fontWeight), borderWidth: style.borderTopWidth };
+  });
+
+  await page.goto('/newsroom', { waitUntil: 'domcontentloaded' });
+  const updateCard = page.locator('.update-card').filter({
     has: page.getByRole('heading', { name: 'Verified Update Fixture' }),
   });
   const updateBadge = updateCard.locator('.verified-pill');
   await expect(updateBadge).toContainText('Verified by EDUKEN');
   await expect(updateBadge.locator('svg')).toBeVisible();
 
-  const badgeStyle = await admissionBadge.evaluate(element => {
-    const style = window.getComputedStyle(element);
-    return { fontWeight: Number(style.fontWeight), borderWidth: style.borderTopWidth };
-  });
   expect(badgeStyle.fontWeight, 'verification label should be bold').toBeGreaterThanOrEqual(700);
   expect(badgeStyle.borderWidth, 'verification badge should have a thick visible border').toBe('2px');
 });
@@ -740,7 +760,7 @@ test('mobile navigation opens and closes accessibly', async ({ page }) => {
 
   const navigation = page.locator('#primary-navigation');
   await expect(navigation).toBeVisible();
-  await navigation.getByRole('link', { name: 'Admissions' }).click();
+  await navigation.locator('a[href="/admissions"]').click();
   await expect.poll(() => page.locator('body').evaluate(element => element.style.overflow)).toBe(originalBodyOverflow);
   await expect(page).toHaveURL(/\/admissions$/);
   // Shared navigation remains mounted on every public route; the drawer closes after navigation.

@@ -5781,3 +5781,145 @@ html[data-theme="dark"] .admin-shortcut-copy small,html[data-theme="dark"] .admi
 html[data-theme="dark"] .admin-shortcut-mark { background:#183d2b; color:#b9e8d0; }
 html[data-theme="dark"] .admin-overview-note { background:#10251d; border-color:#294438; }
 html[data-theme="dark"] .admin-overview-note strong { color:#b9e8d0; }
+
+
+/* Mobile footer repair: keep all four footer groups reachable after the footer update. */
+@media (max-width: 620px) {
+  .site .footer-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+  .site .footer-main > div {
+    display: grid !important;
+    align-content: start;
+    min-width: 0;
+  }
+  .site .footer-main > div:first-child {
+    grid-column: 1 / -1;
+  }
+  .site .footer-main a {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Mobile service-request polish: prevent long labels and modal controls from
+   exceeding narrow viewports, including phones with a visible browser toolbar. */
+.site .general-service-card,
+.site .general-service-card__topline,
+.site .general-service-card__footer {
+  min-width: 0;
+}
+.site .general-service-card h3,
+.site .general-service-card p,
+.site .general-service-card__category,
+.site .general-service-card__footer strong {
+  overflow-wrap: anywhere;
+}
+.site .general-service-card__footer .primary {
+  min-height: 46px;
+  white-space: normal;
+  line-height: 1.35;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] {
+  box-sizing: border-box;
+  width: min(100%, 520px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  padding: clamp(16px, 4vw, 22px) !important;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] > div:first-child,
+.site [role="dialog"][aria-labelledby="service-request-title"] > div:first-child > div {
+  min-width: 0;
+}
+.site [role="dialog"][aria-labelledby="service-request-title"] h2,
+.site [role="dialog"][aria-labelledby="service-request-title"] p {
+  overflow-wrap: anywhere;
+}
+.site .service-request-form,
+.site .service-request-form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.site .service-request-form input,
+.site .service-request-form select,
+.site .service-request-form textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.site .service-request-form button {
+  min-height: 46px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+@media (max-width: 480px) {
+  .site .general-service-card {
+    padding: 17px;
+  }
+  .site .general-service-card__topline {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .site [role="dialog"][aria-labelledby="service-request-title"] {
+    max-height: calc(100dvh - 16px) !important;
+  }
+  .site .service-request-form > div:last-of-type {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .site .service-request-form > div:last-of-type button {
+    width: 100%;
+  }
+}
+
+/* Public email-alert signup: accessible tap targets and predictable mobile sizing. */
+.site .email-alert-form {
+  width: 100%;
+  min-width: 0;
+}
+.site .email-alert-form > label {
+  min-width: 0;
+}
+.site .email-alert-form > label > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+.site .email-alert-topics {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.site .email-alert-topic {
+  min-height: 40px;
+  cursor: pointer;
+}
+.site .email-alert-topic input[type="checkbox"] {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: #246344;
+}
+.site .email-alert-submit {
+  min-height: 48px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+@media (max-width: 560px) {
+  .site .email-alert-form {
+    gap: 13px !important;
+  }
+  .site .email-alert-topics {
+    padding: 13px !important;
+    gap: 7px !important;
+  }
+  .site .email-alert-topic {
+    min-height: 44px;
+    align-items: center;
+  }
+  .site .email-alert-submit {
+    width: 100%;
+    justify-content: center;
+  }
+}

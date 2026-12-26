@@ -96,8 +96,7 @@ test('homepage discovery cards lead to their advertised sections and pages', asy
     ['Educational News', '/education-news', /Educational News/i],
     ['School Updates', '/school-updates', /School & Institution Updates/i],
     ['Internships & Jobs', '/jobs-internships', /Internships & Jobs/i],
-    ['Skills & Training', '/opportunities', /Find opportunities that move you forward/i],
-    ['More Services', '/services', /Educational support, made easier/i],
+    ['Guides & Resources', '/guides-resources', /Guides & Resources/i],
   ];
   for (const [label, url, heading] of checks) {
     await page.goto('/');
@@ -115,6 +114,24 @@ test('homepage discovery cards lead to their advertised sections and pages', asy
   await page.locator('.discovery-card').filter({ has: page.getByText('Educational Consultation', { exact: true }) }).click();
   await expect(page).toHaveURL(/#contact$/);
   await expect(page.locator('#contact h2')).toContainText('your next move');
+});
+
+test('Ask EDUKEN AI is discoverable on mobile and opens the existing assistant', async ({ page }) => {
+  await mockPublicContent(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Need help finding your next step?' })).toBeVisible();
+  await expect(page.getByText('Google sign-in required to start a chat.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  const aiNavigationLink = page.locator('#primary-navigation a[href="/my-eduken#ask-eduken"]');
+  await expect(aiNavigationLink).toContainText('Ask EDUKEN AI');
+  await aiNavigationLink.click();
+
+  await expect(page).toHaveURL(/\/my-eduken#ask-eduken$/);
+  const assistant = page.locator('#ask-eduken');
+  await expect(assistant).toBeVisible();
+  await expect(assistant.getByRole('heading', { name: 'Need help understanding what is published?' })).toBeVisible();
 });
 
 test('category quick links and breadcrumb return to the correct destination', async ({ page }) => {

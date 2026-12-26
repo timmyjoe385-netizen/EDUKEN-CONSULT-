@@ -43,6 +43,7 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
+const GuidesResourcesPage = lazy(() => import('./GuidesResourcesPage'));
 const FaqsPage = lazy(() => import('./FaqsPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
@@ -276,6 +277,7 @@ function App() {
       '/education-news': { title: 'Educational News & Updates | EDUKEN CONSULT', description: 'Stay informed with educational news and important student-focused announcements.' },
       '/jamb-news': { title: 'JAMB & UTME Updates | EDUKEN CONSULT', description: 'Follow JAMB, UTME, examination and registration updates for candidates.' },
       '/newsroom': { title: 'EDUKEN Newsroom — Education Updates | EDUKEN CONSULT', description: 'Read education updates, admission notices and student-focused news published by EDUKEN CONSULT.' },
+      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical student guides, admission tools, learning resources and educational support from EDUKEN CONSULT.' },
       '/services': { title: 'JAMB & Educational Services | EDUKEN CONSULT', description: 'Explore JAMB registration support, document services and educational guidance from EDUKEN CONSULT.' },
       '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
@@ -407,6 +409,8 @@ function App() {
         <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
+        <a href="/guides-resources" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Guides &amp; Resources</strong><small>Practical student guides, tools and learning resources.</small></span></a>
+        <a href="/my-eduken#ask-eduken" onClick={() => setMenu(false)}><Sparkles size={19} /><span><strong>Ask EDUKEN AI</strong><small>Get help with admissions, scholarships and opportunities.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
@@ -424,12 +428,13 @@ function App() {
       </nav>
       <nav id="desktop-primary-navigation" className="desktop-primary-links" aria-label="Main navigation">
         <a href="/">Home</a>
-        <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
         <a href="/aggregate-calculator">Aggregate Calculator</a>
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
         <a href="/newsroom">Newsroom</a>
+        <a href="/guides-resources">Guides &amp; Resources</a>
+        <a href="/my-eduken#ask-eduken">Ask EDUKEN AI</a>
         <div className="desktop-services-menu">
           <button type="button" className="desktop-services-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
             JAMB Services <ChevronDown size={14} />
@@ -1095,10 +1100,11 @@ function App() {
       content.opportunities
         .map(item => ({
           item,
-          time: new Date(String(item.deadline || '')).getTime(),
+          time: opportunityDeadlineTime(item.deadline),
         }))
         .filter(
           x =>
+            !isPlaceholderOpportunity(x.item) &&
             !featuredOpportunityIds.has(String(x.item.id)) &&
             opportunityStatus(x.item) !== 'Closed' &&
             Number.isFinite(x.time) &&
@@ -1108,7 +1114,7 @@ function App() {
         .sort((a, b) => a.time - b.time)
         .map(x => x.item)
         .slice(0, 4),
-    [content.opportunities]
+    [content.opportunities, featuredOpportunityIds]
   );
 
   const featuredOpps = useMemo(
@@ -2958,6 +2964,16 @@ function App() {
     );
   }
 
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
+  }
+
   if (window.location.pathname.replace(/\/+$/, '') === '/opportunities') {
     return (
       <div className="site opportunities-route">
@@ -3128,7 +3144,7 @@ function App() {
                       <p className="services-page-requirements"><strong>Who can request:</strong> Candidates who need this service and meet any requirements listed below.</p>
                       {requirements ? <p className="services-page-requirements"><strong>Before you request:</strong> {requirements}</p> : <p className="services-page-requirements">No additional requirements are listed. EDUKEN will confirm any information needed after your enquiry.</p>}
                       <div className="services-page-card__meta">
-                        <strong>{hasPrice ? '₦' + price.toLocaleString('en-NG') : 'Price not set'}</strong>
+                        <strong>{hasPrice ? '₦' + price.toLocaleString('en-NG') : 'Confirm price before requesting'}</strong>
                         <span>{available ? 'Available' : 'Currently unavailable'}</span>
                       </div>
                       <button type="button" className="primary" disabled={!available} onClick={() => { if (!auth.isGoogleSignedIn()) { setServicesCustomerSignInMessage(''); setServicesCustomerSignInOpen(true); return; } setSelectedService(service); setServiceForm({}); }}>
@@ -3330,13 +3346,13 @@ function App() {
               { title: 'Internships & Jobs', description: 'Explore work experience and career opportunities.', href: '/jobs-internships', icon: BriefcaseBusiness, tone: 'green' },
               { title: 'Educational Consultation', description: 'Get guidance when you need personal support.', href: '#contact', icon: MessageCircle, tone: 'mint' },
               { title: 'Student Assistant', description: 'Get step-by-step help using EDUKEN CONSULT.', href: '#student-guide', icon: Sparkles, tone: 'green' },
-              { title: 'Skills & Training', description: 'Find learning programmes and skills opportunities.', href: '/opportunities', icon: Laptop, tone: 'green' },
-              { title: 'More Services', description: 'Explore other approved EDUKEN services.', href: '/services', icon: Plus, tone: 'mint' },
+
+              { title: 'Guides & Resources', description: 'Find practical student guides, useful tools and learning resources.', href: '/guides-resources', icon: BookOpen, tone: 'mint' },
             ].map(card => {
               const Icon = card.icon;
               return (
                 <a
-                  className={card.title === 'More Services' ? 'discovery-card discovery-card--wide' : 'discovery-card'}
+                  className="discovery-card"
                   href={card.href}
                   key={card.title}
                   onClick={() => { if (card.title === 'Student Assistant') window.dispatchEvent(new CustomEvent('eduken-open-student-guide')); if ('filter' in card && card.filter) setOppFilter(card.filter); if ('updateFilter' in card && card.updateFilter) setUpdateFilter(card.updateFilter); }}
@@ -3353,7 +3369,19 @@ function App() {
           </div>
         </section>
 
-
+        <section className="section pale ask-eduken-discovery" id="ask-eduken-intro" aria-labelledby="ask-eduken-intro-title">
+          <div className="section-head">
+            <div>
+              <span className="kicker">ASK EDUKEN AI</span>
+              <h2 id="ask-eduken-intro-title">Need help finding your next step?</h2>
+            </div>
+            <p>Ask about admissions, scholarships, JAMB, jobs and other educational information. Sign in with Google to chat with EDUKEN AI.</p>
+          </div>
+          <div className="services-page-actions">
+            <a className="primary" href="/my-eduken#ask-eduken">Ask EDUKEN AI <ArrowRight size={17} /></a>
+            <span>Google sign-in required to start a chat.</span>
+          </div>
+        </section>
 
         {featuredOpps.length > 0 && (
           <section className="section spotlight-section" id="featured">
@@ -3438,44 +3466,6 @@ function App() {
           </section>
         )}
 
-        {visibleUpdates.length > 0 && (
-          <section className="section newsroom-preview">
-            <div className="section-head">
-              <div>
-                <span className="kicker">📰 LATEST UPDATES</span>
-                <h2>What changed recently.</h2>
-              </div>
-              <p>
-                Admission, scholarship, examination and education updates
-                published by EDUKEN.
-              </p>
-            </div>
-            <div className="newsroom-grid">
-              {visibleUpdates.slice(0, 3).map(x => (
-                <article className="newsroom-card" key={x.id}>
-                  <div className="newsroom-top">
-                    <span className="tag">{x.category || 'Update'}</span>
-                    {x.verified ? (
-                      <span className="verified-pill"><ShieldCheck size={18} strokeWidth={3} aria-hidden="true" /><span>Verified by EDUKEN</span></span>
-                    ) : null}
-                  </div>
-                  <small>{formatPublicDate(x.date) || 'EDUKEN Update'}</small>
-                  <h3>{x.title}</h3>
-                  <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
-                  {x.sourceUrl ? (
-                    <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                      Official Source <ArrowRight size={14} />
-                    </a>
-                  ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
-                    </a>
-                  )}
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
 
         <section className="section journey-section">
           <div className="section-head">
@@ -3799,7 +3789,7 @@ function App() {
                 <h3>{s.name}</h3>
                 {s.description ? <p>{s.description}</p> : null}
                 <div className="general-service-card__footer">
-                  <strong>{s.price !== null && s.price !== undefined && s.price !== '' && Number.isFinite(Number(s.price)) ? '₦' + Number(s.price).toLocaleString('en-NG') : 'Contact for price'}</strong>
+                  <strong>{s.price !== null && s.price !== undefined && s.price !== '' && Number.isFinite(Number(s.price)) ? '₦' + Number(s.price).toLocaleString('en-NG') : 'Enquire for price'}</strong>
                   <button type="button" className="primary" onClick={() => { if (!auth.isGoogleSignedIn()) { setCustomerSignInRequest(current => current + 1); return; } setSelectedService(s); }}>Request this service <ArrowRight size={15} /></button>
                 </div>
               </article>
@@ -4010,15 +4000,15 @@ function App() {
             </div>
             <p>Choose the topics you care about. No account or password required. We only activate alerts after you confirm your email.</p>
           </div>
-          <form onSubmit={submitEmailAlerts} style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
+          <form className="email-alert-form" onSubmit={submitEmailAlerts} style={{ display: 'grid', gap: 16, maxWidth: 760 }}>
             <label htmlFor="email-alert-address" style={{ display: 'grid', gap: 6, fontWeight: 600 }}>
               Email address
               <input id="email-alert-address" type="email" name="email" autoComplete="email" required maxLength={254} value={alertEmail} onChange={e => setAlertEmail(e.target.value)} placeholder="you@example.com" />
             </label>
-            <fieldset style={{ border: '1px solid var(--border, #d9e2dc)', borderRadius: 14, padding: 16, display: 'grid', gap: 12 }}>
+            <fieldset className="email-alert-topics" style={{ border: '1px solid var(--border, #d9e2dc)', borderRadius: 14, padding: 16, display: 'grid', gap: 12 }}>
               <legend style={{ padding: '0 6px', fontWeight: 700 }}>Select at least one category</legend>
               {EMAIL_ALERT_TOPICS.map(([value, label]) => (
-                <label key={value} style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 500 }}>
+                <label className="email-alert-topic" key={value} style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 500 }}>
                   <input
                     type="checkbox"
                     checked={alertTopics.includes(value)}
@@ -4028,7 +4018,7 @@ function App() {
                 </label>
               ))}
             </fieldset>
-            <button className="primary" type="submit" disabled={alertSubmitting || !alertTopics.length}>
+            <button className="primary email-alert-submit" type="submit" disabled={alertSubmitting || !alertTopics.length}>
               {alertSubmitting ? 'Sending confirmation…' : 'Subscribe to free email alerts'} <ArrowRight size={17} />
             </button>
             <p aria-live="polite" role="status" style={{ margin: 0 }}>{alertMessage}</p>
@@ -4213,13 +4203,15 @@ function App() {
             <b>Explore</b>
             <a href="#admissions">Admissions</a>
             <a href="#opportunities">Opportunities</a>
-            <a href="#updates">Updates</a>
+            <a href="/newsroom">Newsroom</a>
+            <a href="/guides-resources">Guides &amp; Resources</a>
           </div>
           <div>
-            <b>Services</b>
-            <a href="#general-services">Consultation</a>
-            <a href="#general-services">Admission Guidance</a>
-            <a href="#general-services">Mentorship</a>
+            <b>Services &amp; Support</b>
+            <a href="#jamb-services">JAMB Services</a>
+            <a href="#general-services">General Services</a>
+            <a href="#contact">Consultation</a>
+            <a href="/my-eduken">My EDUKEN</a>
           </div>
           <div>
             <b>Stay Connected</b>
@@ -4227,13 +4219,12 @@ function App() {
               📢 WhatsApp Channel
             </a>
             <a href={WA} target="_blank" rel="noreferrer">
-              08129811733
+              WhatsApp: 08129811733
             </a>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© 2026 EDUKEN CONSULT. All rights reserved.</span>
-          <span>Privacy Policy • Terms of Service</span>
+          <span>© {new Date().getFullYear()} EDUKEN CONSULT. All rights reserved.</span>
         </div>
       </footer>
       <a className="wa-float" href={WA} target="_blank" rel="noreferrer">
