@@ -111,6 +111,10 @@ export default function PlatformHub({
   const [user, setUser] = useState<any>(null);
   const [saved, setSaved] = useState<Item[]>([]);
   const [tracker, setTracker] = useState<Item[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [trackerLoading, setTrackerLoading] = useState(false);
+  const [savedError, setSavedError] = useState('');
+  const [trackerError, setTrackerError] = useState('');
   const [alerts, setAlerts] = useState<Item[]>([]);
   const [notificationError, setNotificationError] = useState('');
   const [notificationFilter, setNotificationFilter] = useState('all');
@@ -407,6 +411,10 @@ export default function PlatformHub({
       setUser(null);
       setSaved([]);
       setTracker([]);
+      setSavedError('');
+      setTrackerError('');
+      setSavedLoading(false);
+      setTrackerLoading(false);
       setAlerts([]);
       setNotificationError('');
       setUser(null);
@@ -434,6 +442,10 @@ export default function PlatformHub({
       dashboardAccountId.current = accountId;
       setSaved([]);
       setTracker([]);
+      setSavedError('');
+      setTrackerError('');
+      setSavedLoading(false);
+      setTrackerLoading(false);
       setAlerts([]);
       setNotificationError('');
       setUser(null);
@@ -490,6 +502,8 @@ export default function PlatformHub({
       }
     }
 
+    setSavedLoading(true);
+    setTrackerLoading(true);
     const [saves, apps, notices, studentProfile] = await Promise.allSettled([
       api.get('/api/user/saved'),
       api.get('/api/user/tracker'),
@@ -497,8 +511,20 @@ export default function PlatformHub({
       api.get('/api/cbt/student-profile'),
     ]);
     if (requestId !== dashboardRequestId.current || accountId !== (auth.getUser()?.id || '') || !auth.isGoogleSignedIn()) return;
-    if (saves.status === 'fulfilled') setSaved(saves.value.data.items || []);
-    if (apps.status === 'fulfilled') setTracker(apps.value.data.items || []);
+    if (saves.status === 'fulfilled') {
+      setSaved(Array.isArray(saves.value.data?.items) ? saves.value.data.items : []);
+      setSavedError('');
+    } else {
+      setSavedError('Saved opportunities could not be loaded. Check your connection and try again.');
+    }
+    setSavedLoading(false);
+    if (apps.status === 'fulfilled') {
+      setTracker(Array.isArray(apps.value.data?.items) ? apps.value.data.items : []);
+      setTrackerError('');
+    } else {
+      setTrackerError('Your application tracker could not be loaded. Check your connection and try again.');
+    }
+    setTrackerLoading(false);
     if (notices.status === 'fulfilled') {
       setAlerts(Array.isArray(notices.value.data.items) ? notices.value.data.items : []);
       setNotificationError('');
@@ -1091,7 +1117,8 @@ export default function PlatformHub({
       {open === 'saved' && (
         <Drawer title="Saved Opportunities" close={() => setOpen('')}>
           <div className="drawer-list">
-            {saved.length ? (
+            {savedError ? <div className="student-panel-error" role="alert">{savedError} <button type="button" className="secondary" disabled={savedLoading} onClick={() => void refresh()}>{savedLoading ? 'Retrying…' : 'Retry'}</button></div> : null}
+            {savedLoading && saved.length === 0 ? <div className="empty" role="status">Loading saved opportunities…</div> : saved.length ? (
               saved.map(x => (
                 <div className="drawer-item" key={x.id}>
                   <div>
@@ -1121,7 +1148,7 @@ export default function PlatformHub({
                   </button>
                 </div>
               ))
-            ) : (
+            ) : savedError ? null : (
               <div className="empty">No saved opportunities yet.</div>
             )}
           </div>
@@ -1131,7 +1158,8 @@ export default function PlatformHub({
       {open === 'tracker' && (
         <Drawer title="Application Tracker" close={() => setOpen('')}>
           <div className="drawer-list">
-            {tracker.length ? (
+            {trackerError ? <div className="student-panel-error" role="alert">{trackerError} <button type="button" className="secondary" disabled={trackerLoading} onClick={() => void refresh()}>{trackerLoading ? 'Retrying…' : 'Retry'}</button></div> : null}
+            {trackerLoading && tracker.length === 0 ? <div className="empty" role="status">Loading your applications…</div> : tracker.length ? (
               tracker.map(x => (
                 <div className="tracker-row" key={x.id}>
                   <b>{x.title}</b>
@@ -1157,7 +1185,7 @@ export default function PlatformHub({
                   />
                 </div>
               ))
-            ) : (
+            ) : trackerError ? null : (
               <div className="empty">No applications tracked yet.</div>
             )}
           </div>
