@@ -32,4 +32,4 @@ The project owner reports that the Use of English subject reviewer approved all 
 - All 13 Medium items were recalibrated in school, audit, court, report and broadcast contexts. The long /iː/ vowel contrast now uses 'team' to avoid relying on an accent-sensitive example; explanations state the grammar or phonological rule.
 - The revised Medium set contains 13 items; minimum stem length is at least 100 characters and minimum explanation length is at least 95 characters.
 - The 50-item count, 0/13/27/10 difficulty distribution, A13/B13/C12/D12 answer balance, original wording and unique stems are preserved.
-- These are draft calibration changes only. A qualified Use of English A specialist must still verify syllabus coverage, interpretive/grammar accuracy, answer keys and distractor quality before approval or import.
+- These calibration changes were included in the 50-item set reported approved by the project owner on 26 Dec 2026. Import remains subject to technical validation and preview checks.
