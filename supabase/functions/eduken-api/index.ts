@@ -4054,23 +4054,6 @@ Deno.serve(async (req) => {
       return json({ champions: data ?? [] });
     }
 
-    if (path === "/api/cbt/question-counts" && req.method === "GET") {
-      const subjects = [
-        "Use of English", "Mathematics", "Biology", "Chemistry", "Physics",
-        "Government", "Economics", "Literature in English",
-        "Christian Religious Studies", "Commerce", "Principles of Accounts",
-      ];
-      const entries = await Promise.all(subjects.map(async subject => {
-        const { count, error } = await db.from("cbt_questions")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "published")
-          .eq("subject", subject);
-        if (error) throw error;
-        return [subject, count ?? 0] as const;
-      }));
-      return json({ counts: Object.fromEntries(entries) });
-    }
-
     if (path === "/api/cbt/questions" && req.method === "GET") {
       const params = new URL(req.url).searchParams;
       let query = db.from("cbt_questions").select("id,exam_type,subject,topic,subtopic,question_text,options,difficulty,source_type,source_name,source_year").eq("status", "published").order("subject").order("topic").limit(100);
