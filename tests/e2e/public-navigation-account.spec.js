@@ -139,3 +139,58 @@ test('hamburger menu switches to My Account and Logout for a signed-in student',
   await expect(drawer.getByRole('link', { name: 'Login' })).toHaveCount(0);
   await expect(drawer.getByRole('link', { name: 'Register' })).toHaveCount(0);
 });
+
+test('student Google OAuth callback returns to My EDUKEN with the sign-in screen closed', async ({ page }) => {
+  const user = {
+    id: 'oauth-student-user',
+    email: 'oauth.student@example.test',
+    app_metadata: { provider: 'google', providers: ['google'] },
+    user_metadata: { full_name: 'OAuth Student' },
+  };
+
+  await page.route('**/auth/v1/authorize**', async route => {
+    const callback = new URL('/my-eduken?account=login', new URL(page.url()).origin);
+    callback.hash = new URLSearchParams({
+      access_token: 'oauth-student-access-token',
+      refresh_token: 'oauth-student-refresh-token',
+      expires_in: '3600',
+      token_type: 'bearer',
+    }).toString();
+    await route.fulfill({ status: 302, headers: { location: callback.toString() } });
+  });
+
+  await page.route('**/auth/v1/user', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(user),
+  }));
+
+  await page.route('**/functions/v1/eduken-api/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    const endpoint = pathname.split('/eduken-api/')[1] || '';
+    if (endpoint === 'public-content') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(emptyPublicContent) });
+    }
+    const data = endpoint === 'api/me'
+      ? { user: { userId: user.id, email: user.email } }
+      : endpoint.endsWith('student-profile')
+        ? { profile: null }
+        : { items: [] };
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
+  });
+
+  await page.goto('/my-eduken?account=login', { waitUntil: 'domcontentloaded' });
+  const signInDialog = page.getByRole('dialog', { name: /Sign in to EDUKEN/i });
+  await expect(signInDialog).toBeVisible();
+  await signInDialog.getByRole('button', { name: 'Continue with Google' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Your student workspace.' })).toBeVisible();
+  await expect(page.getByText('Signed in to EDUKEN as')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /Sign in to EDUKEN/i })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Admin sign in/i })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('eduken_auth_session') || '{}');
+    return session.user?.id || '';
+  })).toBe(user.id);
+  await expect(page).toHaveURL(/\/my-eduken(?:\?account=login)?$/);
+});
