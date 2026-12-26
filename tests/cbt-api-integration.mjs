@@ -4,6 +4,18 @@ const base = String(process.env.CBT_TEST_SUPABASE_URL || "").trim().replace(/\/+
 const key = String(process.env.CBT_TEST_SUPABASE_PUBLISHABLE_KEY || "").trim();
 const endpoint = base + "/functions/v1/eduken-api";
 assert.ok(base && key, "Isolated CBT test URL and publishable key must be configured.");
+
+// Subject counts are public aggregates only; no question text or answer keys are returned.
+{
+  const response = await fetch(base + "/functions/v1/cbt-question-counts", { headers: { apikey: key } });
+  assert.equal(response.status, 200, "Published CBT subject counts should be readable.");
+  const payload = await response.json();
+  assert.ok(payload.counts && typeof payload.counts === "object" && !Array.isArray(payload.counts));
+  for (const subject of ["Use of English", "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics", "Literature in English", "Christian Religious Studies", "Commerce", "Principles of Accounts"]) {
+    assert.ok(Number.isInteger(payload.counts[subject]) && payload.counts[subject] >= 0, "A non-negative published count is required for " + subject);
+  }
+  assert.equal(Object.hasOwn(payload, "items"), false, "The count endpoint must not expose question rows.");
+}
 assert.equal(new URL(base).hostname, "wpktzogarfqrgkirzdpy.supabase.co", "Refusing to run CBT integration writes against anything except the isolated test project.");
 
 // Profile reads and claims must reject callers without an EDUKEN session.
