@@ -148,7 +148,7 @@ test("certificate-name submissions are persisted privately and verified by an ad
 test("recognition admin shows pending names and requires verification before approval", () => {
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
   assert.match(admin, /certificate_name_status/);
-  assert.match(admin, /Name submitted · awaiting admin verification/);
+  assert.match(admin, /Name submitted · awaiting automatic processing/);
   assert.match(admin, /weekly-recognition\/verify-name/);
   assert.match(admin, /Approve name & issue certificate/);
   assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/verify-name"));
@@ -171,7 +171,7 @@ test("student sees a submitted-name status instead of being prompted to submit a
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   assert.match(student, /!profile\.certificate_name/);
   assert.match(student, /Certificate name submitted/);
-  assert.match(student, /Awaiting EDUKEN admin verification/);
+  assert.match(student, /No admin approval is required/);
 });
 
 
@@ -308,4 +308,17 @@ test("live Student Arena week label is calculated from the Nigeria Monday-Sunday
   assert.match(arena, /getUTCDay\(\) \+ 6/);
   assert.match(arena, /start\.setUTCDate\(start\.getUTCDate\(\) - mondayOffset\)/);
   assert.match(arena, /end\.setUTCDate\(end\.getUTCDate\(\) \+ 6\)/);
+});
+
+
+test("latest weekly recognition migration automatically confirms student-submitted names and issues awards", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261227230000_restore_fully_automated_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+  assert.match(migration, /verify_cbt_certificate_name_submission/);
+  assert.match(migration, /approve_cbt_weekly_award/);
+  assert.match(migration, /issued_automatically', true/);
+  assert.match(migration, /waiting_for_student_name/);
+  assert.match(migration, /cron\.schedule/);
+  assert.match(migration, /'15 1 \* \* \*'/);
+  assert.match(migration, /timezone\('Africa\/Lagos', now\(\)\)/);
+  assert.match(migration, /Do not guess|never guess/i);
 });
