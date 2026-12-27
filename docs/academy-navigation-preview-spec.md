@@ -34,8 +34,9 @@ Group items into:
 - Basic results and performance analysis.
 
 ### Premium
-- ₦1,500/month, manually renewed; no automatic recurring debit.
-- Five-day trial.
+- ₦1,000 for 1 month, ₦2,500 for 3 months, ₦4,500 for 6 months, and ₦7,500 for 12 months.
+- Three-day free trial, manually claimed; no automatic paid conversion.
+- Manual renewal initially; no automatic recurring debit.
 - Unlimited full 180-question JAMB mocks.
 - Unlimited subject practice.
 - Detailed question explanations, exclusive Premium question collections, extended CBT history, bookmarks, personalised weak-topic recommendations, weekly academic challenges, exclusive revision materials and special assessment exercises.
@@ -88,6 +89,10 @@ Reuse the existing student account/dashboard and surface:
 - Premium-only learning tools with clear upgrade explanation when a Free user opens them.
 - Premium ebook selection status, claim action when eligible, and permanent claimed-ebook library.
 - Purchased ebooks, existing My Achievements/certificates and notification centre, with correct deep links.
+- Daily Free Practice of 10–20 questions, separate from the normal 40/50-question subject-practice selector.
+- Mistake Notebook, daily study goals and streaks, question reporting, flashcards, and a limited Free AI Tutor.
+- School/Tutorial Centre Dashboard as a separately priced institutional offering, not bundled into individual Premium subscriptions.
+- Metered AI usage with strict Free limits; no new paid AI provider or recurring infrastructure cost without separate approval.
 
 ## Preview implementation and acceptance gates
 
