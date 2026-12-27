@@ -12,6 +12,7 @@ const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")!);
 const db = createClient(url, secretKeys.default);
 const ADMIN_EMAILS = new Set(["timmyjoe385@gmail.com", "edukenconsult00@gmail.com"]);
 const BUCKET = "eduken-ebooks";
+const PREMIUM_PLAN_PRICES_NGN: Record<number, number> = { 1: 1000, 3: 2500, 6: 4500, 12: 7500 };
 const SUBJECTS = new Set([
   "Mathematics", "Biology", "Chemistry", "Physics", "Government", "Economics",
   "Literature in English", "Use of English", "CRS & Other Subjects",
@@ -94,9 +95,18 @@ Deno.serve(async (req: Request) => {
       const type = String(body?.type || "");
       const idempotency = String(body?.idempotency_key || "");
       if (!["ebook_purchase", "premium_membership"].includes(type) || !/^[A-Za-z0-9:_-]{8,100}$/.test(idempotency)) return json({ error: "Choose a valid Academy checkout option and retry." }, 400);
-      let amount = 1500;
+      let amount = 0;
       let ebook: any = null;
       let paymentType = "academy_membership";
+      let membershipMonths: number | null = null;
+      if (type === "premium_membership") {
+        const requestedMonths = Number(body?.duration_months);
+        if (![1, 3, 6, 12].includes(requestedMonths)) {
+          return json({ error: "Choose a valid Premium duration: 1, 3, 6 or 12 months." }, 400);
+        }
+        membershipMonths = requestedMonths;
+        amount = PREMIUM_PLAN_PRICES_NGN[requestedMonths];
+      }
       if (type === "ebook_purchase") {
         const ebookId = String(body?.ebook_id || "");
         if (!/^[0-9a-f-]{36}$/i.test(ebookId)) return json({ error: "Choose a valid ebook." }, 400);
@@ -128,25 +138,37 @@ Deno.serve(async (req: Request) => {
         }
       } else {
         const { data: pendingMembership, error: pendingMembershipError } = await db.from("payments")
-          .select("amount,status,payment_reference,authorization_url").eq("user_id", user.id)
+          .select("id,amount,status,payment_reference,authorization_url").eq("user_id", user.id)
           .eq("payment_type", "academy_membership").eq("payment_provider", "flutterwave").eq("status", "Pending")
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (pendingMembershipError) throw pendingMembershipError;
         if (pendingMembership) {
-          if (pendingMembership.authorization_url && Number(pendingMembership.amount) === amount) {
+          const { data: pendingTerms, error: pendingTermsError } = await db.from("academy_membership_payment_terms")
+            .select("duration_months").eq("payment_id", pendingMembership.id).maybeSingle();
+          if (pendingTermsError) throw pendingTermsError;
+          if (pendingMembership.authorization_url && Number(pendingMembership.amount) === amount
+              && Number(pendingTerms?.duration_months) === membershipMonths) {
             return json({ authorizationUrl: pendingMembership.authorization_url, reference: pendingMembership.payment_reference, reused: true });
           }
           return json({ error: "An earlier Premium payment is still being checked. Do not pay again; retry verification or contact EDUKEN support.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
         }
       }
-      const idempotencyKey = "academy:" + idempotency;
+      const idempotencyKey = "academy:" + (membershipMonths ? "premium:" + membershipMonths + ":" : "ebook:") + idempotency;
       const { data: existing, error: existingError } = await db.from("payments")
         .select("id,amount,status,payment_reference,authorization_url,payment_type")
         .eq("user_id", user.id).eq("idempotency_key", idempotencyKey).eq("payment_provider", "flutterwave").maybeSingle();
       if (existingError) throw existingError;
       if (existing) {
         if (existing.status === "Paid") return json({ error: "This Academy payment is already complete.", code: "ACADEMY_PAYMENT_ALREADY_PAID" }, 409);
-        if (existing.authorization_url && Number(existing.amount) === amount && existing.payment_type === paymentType) {
+        let matchingTerm = true;
+        if (membershipMonths) {
+          const { data: term, error: termError } = await db.from("academy_membership_payment_terms")
+            .select("duration_months").eq("payment_id", existing.id).maybeSingle();
+          if (termError) throw termError;
+          matchingTerm = Number(term?.duration_months) === membershipMonths;
+        }
+        if (existing.authorization_url && Number(existing.amount) === amount
+            && existing.payment_type === paymentType && matchingTerm) {
           return json({ authorizationUrl: existing.authorization_url, reference: existing.payment_reference, reused: true });
         }
         return json({ error: "An earlier Academy payment attempt is still being checked. Do not pay again; refresh or contact EDUKEN support.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
@@ -172,6 +194,15 @@ Deno.serve(async (req: Request) => {
         if (reservationError.code === "23505") return json({ error: "This Academy payment attempt already exists. Refresh and check its status before retrying.", code: "ACADEMY_PAYMENT_ATTEMPT_UNCERTAIN" }, 409);
         throw reservationError;
       }
+      if (membershipMonths) {
+        const { error } = await db.from("academy_membership_payment_terms").insert({
+          payment_id: reservation.id, duration_months: membershipMonths,
+        });
+        if (error) {
+          await db.from("payments").update({ status: "Failed" }).eq("id", reservation.id).eq("status", "Pending");
+          throw error;
+        }
+      }
       if (ebook) {
         const { error } = await db.from("ebook_purchases").insert({
           user_id: user.id, ebook_id: ebook.id, payment_id: reservation.id,
@@ -190,8 +221,8 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             tx_ref: reference, amount, currency: "NGN", redirect_url: callbackUrl,
             customer: { email: user.email },
-            customizations: { title: "EDUKEN ACADEMY", description: ebook ? "Ebook: " + ebook.title : "EDUKEN Premium monthly membership" },
-            meta: { type, user_id: user.id, ebook_id: ebook?.id || null },
+            customizations: { title: "EDUKEN ACADEMY", description: ebook ? "Ebook: " + ebook.title : "EDUKEN Premium " + membershipMonths + "-month membership" },
+            meta: { type, user_id: user.id, ebook_id: ebook?.id || null, duration_months: membershipMonths },
           }),
         });
       } catch {
@@ -275,6 +306,22 @@ Deno.serve(async (req: Request) => {
       return json({ ebooks });
     }
 
+    if (req.method === "POST" && path === "/membership/claim-trial") {
+      const user = await requireUser(req);
+      const { data, error } = await db.rpc("claim_academy_trial", { p_user_id: user.id });
+      if (error) {
+        const message = String(error.message || "");
+        if (message.includes("ACADEMY_TRIAL_ALREADY_CLAIMED")) {
+          return json({ error: "Your 3-day free trial has already been claimed on this account." }, 409);
+        }
+        if (message.includes("ACADEMY_PREMIUM_ALREADY_ACTIVE")) {
+          return json({ error: "Your Premium membership is already active." }, 409);
+        }
+        throw error;
+      }
+      return json(data, 201);
+    }
+
     if (req.method === "GET" && path === "/membership") {
       const user = await requireUser(req);
       const now = new Date().toISOString();
@@ -290,7 +337,7 @@ Deno.serve(async (req: Request) => {
         .order("period_end", { ascending: false }).limit(1).maybeSingle();
       if (periodError) throw periodError;
       let canClaim = false;
-      if (period && membership.plan === "premium" && ["active", "trialing"].includes(membership.status)) {
+      if (period && period.period_type === "paid" && membership.plan === "premium" && membership.status === "active") {
         const { data: claim, error: claimError } = await db.from("premium_ebook_claims")
           .select("id").eq("user_id", user.id).eq("membership_period_id", period.id).maybeSingle();
         if (claimError) throw claimError;
@@ -321,12 +368,12 @@ Deno.serve(async (req: Request) => {
       const { data: membership, error } = await db.from("academy_memberships").select("id,plan,status")
         .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
-      if (!membership || membership.plan !== "premium" || !["active", "trialing"].includes(membership.status)) {
-        return json({ error: "An active Premium membership is required to claim an ebook." }, 403);
+      if (!membership || membership.plan !== "premium" || membership.status !== "active") {
+        return json({ error: "An active paid Premium membership is required to claim an ebook." }, 403);
       }
       const { data: period, error: periodError } = await db.from("academy_membership_periods")
-        .select("id").eq("user_id", user.id).eq("membership_id", membership.id)
-        .eq("status", "active").lte("period_start", now).gt("period_end", now)
+        .select("id,period_type").eq("user_id", user.id).eq("membership_id", membership.id)
+        .eq("period_type", "paid").eq("status", "active").lte("period_start", now).gt("period_end", now)
         .order("period_end", { ascending: false }).limit(1).maybeSingle();
       if (periodError) throw periodError;
       if (!period) return json({ error: "There is no active Premium subscription period." }, 403);
