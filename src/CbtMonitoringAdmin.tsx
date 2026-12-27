@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './lib/api';
+import CentreAdminPanel from './CentreAdminPanel';
 import { formatNigeriaDate } from './lib/date-format';
 
 type SubjectStat = { subject: string; attempts: number; score: number; total: number; accuracy: number };
@@ -57,7 +58,7 @@ export default function CbtMonitoringAdmin() {
   }, [data, sort]);
   const current = students.find(item => item.user_id === selected) || data?.students.find(item => item.user_id === selected);
 
-  return <section className="analytics-panel" aria-label="CBT student monitoring">
+  return <><CentreAdminPanel /><section className="analytics-panel" aria-label="CBT student monitoring">
     <div className="analytics-toolbar">
       <div><span className="tag">ADMIN ONLY · STUDENT PERFORMANCE</span><p>Read-only view of saved CBT activity linked to each student's existing EDUKEN username.</p></div>
       <button className="primary" type="button" onClick={() => void load()} disabled={loading}>{loading ? 'Refreshing…' : '↻ Refresh data'}</button>
@@ -106,5 +107,5 @@ export default function CbtMonitoringAdmin() {
       {(data.truncation.attempts || data.truncation.subject_scores || data.truncation.sessions) ? <div className="analytics-error" role="status"><b>Some activity records exceed the per-page safety limit.</b><p>Student names are still paginated correctly, but one or more activity totals or histories on this page may be incomplete. Refine the search or contact the administrator before relying on these figures.</p></div> : null}
       <p className="system-settings-footnote">{data.data_scope} Performance is calculated from server-graded saved attempts. Topic-level weaknesses are not shown yet because the current subject-score records do not reliably store per-topic outcomes. Guest sessions are not attributed to student usernames.</p>
     </> : null}
-  </section>;
+  </section></>;
 }
