@@ -149,11 +149,10 @@ test("recognition admin is a read-only status view for automatic award processin
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
   assert.match(admin, /certificate_name_status/);
   assert.match(admin, /Name submitted · awaiting automatic processing/);
-  assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/verify-name"));
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/approve"));
-  assert.match(admin, /candidate\.certificate_name_status !== "pending"/);
+  assert.match(admin, /automatically issues certificates/);
+  assert.doesNotMatch(admin, /Approve name & issue certificate/);
+  assert.doesNotMatch(admin, /function approve\\(/);
+  assert.doesNotMatch(admin, /function recordRecoveredName\\(/);
 });
 
 test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
