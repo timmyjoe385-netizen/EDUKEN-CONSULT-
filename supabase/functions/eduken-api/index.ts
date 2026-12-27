@@ -17,6 +17,7 @@ import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
+import { calculateDailyStudyProgress, parseDailyStudyGoalTarget } from "./study-goal-validation.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -4074,6 +4075,32 @@ Deno.serve(async (req) => {
         .limit(20);
       if (error) throw error;
       return json({ items: data ?? [] });
+    }
+
+    if (path === "/api/cbt/study-goals" && (req.method === "GET" || req.method === "POST")) {
+      const user = await requireGoogleUser(req);
+      let targetQuestions = 20;
+      if (req.method === "POST") {
+        const parsed = parseJsonObjectBody(await req.text());
+        if (!parsed.valid) return json({ error: parsed.error }, 400);
+        const validation = parseDailyStudyGoalTarget((parsed.value as Record<string, unknown>).target_questions);
+        if (!validation.valid) return json({ error: validation.error }, 400);
+        targetQuestions = validation.value;
+        const { error: saveError } = await db.from("cbt_student_daily_goals").upsert({
+          user_id: user.id, target_questions: targetQuestions, updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        if (saveError) throw saveError;
+      } else {
+        const { data: goal, error: goalError } = await db.from("cbt_student_daily_goals")
+          .select("target_questions").eq("user_id", user.id).maybeSingle();
+        if (goalError) throw goalError;
+        targetQuestions = Number(goal?.target_questions || 20);
+      }
+      const { data: attempts, error: attemptsError } = await db.from("cbt_attempts")
+        .select("total,submitted_at").eq("user_id", user.id)
+        .order("submitted_at", { ascending: true }).limit(10000);
+      if (attemptsError) throw attemptsError;
+      return json({ progress: calculateDailyStudyProgress(attempts || [], targetQuestions) });
     }
 
     if (path === "/api/cbt/mistake-notebook" && req.method === "GET") {
