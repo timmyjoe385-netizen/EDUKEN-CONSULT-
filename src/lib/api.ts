@@ -506,6 +506,7 @@ export const academyApi = {
     return { path: signed.path };
   },
   saveEbookDraft: (details: Record<string, any>) => academyRequest('/admin/ebooks', 'POST', details),
+  verifyEbook: (ebookId: string, decision: 'verified' | 'rejected', notes: string) => academyRequest('/admin/ebooks/verify', 'POST', { ebook_id: ebookId, decision, notes }),
   publishEbook: (ebookId: string, publish: boolean) => academyRequest('/admin/ebooks/publish', 'POST', { ebook_id: ebookId, publish }),
   initializeCheckout: (details: { type: 'ebook_purchase' | 'premium_membership'; ebook_id?: string; duration_months?: 1 | 3 | 6 | 12; idempotency_key: string }) => academyRequest('/checkout/initialize', 'POST', details),
   verifyCheckout: (reference: string) => academyRequest('/checkout/verify', 'POST', { reference }),
