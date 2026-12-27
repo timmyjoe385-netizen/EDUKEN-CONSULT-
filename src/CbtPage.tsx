@@ -86,6 +86,29 @@ export default function CbtPage() {
   const [calcStored, setCalcStored] = useState<number | null>(null);
   const [calcOperator, setCalcOperator] = useState<string | null>(null);
   const [calcReset, setCalcReset] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState('unclear_question');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSending, setReportSending] = useState(false);
+  const [reportMessage, setReportMessage] = useState('');
+  const [reportError, setReportError] = useState('');
+
+  const submitQuestionReport = async () => {
+    if (!question || !studentUsername || localFallbackSession || reportSending) return;
+    setReportSending(true); setReportError(''); setReportMessage('');
+    try {
+      await api.edgeFunction('eduken-cbt-reports', 'POST', {
+        question_id: String(question.id), subject: question.subject, question_text: question.prompt,
+        options: question.options, selected_option: answers[String(question.id)] ?? null,
+        reason: reportReason, details: reportDetails, student_username: studentUsername,
+        attempt_token: attemptToken,
+      });
+      setReportMessage('Thank you. Your report has been sent to the EDUKEN review team.');
+      setReportDetails('');
+    } catch (error) {
+      setReportError(error instanceof Error ? error.message : 'Your report could not be sent. Please try again.');
+    } finally { setReportSending(false); }
+  };
 
   const calculatorNumber = () => Number(calcDisplay);
   const calculatorDigit = (digit: string) => {
@@ -467,7 +490,7 @@ export default function CbtPage() {
           <div className="cbt-exam-progress"><span style={{ width: ((current + 1) / activeQuestions.length * 100) + '%' }} /></div>
           <div className="cbt-exam-grid">
             <section className="cbt-question-card">
-              <div className="cbt-question-meta"><span>Question {current + 1} of {activeQuestions.length}</span><button className={flagged.includes(question.id) ? 'cbt-flag active' : 'cbt-flag'} onClick={() => setFlagged(old => old.includes(question.id) ? old.filter(id => id !== question.id) : [...old, question.id])}><Flag size={15} /> {flagged.includes(question.id) ? 'Flagged' : 'Review later'}</button></div>
+              <div className="cbt-question-meta"><span>Question {current + 1} of {activeQuestions.length}</span><div className="cbt-question-meta-actions"><button className={flagged.includes(question.id) ? 'cbt-flag active' : 'cbt-flag'} onClick={() => setFlagged(old => old.includes(question.id) ? old.filter(id => id !== question.id) : [...old, question.id])}><Flag size={15} /> {flagged.includes(question.id) ? 'Flagged' : 'Review later'}</button>{!localFallbackSession ? <button className="cbt-report-trigger" onClick={() => { setReportOpen(true); setReportMessage(''); setReportError(''); }} aria-label="Report a problem with this question">Report issue</button> : null}</div></div>
               <h2>{question.prompt}</h2>
               <div className="cbt-options">
                 {question.options.map((option, index) => <button key={option} className={answers[String(question.id)] === index ? 'cbt-option selected' : 'cbt-option'} onClick={() => setAnswers(old => ({ ...old, [String(question.id)]: index }))}><span>{String.fromCharCode(65 + index)}</span><b>{option}</b>{answers[question.id] === index ? <CheckCircle2 size={18} /> : null}</button>)}
@@ -486,6 +509,29 @@ export default function CbtPage() {
               {submitError && <p className="cbt-disclaimer" role="alert">{submitError}</p>}
             </aside>
           </div>
+          {reportOpen && (
+            <div className="cbt-calculator-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !reportSending) setReportOpen(false); }}>
+              <section className="cbt-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cbt-report-title">
+                <div className="cbt-report-heading"><div><span className="cbt-eyebrow">HELP US IMPROVE</span><h2 id="cbt-report-title">Report this question</h2></div><button className="cbt-quiet-button" onClick={() => setReportOpen(false)} disabled={reportSending}><X size={18}/></button></div>
+                <p className="cbt-report-question">{question.subject}: {question.prompt}</p>
+                <label htmlFor="cbt-report-reason">What is wrong?</label>
+                <select id="cbt-report-reason" value={reportReason} onChange={event => setReportReason(event.target.value)}>
+                  <option value="incorrect_answer">The marked correct answer seems wrong</option>
+                  <option value="unclear_question">The question is unclear or confusing</option>
+                  <option value="wrong_options">The answer options contain an error</option>
+                  <option value="duplicate_question">This question appears duplicated</option>
+                  <option value="formatting_issue">There is a spelling or formatting issue</option>
+                  <option value="other">Something else</option>
+                </select>
+                <label htmlFor="cbt-report-details">Additional details (optional)</label>
+                <textarea id="cbt-report-details" rows={3} maxLength={1200} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder="Tell us what you noticed…" />
+                {reportError ? <p className="cbt-report-error" role="alert">{reportError}</p> : null}
+                {reportMessage ? <p className="cbt-report-success" role="status">{reportMessage}</p> : null}
+                <div className="cbt-report-actions"><button className="cbt-secondary-button" onClick={() => setReportOpen(false)} disabled={reportSending}>Close</button><button className="cbt-primary-button" onClick={() => void submitQuestionReport()} disabled={reportSending || Boolean(reportMessage)}>{reportSending ? 'Sending…' : reportMessage ? 'Report received' : 'Send report'}</button></div>
+                <small>Reports are private and reviewed by EDUKEN. Maximum 10 reports per account per day.</small>
+              </section>
+            </div>
+          )}
           {calculatorOpen && (
             <div className="cbt-calculator-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCalculatorOpen(false); }}>
               <section className="cbt-calculator" role="dialog" aria-modal="true" aria-label="Practice calculator">
