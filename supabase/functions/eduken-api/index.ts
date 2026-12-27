@@ -4085,7 +4085,7 @@ Deno.serve(async (req) => {
         if (!parsed.valid) return json({ error: parsed.error }, 400);
         const validation = parseDailyStudyGoalTarget((parsed.value as Record<string, unknown>).target_questions);
         if (!validation.valid) return json({ error: validation.error }, 400);
-        targetQuestions = validation.value;
+        targetQuestions = Number(validation.value);
         const { error: saveError } = await db.from("cbt_student_daily_goals").upsert({
           user_id: user.id, target_questions: targetQuestions, updated_at: new Date().toISOString(),
         }, { onConflict: "user_id" });
