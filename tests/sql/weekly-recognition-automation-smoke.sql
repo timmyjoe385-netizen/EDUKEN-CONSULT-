@@ -201,18 +201,23 @@ $$;
 
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
- ('10000000-0000-4000-8000-000000000002');
+ ('10000000-0000-4000-8000-000000000002'),
+ ('10000000-0000-4000-8000-000000000003');
 insert into public.cbt_student_profiles(user_id,username) values
  ('10000000-0000-4000-8000-000000000001','student_one'),
- ('10000000-0000-4000-8000-000000000002','student_two');
+ ('10000000-0000-4000-8000-000000000002','student_two'),
+ ('10000000-0000-4000-8000-000000000003','student_three');
 insert into public.cbt_certificate_name_submissions(
   user_id,username_snapshot,submitted_name,status,submission_source
 ) values (
  '10000000-0000-4000-8000-000000000001','student_one','Ada Okafor','pending','student_portal'
+), (
+ '10000000-0000-4000-8000-000000000003','student_three','Grace Adeyemi','pending','admin_recovered'
 );
 insert into public.cbt_attempts(user_id,mode,total,score,duration_seconds,submitted_at) values
  ('10000000-0000-4000-8000-000000000001','mock',180,160,7200,'2026-12-02 10:00:00+01'),
- ('10000000-0000-4000-8000-000000000002','mock',180,155,7300,'2026-12-09 10:00:00+01');
+ ('10000000-0000-4000-8000-000000000002','mock',180,155,7300,'2026-12-09 10:00:00+01'),
+ ('10000000-0000-4000-8000-000000000003','mock',180,150,7400,'2026-12-16 10:00:00+01');
 
 \i /workspace/supabase/migrations/20261227230000_restore_fully_automated_weekly_cbt_recognition.sql
 
@@ -239,6 +244,15 @@ begin
     select 1 from public.cbt_weekly_awards
     where user_id='10000000-0000-4000-8000-000000000002'
   ) then raise exception 'A student without a submitted certificate name must not receive an award.'; end if;
+  if exists (
+    select 1 from public.cbt_weekly_awards
+    where user_id='10000000-0000-4000-8000-000000000003'
+  ) then raise exception 'An admin-recovered name must not be auto-confirmed or awarded.'; end if;
+  if not exists (
+    select 1 from public.cbt_certificate_name_submissions
+    where user_id='10000000-0000-4000-8000-000000000003'
+      and status='pending' and submission_source='admin_recovered'
+  ) then raise exception 'The admin-recovered name must remain pending.'; end if;
 
   perform public.process_all_cbt_weekly_recognition();
   if (select count(*) from public.cbt_weekly_awards) <> 1
