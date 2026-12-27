@@ -313,3 +313,30 @@ test("direct database publishing creates private in-app notifications without du
   }
   assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then[\s\S]{0,80}return new;/i);
 });
+
+
+test("browser push checks the initialized SDK permission state rather than relying on a stale pre-init snapshot", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  const initBlock = invitation.slice(invitation.indexOf("void getOneSignalClient()"), invitation.indexOf("}).catch(error =>", invitation.indexOf("void getOneSignalClient()")));
+  assert.match(initBlock, /const currentPermission[\s\S]*?Notification\.permission[\s\S]*?OneSignal\.Notifications\.permissionNative/);
+  assert.match(initBlock, /setPermissionGranted\(granted\)/);
+});
+
+test("browser push success requires a real OneSignal subscription ID, token and opted-in state", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /OneSignal\.User\.PushSubscription\.id/);
+  assert.match(invitation, /OneSignal\.User\.PushSubscription\.token/);
+  assert.match(invitation, /OneSignal\.User\.PushSubscription\.optedIn/);
+  assert.match(invitation, /waitForPushSubscription\(OneSignal\)/);
+  assert.match(invitation, /addEventListener\('change', check\)/);
+  assert.match(invitation, /removeEventListener\('change', check\)/);
+  assert.match(invitation, /Retry setup/);
+});
+
+test("browser push permission changes and subscription registration are observed after the native prompt", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /OneSignal\.User\.PushSubscription\.addEventListener\('change', syncSubscription\)/);
+  assert.match(invitation, /OneSignal\.Notifications\.permissionNative === 'granted'/);
+  assert.match(invitation, /OneSignal\.Notifications\.permission \|\| granted/);
+  assert.match(invitation, /Chrome permission is on, but this device has not registered its push subscription yet/);
+});
