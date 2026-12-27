@@ -265,7 +265,7 @@ const getOnce = (path: string) => {
   return pending;
 };
 
-const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | 'PATCH', body?: any) => {
+const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | 'PATCH', body?: any, route = '') => {
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Invalid function name.');
   // A preview must never read from or write to the live database. Once the feature
   // is approved and deployed on the production origin, normal authenticated access works.
@@ -279,7 +279,7 @@ const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | '
   const headers = new Headers({ apikey: SUPABASE_KEY });
   if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
   if (method !== 'GET') headers.set('Content-Type', 'application/json');
-  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/' + name, {
+  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/' + name + (route ? '/' + route.replace(/^\\/+|\\/+$/g, '') : ''), {
     method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
   });
   const raw = await response.text();
