@@ -411,7 +411,7 @@ Deno.serve(async (req: Request) => {
     if (req.method === "GET" && path === "/admin/ebooks") {
       await requireAdmin(req);
       const { data, error } = await db.from("ebook_products")
-        .select("id,slug,title,description,subject,question_count,price_ngn,previous_price_ngn,is_published,created_at")
+        .select("id,slug,title,description,subject,question_count,price_ngn,previous_price_ngn,is_published,verification_status,verification_notes,verified_at,created_at")
         .order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return json({ ebooks: data || [] });
@@ -473,15 +473,39 @@ Deno.serve(async (req: Request) => {
       return json({ ebook: data, message: "Ebook saved as an unpublished draft. Admin review is still required before it appears in the store." }, 201);
     }
 
+    if (req.method === "POST" && path === "/admin/ebooks/verify") {
+      const admin = await requireAdmin(req);
+      const body = await req.json();
+      const id = String(body?.ebook_id || "");
+      const decision = String(body?.decision || "");
+      const notes = String(body?.notes || "").trim().slice(0, 2000);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Choose a valid ebook." }, 400);
+      if (!["verified", "rejected"].includes(decision) || notes.length < 20) {
+        return json({ error: "Choose a review decision and provide at least 20 characters of review notes." }, 400);
+      }
+      const { data, error } = await db.from("ebook_products").update({
+        verification_status: decision, verification_notes: notes,
+        verified_at: decision === "verified" ? new Date().toISOString() : null,
+        verified_by: admin.id, is_published: false, updated_at: new Date().toISOString(),
+      }).eq("id", id).eq("licence_confirmed", true)
+        .select("id,verification_status,verification_notes,verified_at,is_published").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "Ebook not found or licence confirmation is missing." }, 404);
+      return json({ ebook: data, message: decision === "verified" ? "Review recorded. The ebook can now be published." : "Review recorded as rejected. The ebook remains unpublished." });
+    }
+
     if (req.method === "POST" && path === "/admin/ebooks/publish") {
       await requireAdmin(req);
       const body = await req.json();
       const id = String(body?.ebook_id || "");
+      const publish = body?.publish === true;
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Choose a valid ebook." }, 400);
-      const { data, error } = await db.from("ebook_products").update({ is_published: body?.publish === true, updated_at: new Date().toISOString() })
-        .eq("id", id).eq("licence_confirmed", true).select("id,is_published").maybeSingle();
+      let query = db.from("ebook_products").update({ is_published: publish, updated_at: new Date().toISOString() })
+        .eq("id", id).eq("licence_confirmed", true);
+      if (publish) query = query.eq("verification_status", "verified").not("verified_at", "is", null);
+      const { data, error } = await query.select("id,is_published,verification_status").maybeSingle();
       if (error) throw error;
-      if (!data) return json({ error: "Ebook not found or licence confirmation is missing." }, 404);
+      if (!data) return json({ error: publish ? "Complete and record the PDF verification review before publishing." : "Ebook not found or licence confirmation is missing." }, 409);
       return json({ ebook: data });
     }
 
