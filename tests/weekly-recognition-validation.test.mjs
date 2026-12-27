@@ -312,6 +312,8 @@ test("live Student Arena week label is calculated from the Nigeria Monday-Sunday
 test("latest weekly recognition migration automatically confirms student-submitted names and issues awards", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261227230000_restore_fully_automated_weekly_cbt_recognition.sql", import.meta.url), "utf8");
   assert.match(migration, /verify_cbt_certificate_name_submission/);
+  assert.match(migration, /s\.submission_source = "student_portal"|s\.submission_source = 'student_portal'/);
+  assert.match(migration, /Legacy-profile and admin-recovered names remain held/);
   assert.match(migration, /approve_cbt_weekly_award/);
   assert.match(migration, /issued_automatically', true/);
   assert.match(migration, /waiting_for_student_name/);
