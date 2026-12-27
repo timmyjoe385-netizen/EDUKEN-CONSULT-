@@ -208,7 +208,7 @@ export default function StudentCertificates() {
         certificate_name: result.data?.submission?.submitted_name || fullName.trim(),
         certificate_name_confirmed_at: result.data?.submission?.status === "verified" ? (result.data?.submission?.submitted_at || new Date().toISOString()) : null,
       } : current);
-      setNotice(result.data?.submission?.status === "verified" ? "Your certificate name has been submitted and is awaiting EDUKEN admin approval. You do not need to submit it again." : "Your certificate name has been submitted. EDUKEN will review it before issuing any certificate.");
+      setNotice(result.data?.submission?.status === "verified" ? "Your certificate name has been submitted. EDUKEN will process your eligibility and certificate automatically. You do not need to submit it again." : "Your certificate name has been submitted. EDUKEN will process it automatically when your weekly result qualifies.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your name could not be saved.");
@@ -417,12 +417,12 @@ export default function StudentCertificates() {
       <div className="student-certificates-heading">
         <span className="student-certificates-kicker">YOUR EDUKEN RECOGNITION</span>
         <h2 id="student-certificates-title">My Certificates & Achievements</h2>
-        <p>This is your personal certificate space. Save the full name you want printed, then return here to view and download every approved EDUKEN award.</p>
+        <p>This is your personal certificate space. Save the full name you want printed once; EDUKEN automatically handles weekly ranking, recognition, certificate creation and notifications.</p>
       </div>
 
       <ol className="certificate-help-steps" aria-label="How to get your EDUKEN certificate">
         <li><span>1</span><div><strong>Save your certificate name</strong><small>Enter your full name exactly as you want it printed. Submit it once only.</small></div></li>
-        <li><span>2</span><div><strong>Qualify and get approved</strong><small>Official certificates are issued to approved weekly Top 3 winners.</small></div></li>
+        <li><span>2</span><div><strong>Qualify and get recognised</strong><small>EDUKEN automatically checks the weekly Top 3 and issues eligible certificates.</small></div></li>
         <li><span>3</span><div><strong>Open and download</strong><small>Tap “Open certificate”, then choose Download PDF or Download Image (PNG).</small></div></li>
       </ol>
 
@@ -467,7 +467,7 @@ export default function StudentCertificates() {
       {profile?.certificate_name && !profile.certificate_name_confirmed_at && (
         <div className="certificate-name-confirmed" role="status">
           <span>✓</span>
-          <div><strong>Certificate name submitted</strong><small>{profile.certificate_name}</small><small>Awaiting EDUKEN admin verification. You do not need to submit it again.</small></div>
+          <div><strong>Certificate name submitted</strong><small>{profile.certificate_name}</small><small>Submitted successfully. No admin approval is required; eligible weekly awards are processed automatically.</small></div>
         </div>
       )}
 
@@ -520,7 +520,7 @@ export default function StudentCertificates() {
         <div className="student-certificates-empty">
           <span aria-hidden="true">🏆</span>
           <strong>Your certificates will appear here.</strong>
-          <p>Only approved weekly Top 3 winners receive an official certificate. When your award is approved, it will appear here automatically. You do not need to request it separately.</p>
+          <p>The weekly Top 3 are calculated automatically from completed, server-graded full mocks. If you qualify and have submitted your certificate name, your certificate will appear here automatically.</p>
         </div>
       )}
 
