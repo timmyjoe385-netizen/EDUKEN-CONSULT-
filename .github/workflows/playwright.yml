@@ -67,6 +67,13 @@ jobs:
           VITE_ENABLE_TEST_WRITES: 'true'
           VITE_ENABLE_CBT_TEST_WRITES: 'true'
         run: npm run test:e2e
+      - name: Run email alert write-safety checks in read-only mode
+        env:
+          VITE_SUPABASE_URL: https://playwright-isolated.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_playwright_test
+          VITE_ENABLE_TEST_WRITES: 'false'
+          VITE_ENABLE_CBT_TEST_WRITES: 'false'
+        run: npx playwright test tests/e2e/public.spec.js --grep "preview safety mode blocks email alert subscriptions|opening an email verification link|opening an email unsubscribe link"
       - name: Upload browser report and failure evidence
         if: always()
         uses: actions/upload-artifact@v7
