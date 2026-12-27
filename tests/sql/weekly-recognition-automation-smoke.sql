@@ -212,8 +212,12 @@ insert into public.cbt_certificate_name_submissions(
 ) values (
  '10000000-0000-4000-8000-000000000001','student_one','Ada Okafor','pending','student_portal'
 ), (
- '10000000-0000-4000-8000-000000000003','student_three','Grace Adeyemi','pending','admin_recovered'
+ '10000000-0000-4000-8000-000000000003','student_three','Grace Adeyemi','verified','admin_recovered'
 );
+update public.cbt_student_profiles
+set certificate_name='Grace Adeyemi',
+    certificate_name_confirmed_at='2026-12-16 12:00:00+00'
+where user_id='10000000-0000-4000-8000-000000000003';
 insert into public.cbt_attempts(user_id,mode,total,score,duration_seconds,submitted_at) values
  ('10000000-0000-4000-8000-000000000001','mock',180,160,7200,'2026-12-02 10:00:00+01'),
  ('10000000-0000-4000-8000-000000000002','mock',180,155,7300,'2026-12-09 10:00:00+01'),
@@ -251,8 +255,8 @@ begin
   if not exists (
     select 1 from public.cbt_certificate_name_submissions
     where user_id='10000000-0000-4000-8000-000000000003'
-      and status='pending' and submission_source='admin_recovered'
-  ) then raise exception 'The admin-recovered name must remain pending.'; end if;
+      and status='verified' and submission_source='admin_recovered'
+  ) then raise exception 'The admin-recovered record should remain unchanged but must not qualify as student confirmation.'; end if;
 
   perform public.process_all_cbt_weekly_recognition();
   if (select count(*) from public.cbt_weekly_awards) <> 1
