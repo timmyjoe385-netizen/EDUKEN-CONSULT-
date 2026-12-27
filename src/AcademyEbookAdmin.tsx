@@ -28,6 +28,7 @@ export default function AcademyEbookAdmin() {
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [licence, setLicence] = useState(false);
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -88,6 +89,24 @@ export default function AcademyEbookAdmin() {
     }
   };
 
+  const recordReview = async (ebook: any, decision: 'verified' | 'rejected') => {
+    if (busy) return;
+    const notes = String(reviewNotes[ebook.id] || '').trim();
+    if (notes.length < 20) {
+      setError('Add review notes of at least 20 characters before recording the decision.');
+      return;
+    }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await academyApi.verifyEbook(ebook.id, decision, notes);
+      setMessage(result.message || 'Ebook review recorded.');
+      setReviewNotes(current => ({ ...current, [ebook.id]: '' }));
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The ebook review could not be recorded.');
+    } finally { setBusy(false); }
+  };
+
   const togglePublish = async (ebook: any) => {
     if (busy) return;
     setBusy(true); setError(''); setMessage('');
@@ -103,7 +122,7 @@ export default function AcademyEbookAdmin() {
   return <section className="academy-admin-panel" aria-label="Academy ebook catalogue">
     <div className="academy-admin-intro">
       <span className="tag">ADMIN ONLY · SECURE PDF STORAGE</span>
-      <p>Upload licensed study collections, save them as drafts, then publish after reviewing the details. Only PDFs with at least 500 questions and answers are accepted. PDF maximum: 20 MB. Optional cover: PNG, JPG or WebP, maximum 5 MB.</p>
+      <p>Upload licensed study collections as private drafts. Before publication, open and inspect the actual PDF, confirm it contains at least 500 questions with answers, then record a review decision and evidence note below. A typed count alone never qualifies as verification. PDF maximum: 20 MB. Optional cover: PNG, JPG or WebP, maximum 5 MB.</p>
     </div>
     {message && <p className="admin-success" role="status">{message}</p>}
     {error && <p className="admin-error" role="alert">{error}</p>}
@@ -117,9 +136,10 @@ export default function AcademyEbookAdmin() {
           {subjects.map(item => <option key={item}>{item}</option>)}
         </select>
       </label>
-      <label>Verified question-and-answer count
+      <label>Declared question-and-answer count (requires separate PDF review)
         <input type="number" min="500" step="1" value={questions} onChange={e => setQuestions(e.target.value)} required />
       </label>
+      <small>The number entered here is a declaration only. It does not verify the PDF or permit publication.</small>
       <label>Price (₦)
         <input type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} required />
       </label>
@@ -147,8 +167,23 @@ export default function AcademyEbookAdmin() {
     <div className="academy-admin-list">
       <div className="academy-admin-list-heading"><h2>Catalogue and drafts</h2><button type="button" className="secondary" onClick={() => void refresh()} disabled={loading || busy}>Refresh</button></div>
       {loading ? <p>Loading catalogue…</p> : ebooks.length === 0 ? <p>No ebook records found yet.</p> : ebooks.map(ebook => <article className="admin-item academy-ebook-row" key={ebook.id}>
-        <div><span className="tag">{ebook.is_published ? 'PUBLISHED' : 'DRAFT'}</span><h3>{ebook.title}</h3><p>{ebook.subject} · {Number(ebook.question_count).toLocaleString()} questions &amp; answers · ₦{Number(ebook.price_ngn).toLocaleString()}</p><small>{ebook.slug}</small></div>
-        <button type="button" className={ebook.is_published ? 'secondary' : 'primary'} disabled={busy} onClick={() => void togglePublish(ebook)}>{ebook.is_published ? 'Unpublish' : 'Publish'}</button>
+        <div>
+          <span className="tag">{ebook.is_published ? 'PUBLISHED' : 'DRAFT'}</span>
+          <span className="tag">{ebook.verification_status === 'verified' ? 'PDF REVIEW VERIFIED' : ebook.verification_status === 'rejected' ? 'PDF REVIEW REJECTED' : 'PDF REVIEW PENDING'}</span>
+          <h3>{ebook.title}</h3>
+          <p>{ebook.subject} · {Number(ebook.question_count).toLocaleString()} declared questions &amp; answers · ₦{Number(ebook.price_ngn).toLocaleString()}</p>
+          <small>{ebook.slug}</small>
+          {ebook.verified_at && <small>Reviewed: {new Date(ebook.verified_at).toLocaleString()}</small>}
+          {ebook.verification_notes && <p>Review note: {ebook.verification_notes}</p>}
+          {!ebook.is_published && <div className="academy-ebook-review">
+            <label>PDF review notes (minimum 20 characters)
+              <textarea value={reviewNotes[ebook.id] || ''} onChange={e => setReviewNotes(current => ({ ...current, [ebook.id]: e.target.value }))} rows={3} maxLength={2000} placeholder="Record what was checked, including how the 500+ question-and-answer count was confirmed." />
+            </label>
+            <button type="button" className="primary" disabled={busy || (reviewNotes[ebook.id] || '').trim().length < 20} onClick={() => void recordReview(ebook, 'verified')}>Record verified review</button>
+            <button type="button" className="secondary" disabled={busy || (reviewNotes[ebook.id] || '').trim().length < 20} onClick={() => void recordReview(ebook, 'rejected')}>Reject review</button>
+          </div>}
+        </div>
+        <button type="button" className={ebook.is_published ? 'secondary' : 'primary'} disabled={busy || (!ebook.is_published && ebook.verification_status !== 'verified')} onClick={() => void togglePublish(ebook)}>{ebook.is_published ? 'Unpublish' : 'Publish'}</button>
       </article>)}
     </div>
   </section>;
