@@ -94,6 +94,23 @@ begin
       continue;
     end if;
 
+    -- A previously confirmed legacy/admin-recovered profile name is not
+    -- sufficient by itself. Require a verified name matching the student's
+    -- own portal submission before issuing any certificate.
+    select exists (
+      select 1
+      from public.cbt_certificate_name_submissions s
+      where s.user_id = v_candidate.user_id
+        and s.status = 'verified'
+        and s.submission_source = 'student_portal'
+        and btrim(s.submitted_name) = btrim(v_profile.certificate_name)
+    ) into v_has_student_submitted_name;
+
+    if not v_has_student_submitted_name then
+      v_waiting := v_waiting + 1;
+      continue;
+    end if;
+
     v_certificate_id :=
       'EDUKEN-CBT-' || extract(year from v_week_start)::integer::text ||
       '-' || to_char(v_week_start, 'YYYYMMDD') || '-' ||
