@@ -11,6 +11,17 @@ type Attempt = {
   submitted_at: string;
   duration_seconds: number | null;
 };
+type Mistake = {
+  id: string;
+  question_id: string;
+  subject: string;
+  question_snapshot: { prompt?: string; options?: string[]; correctOption?: string; explanation?: string };
+  last_selected_answer: string | null;
+  times_wrong: number;
+  first_missed_at: string;
+  last_missed_at: string;
+  resolved_at: string | null;
+};
 type ArenaSummary = {
   username?: string;
   national_rank: number | null;
@@ -27,6 +38,9 @@ type ArenaSummary = {
 
 export default function StudentProgress() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [mistakes, setMistakes] = useState<Mistake[]>([]);
+  const [mistakeError, setMistakeError] = useState('');
+  const [resolvingMistake, setResolvingMistake] = useState('');
   const [summary, setSummary] = useState<ArenaSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,7 +51,8 @@ export default function StudentProgress() {
     Promise.allSettled([
       api.get('/api/cbt/attempts'),
       api.get('/api/cbt/arena/summary'),
-    ]).then(([history, overview]) => {
+      api.get('/api/cbt/mistake-notebook'),
+    ]).then(([history, overview, notebook]) => {
       if (!active) return;
       if (history.status === 'fulfilled') {
         const items = Array.isArray(history.value.data?.items) ? history.value.data.items : [];
@@ -49,6 +64,11 @@ export default function StudentProgress() {
       }
       if (overview.status === 'fulfilled') {
         setSummary(overview.value.data?.summary || null);
+      }
+      if (notebook.status === 'fulfilled') {
+        setMistakes(Array.isArray(notebook.value.data?.items) ? notebook.value.data.items : []);
+      } else {
+        setMistakeError(notebook.reason instanceof Error ? notebook.reason.message : 'Your Mistake Notebook is temporarily unavailable.');
       }
       if (history.status === 'rejected' && overview.status === 'rejected') {
         const reason = history.reason || overview.reason;
@@ -96,7 +116,7 @@ export default function StudentProgress() {
         <p className="student-progress-status" role="status">Loading your progress…</p>
       ) : error ? (
         <p className="student-arena-message" role="alert">{error}</p>
-      ) : attempts.length === 0 && !summary ? (
+      ) : attempts.length === 0 && !summary && mistakes.length === 0 ? (
         <div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div>
       ) : (
         <>
@@ -128,6 +148,42 @@ export default function StudentProgress() {
               );
             })}
           </div>
+          <section className="student-mistake-notebook" aria-labelledby="student-mistake-notebook-title">
+            <div className="student-progress-recent-heading">
+              <strong id="student-mistake-notebook-title">Mistake Notebook</strong>
+              <span>{mistakes.filter(item => !item.resolved_at).length} to revisit · saved from your graded attempts</span>
+            </div>
+            <p className="student-progress-footnote">Questions you answered incorrectly are saved here automatically. Review the correct answer and explanation, then mark a question as learned when you are confident.</p>
+            {mistakeError ? <p className="student-arena-message" role="status">{mistakeError}</p> : null}
+            {mistakes.length === 0 ? <p className="student-progress-status">No mistakes saved yet. Complete a signed-in practice session and your incorrect answers will appear here.</p> : mistakes.map(item => {
+              const snapshot = item.question_snapshot || {};
+              const correctIndex = ['A', 'B', 'C', 'D'].indexOf(String(snapshot.correctOption || '').toUpperCase());
+              return (
+                <article className="student-mistake-item" key={item.id}>
+                  <div className="student-progress-attempt">
+                    <span><strong>{item.subject || 'Practice question'}</strong><small>Missed {formatNigeriaDate(item.last_missed_at, 'date')} · Incorrect {item.times_wrong} {item.times_wrong === 1 ? 'time' : 'times'}</small></span>
+                    <span className="student-progress-result"><strong>{item.resolved_at ? 'Learned' : 'To revisit'}</strong></span>
+                  </div>
+                  <p><strong>{snapshot.prompt || 'Question text unavailable'}</strong></p>
+                  {Array.isArray(snapshot.options) && snapshot.options.length ? <ol type="A">{snapshot.options.map((option, index) => <li key={index}>{option}{index === correctIndex ? ' ✓ Correct answer' : ''}</li>)}</ol> : null}
+                  {item.last_selected_answer ? <small>Your last answer: {item.last_selected_answer}</small> : null}
+                  {snapshot.explanation ? <p>{snapshot.explanation}</p> : null}
+                  {!item.resolved_at ? <button className="cbt-secondary-button" disabled={resolvingMistake === item.id} onClick={async () => {
+                    setResolvingMistake(item.id);
+                    setMistakeError('');
+                    try {
+                      await api.post('/api/cbt/mistake-notebook/learned', { id: item.id });
+                      setMistakes(current => current.map(entry => entry.id === item.id ? { ...entry, resolved_at: new Date().toISOString() } : entry));
+                    } catch (error) {
+                      setMistakeError(error instanceof Error ? error.message : 'Could not update this notebook item. Please try again.');
+                    } finally {
+                      setResolvingMistake('');
+                    }
+                  }}>{resolvingMistake === item.id ? 'Saving…' : 'Mark as learned'}</button> : null}
+                </article>
+              );
+            })}
+          </section>
         </>
       )}
       <small className="student-progress-footnote">Rank is based on your best qualifying 180-question mock. Progress includes saved attempts only, not guest or local sample sessions.</small>
