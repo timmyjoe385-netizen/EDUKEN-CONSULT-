@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
 
     if (!admin) return json({ error: "Administrator access is required." }, 403);
     if (req.method === "GET") {
-      const status = new URL(req.url).searchParams.get("status") || "open";
+      const status = new URL(req.url).searchParams.get("status") || "all";
       if (!STATUSES.has(status) && status !== "all") return json({ error: "Invalid report status." }, 400);
       let query = db.from("cbt_question_reports").select("id,user_id,student_username,question_id,subject,question_text,options,selected_option,reason,details,status,admin_note,created_at,updated_at").order("created_at", { ascending: false }).limit(100);
       if (status !== "all") query = query.eq("status", status);
