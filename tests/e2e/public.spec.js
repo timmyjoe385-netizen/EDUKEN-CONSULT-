@@ -559,6 +559,7 @@ test('service request dialog validates required fields without sending a request
 });
 
 test('preview safety mode blocks email alert subscriptions without sending a request', async ({ page }) => {
+  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
       status: 200,
@@ -591,6 +592,7 @@ test('preview safety mode blocks email alert subscriptions without sending a req
 });
 
 test('opening an email verification link requires an explicit user confirmation', async ({ page }) => {
+  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   const token = 'a'.repeat(64);
   let requestReachedApi = false;
   await page.route('**/functions/v1/eduken-api/api/email-alerts/verify', async route => {
@@ -615,6 +617,7 @@ test('opening an email verification link requires an explicit user confirmation'
 });
 
 test('opening an email unsubscribe link requires an explicit user confirmation', async ({ page }) => {
+  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   const token = 'b'.repeat(64);
   let requestReachedApi = false;
   await page.route('**/functions/v1/eduken-api/api/email-alerts/unsubscribe', async route => {
