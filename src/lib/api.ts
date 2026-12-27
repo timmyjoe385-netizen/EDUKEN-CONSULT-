@@ -265,6 +265,23 @@ const getOnce = (path: string) => {
   return pending;
 };
 
+const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | 'PATCH', body?: any) => {
+  if (!ALLOW_TEST_WRITES) throw new Error('Question reporting is available only in the isolated preview while this feature is being tested.');
+  if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Invalid function name.');
+  const session = await validSession();
+  const headers = new Headers({ apikey: SUPABASE_KEY });
+  if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
+  if (method !== 'GET') headers.set('Content-Type', 'application/json');
+  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/' + name, {
+    method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return { data };
+};
+
 export const api = {
   // Identical simultaneous reads share one network request (useful on mobile
   // when multiple dashboard panels mount together).
@@ -276,6 +293,7 @@ export const api = {
   put: (path: string, body: any) =>
     request(path, { method: 'PUT', body: JSON.stringify(body ?? {}) }),
   delete: (path: string) => request(path, { method: 'DELETE' }),
+  edgeFunction: callIsolatedEdgeFunction,
 };
 
 // Supabase may return to its configured Site URL (often "/") when the
