@@ -193,7 +193,7 @@ test("legacy name recovery is not part of the recurring automatic recognition wo
   assert.match(api, /weekly-recognition\/record-name/);
   assert.match(api, /p_submission_source: "admin_recovered"/);
   assert.doesNotMatch(admin, /Record recovered name/);
-  assert.match(admin, /Do not guess/);
+  assert.match(admin, /no name is guessed/i);
   assert.match(student, /please do not submit it again/);
 });
 
