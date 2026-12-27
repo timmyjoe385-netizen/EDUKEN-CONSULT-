@@ -106,6 +106,30 @@ async function persistCbtAttemptSummary(attempt: any, score: number, total: numb
   if (error) throw error;
 }
 
+async function persistCbtMistakes(attempt: any, review: any[] | undefined, submittedAt: string) {
+  if (!attempt.user_id || !attempt.id || !Array.isArray(review)) return;
+  for (const item of review) {
+    if (item?.isCorrect !== false || item?.id === undefined || item?.id === null) continue;
+    const options = Array.isArray(item.options) ? item.options.slice(0, 4).map((value: unknown) => String(value ?? "")) : [];
+    const snapshot = {
+      prompt: String(item.prompt || ""),
+      options,
+      correctOption: String(item.correctOption || ""),
+      explanation: String(item.explanation || ""),
+    };
+    const { error } = await db.rpc("record_cbt_mistake", {
+      p_user_id: attempt.user_id,
+      p_attempt_session_id: attempt.id,
+      p_question_id: String(item.id),
+      p_subject: String(item.subject || attempt.subject || ""),
+      p_question_snapshot: snapshot,
+      p_selected_answer: item.selectedOption ? String(item.selectedOption) : null,
+      p_missed_at: submittedAt,
+    });
+    if (error) throw error;
+  }
+}
+
 async function persistCbtSubjectScores(attempt: any, review: any[] | undefined, submittedAt: string) {
   if (!attempt.user_id || !Array.isArray(review) || !review.length) return;
   const started = new Date(attempt.started_at).getTime();
@@ -3630,6 +3654,7 @@ Deno.serve(async (req) => {
         if (attempt.user_id) {
           await persistCbtAttemptSummary(attempt, Number(attempt.score ?? previous.score), Number(attempt.total ?? previous.total), submittedAt);
           await persistCbtSubjectScores(attempt, previous.review, submittedAt);
+          await persistCbtMistakes(attempt, previous.review, submittedAt);
         }
         return json({
           score: attempt.score ?? previous.score,
@@ -3666,6 +3691,7 @@ Deno.serve(async (req) => {
       if (attempt.user_id) {
         await persistCbtAttemptSummary(attempt, Number(graded.score), Number(graded.total), submittedAt);
         await persistCbtSubjectScores(attempt, graded.review, submittedAt);
+        await persistCbtMistakes(attempt, graded.review, submittedAt);
       }
       return json({
         score: graded.score,
@@ -4048,6 +4074,35 @@ Deno.serve(async (req) => {
         .limit(20);
       if (error) throw error;
       return json({ items: data ?? [] });
+    }
+
+    if (path === "/api/cbt/mistake-notebook" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("cbt_mistake_notebook")
+        .select("id,question_id,subject,question_snapshot,last_selected_answer,times_wrong,first_missed_at,last_missed_at,resolved_at")
+        .eq("user_id", user.id)
+        .order("resolved_at", { ascending: true, nullsFirst: true })
+        .order("last_missed_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return json({ items: data ?? [] });
+    }
+
+    if (path === "/api/cbt/mistake-notebook/learned" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const id = String((parsed.value as Record<string, unknown>).id || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return json({ error: "Choose a valid notebook question." }, 400);
+      }
+      const { data, error } = await db.from("cbt_mistake_notebook")
+        .update({ resolved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", id).eq("user_id", user.id).is("resolved_at", null)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "This notebook question was not found or is already marked learned." }, 404);
+      return json({ ok: true });
     }
 
     if (path === "/api/cbt/arena/summary" && req.method === "GET") {
