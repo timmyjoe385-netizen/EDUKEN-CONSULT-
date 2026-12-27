@@ -46,6 +46,7 @@ Add a student competition and progress area to the existing EDUKEN CBT experienc
 - `cbt_student_profiles`: one row per authenticated user; unique normalized username; created/updated timestamps; optional public participation setting.
 - `cbt_attempt_subject_scores`: one row per submitted attempt and subject, derived server-side from the immutable question snapshot and normalized answers. Needed because current aggregate `cbt_attempts` stores mixed mocks as one `Mixed mock` score.
 - Existing `cbt_attempts` and `cbt_attempt_sessions` remain the source of truth for completed attempt summaries and server-side grading.
+- `activity_type` on the existing attempt session/history rows distinguishes `standard` subject practice from `daily` short practice. Standard subject practice is fixed to 40 or 50 questions; Daily Free Practice offers 10, 15 or 20 questions. Both reuse the same published question bank, timed session engine, server-side grading, answer review and student progress history.
 - Add indexes for username lookup, subject/time/score ranking, and user/period queries.
 - RLS must deny direct public table access. Public leaderboard data should be returned through authenticated/controlled API queries that select only approved public fields. Never expose service-role credentials.
 
