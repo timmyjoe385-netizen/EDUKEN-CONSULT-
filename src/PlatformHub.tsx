@@ -514,7 +514,12 @@ export default function PlatformHub({
     void refresh();
     void refreshServiceRequests();
     void refreshDeliverables();
-    const onAuthChanged = () => { void refresh(); void refreshServiceRequests(); void refreshDeliverables(); };
+    const onAuthChanged = () => {
+      if (auth.isGoogleSignedIn()) setCustomerSignInOpen(false);
+      void refresh();
+      void refreshServiceRequests();
+      void refreshDeliverables();
+    };
     const onWalletUpdated = () => { setWalletDepositKey(''); void refreshWallet(); };
     const onFocus = () => { void refreshNotifications(); };
     const onVisibilityChange = () => {
