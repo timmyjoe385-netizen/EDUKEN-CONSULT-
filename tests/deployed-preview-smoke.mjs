@@ -130,6 +130,12 @@ try {
   }
   await page.getByText('Premium Plan', { exact: true }).waitFor({ state: 'visible', timeout: 45000 });
   await page.getByRole('button', { name: 'Start your 3-day free trial' }).waitFor({ state: 'visible', timeout: 15000 });
+  // Preview catalogue is intentionally empty; this confirms the live API returned
+  // an empty catalogue rather than silently rendering its network-error state.
+  await page.getByText('No ebooks have been published yet. Please check back soon.', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+  if (await page.getByRole('alert').count()) {
+    throw new Error('Academy storefront displayed an API error while loading its catalogue.');
+  }
   for (const price of ['₦1,000', '₦2,500', '₦4,500', '₦7,500']) {
     if (!(await page.getByText(price, { exact: true }).count())) {
       throw new Error(`Academy storefront is missing approved Premium price ${price}.`);
