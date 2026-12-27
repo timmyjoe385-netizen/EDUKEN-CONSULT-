@@ -1,6 +1,7 @@
 import { formatNigeriaDate } from './lib/date-format';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
+import StudentCentrePanel from './StudentCentrePanel';
 
 type Attempt = {
   mode: string;
@@ -151,6 +152,7 @@ export default function StudentProgress() {
               {improvement == null ? 'Not enough attempts yet' : (Number(improvement) > 0 ? '+' : '') + Number(improvement).toFixed(1) + ' percentage points'}
             </strong>
           </div>
+          <StudentCentrePanel />
           <section className="student-study-goal" aria-labelledby="student-study-goal-title">
             <div className="student-progress-recent-heading">
               <strong id="student-study-goal-title">Daily Study Goal</strong>
