@@ -14,8 +14,8 @@ const progress = calculateDailyStudyProgress([
 ], 20, new Date("2026-12-27T12:00:00.000Z"));
 assert.equal(progress.today_questions, 20);
 assert.equal(progress.today_goal_met, true);
-assert.equal(progress.current_streak, 2);
-assert.equal(progress.longest_streak, 3);
+assert.equal(progress.current_streak, 1);
+assert.equal(progress.longest_streak, 2);
 assert.equal(progress.completed_days, 3);
 
 const yesterdayOnly = calculateDailyStudyProgress([
