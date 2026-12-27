@@ -42,7 +42,7 @@ const SUBJECTS = [
   { name: 'Principles of Accounts', label: 'Financial Accounting (Principles of Accounts)', short: 'POA', detail: 'Bookkeeping, financial statements and accounting principles', icon: '₦' },
 ];
 
-type Attempt = { date: string; mode: string; subject: string; score: number; total: number };
+type Attempt = { date: string; mode: string; activityType: 'standard' | 'daily'; subject: string; score: number; total: number };
 
 export default function CbtPage() {
   const [publishedQuestions, setPublishedQuestions] = useState<Question[] | null>(null);
