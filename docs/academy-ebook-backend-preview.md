@@ -2,6 +2,11 @@
 
 Status: deployed to the isolated Supabase preview project only. Production is unchanged.
 
+## Current approved membership terms
+- Premium: ₦1,000 for 1 month, ₦2,500 for 3 months, ₦4,500 for 6 months, and ₦7,500 for 12 months.
+- Three-day trial, manually claimed; manual renewal and no automatic recurring debit.
+- The complimentary ebook claim is available once per active paid Premium period, not during the free trial.
+
 ## Preview environment
 - Supabase project: `wpktzogarfqrgkirzdpy` (EDUKEN Wallet Test / isolated preview).
 - Function: `eduken-academy`, version 1.
