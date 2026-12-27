@@ -316,6 +316,9 @@ test("latest weekly recognition migration automatically confirms student-submitt
   assert.match(migration, /approve_cbt_weekly_award/);
   assert.match(migration, /issued_automatically', true/);
   assert.match(migration, /waiting_for_student_name/);
+  assert.match(migration, /create or replace function public\.process_all_cbt_weekly_recognition/);
+  assert.match(migration, /generate_series\(v_first_week, v_latest_week, interval/);
+  assert.match(migration, /process_all_cbt_weekly_recognition\(\)/);
   assert.match(migration, /cron\.schedule/);
   assert.match(migration, /'15 1 \* \* \*'/);
   assert.match(migration, /timezone\('Africa\/Lagos', now\(\)\)/);
