@@ -459,6 +459,7 @@ const academyRequest = async (path: string, method = 'GET', body?: any): Promise
 export const academyApi = {
   catalog: (subject = 'all') => academyRequest('/catalog?subject=' + encodeURIComponent(subject)),
   membership: () => academyRequest('/membership'),
+  claimTrial: () => academyRequest('/membership/claim-trial', 'POST', {}),
   library: () => academyRequest('/my-library'),
   claimEbook: (ebookId: string) => academyRequest('/claim-ebook', 'POST', { ebook_id: ebookId }),
   downloadEbook: (ebookId: string) => academyRequest('/library/download', 'POST', { ebook_id: ebookId }),
@@ -481,7 +482,7 @@ export const academyApi = {
   },
   saveEbookDraft: (details: Record<string, any>) => academyRequest('/admin/ebooks', 'POST', details),
   publishEbook: (ebookId: string, publish: boolean) => academyRequest('/admin/ebooks/publish', 'POST', { ebook_id: ebookId, publish }),
-  initializeCheckout: (details: { type: 'ebook_purchase' | 'premium_membership'; ebook_id?: string; idempotency_key: string }) => academyRequest('/checkout/initialize', 'POST', details),
+  initializeCheckout: (details: { type: 'ebook_purchase' | 'premium_membership'; ebook_id?: string; duration_months?: 1 | 3 | 6 | 12; idempotency_key: string }) => academyRequest('/checkout/initialize', 'POST', details),
   verifyCheckout: (reference: string) => academyRequest('/checkout/verify', 'POST', { reference }),
 };
 
