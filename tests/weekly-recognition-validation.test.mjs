@@ -151,8 +151,8 @@ test("recognition admin is a read-only status view for automatic award processin
   assert.match(admin, /Name submitted · awaiting automatic processing/);
   assert.match(admin, /automatically issues certificates/);
   assert.doesNotMatch(admin, /Approve name & issue certificate/);
-  assert.doesNotMatch(admin, /function approve\\(/);
-  assert.doesNotMatch(admin, /function recordRecoveredName\\(/);
+  assert.equal(admin.includes("function approve("), false);
+  assert.equal(admin.includes("function recordRecoveredName("), false);
 });
 
 test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
