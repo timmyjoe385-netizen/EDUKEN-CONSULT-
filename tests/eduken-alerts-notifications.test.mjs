@@ -118,7 +118,7 @@ test("browser permission invitation is mounted site-wide, remains visible until 
   assert.match(invitation, /'Allow'/);
   assert.match(invitation, /Notification\.permission/);
   assert.match(invitation, /OneSignal\.Notifications\.permissionNative === 'granted'/);
-  assert.match(invitation, /if \(!permissionGranted\)/);
+  assert.match(invitation, /if \(!permissionIsGranted\)/);
   assert.doesNotMatch(invitation, /useEffect\([\s\S]{0,800}Notifications\.requestPermission/);
 });
 
