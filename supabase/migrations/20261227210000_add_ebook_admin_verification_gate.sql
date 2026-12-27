@@ -16,3 +16,9 @@ set verification_status = 'pending',
     verified_at = null,
     verified_by = null
 where verification_status is distinct from 'pending';
+
+-- The same private bucket stores optional catalogue cover images as well as PDFs.
+update storage.buckets
+set allowed_mime_types = array['application/pdf','image/png','image/jpeg','image/webp']::text[],
+    file_size_limit = 20971520
+where id = 'eduken-ebooks';
