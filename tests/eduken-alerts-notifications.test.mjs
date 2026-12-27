@@ -113,7 +113,7 @@ test("browser permission invitation is mounted site-wide, remains visible until 
   assert.match(invitation, /aria-label="Allow EDUKEN notifications"/);
   assert.match(invitation, /setVisible\(permission === 'default' && window\.isSecureContext\)/);
   assert.doesNotMatch(invitation, /eduken_push_prompt_dismissed|sessionStorage\.setItem|Not now/);
-  assert.match(invitation, /ready \? 'Allow' : 'Preparing…'/);
+  assert.match(invitation, /ready \? permissionGranted \? 'Retry setup' : 'Allow' : 'Preparing…'/);
   assert.match(invitation, /Allow EDUKEN to send you notifications\?/);
   assert.match(invitation, /'Allow'/);
   assert.match(invitation, /Notification\.permission/);
@@ -337,6 +337,6 @@ test("browser push permission changes and subscription registration are observed
   const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
   assert.match(invitation, /OneSignal\.User\.PushSubscription\.addEventListener\('change', syncSubscription\)/);
   assert.match(invitation, /OneSignal\.Notifications\.permissionNative === 'granted'/);
-  assert.match(invitation, /OneSignal\.Notifications\.permission \|\| granted/);
+  assert.match(invitation, /browserPermission === 'granted'[\s\S]*?OneSignal\.Notifications\.permissionNative === 'granted'[\s\S]*?OneSignal\.Notifications\.permission[\s\S]*?granted/);
   assert.match(invitation, /Chrome permission is on, but this device has not registered its push subscription yet/);
 });
