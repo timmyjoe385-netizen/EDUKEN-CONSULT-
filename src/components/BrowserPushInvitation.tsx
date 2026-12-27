@@ -15,12 +15,14 @@ function waitForPushSubscription(OneSignal: OneSignalClient, timeoutMs = 15000) 
 
   return new Promise<boolean>(resolve => {
     let settled = false;
-    let timeoutId: number | undefined;
+    let pollTimerId: number | undefined;
+    let deadlineTimerId: number | undefined;
 
     const finish = (ready: boolean) => {
       if (settled) return;
       settled = true;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (pollTimerId !== undefined) window.clearTimeout(pollTimerId);
+      if (deadlineTimerId !== undefined) window.clearTimeout(deadlineTimerId);
       OneSignal.User.PushSubscription.removeEventListener('change', check);
       resolve(ready);
     };
@@ -37,10 +39,10 @@ function waitForPushSubscription(OneSignal: OneSignalClient, timeoutMs = 15000) 
         return;
       }
       if (settled) return;
-      timeoutId = window.setTimeout(poll, 300);
+      pollTimerId = window.setTimeout(poll, 300);
     };
 
-    timeoutId = window.setTimeout(() => finish(false), timeoutMs);
+    deadlineTimerId = window.setTimeout(() => finish(false), timeoutMs);
     poll();
   });
 }
