@@ -266,8 +266,15 @@ const getOnce = (path: string) => {
 };
 
 const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | 'PATCH', body?: any) => {
-  if (!ALLOW_TEST_WRITES) throw new Error('Question reporting is available only in the isolated preview while this feature is being tested.');
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Invalid function name.');
+  // A preview must never read from or write to the live database. Once the feature
+  // is approved and deployed on the production origin, normal authenticated access works.
+  if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' && SUPABASE_URL === PRODUCTION_SUPABASE_URL) {
+    throw new Error('Preview safety mode: connect the isolated test database before using this feature.');
+  }
+  if (method !== 'GET' && shouldBlockWrite(window.location.origin, method, { supabaseUrl: SUPABASE_URL, allowTestWrites: ALLOW_TEST_WRITES })) {
+    throw new Error('Preview safety mode: this action is disabled until the isolated test database is connected.');
+  }
   const session = await validSession();
   const headers = new Headers({ apikey: SUPABASE_KEY });
   if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
