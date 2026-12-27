@@ -2,8 +2,22 @@ export type OneSignalClient = {
   init: (options: Record<string, unknown>) => Promise<void>;
   login: (externalId: string) => Promise<void>;
   logout: () => Promise<void>;
-  Notifications: { requestPermission: () => Promise<boolean>; permissionNative: string };
-  User: { PushSubscription: { optIn: () => Promise<void>; optOut: () => Promise<void>; optedIn: boolean } };
+  Notifications: {
+    requestPermission: () => Promise<boolean>;
+    permissionNative: string;
+    permission: boolean;
+  };
+  User: {
+    PushSubscription: {
+      id: string | null | undefined;
+      token: string | null | undefined;
+      optIn: () => Promise<void>;
+      optOut: () => Promise<void>;
+      optedIn: boolean;
+      addEventListener: (event: 'change', listener: () => void) => void;
+      removeEventListener: (event: 'change', listener: () => void) => void;
+    };
+  };
 };
 export let oneSignalClientPromise: Promise<OneSignalClient> | null = null;
 export const getOneSignalClient = () => {
@@ -16,7 +30,7 @@ export const getOneSignalClient = () => {
           const hostname = window.location.hostname.toLowerCase();
           const isPreviewHost =
             hostname === 'eduken-consult-preview.timmyjoe385.workers.dev' ||
-            /^[a-f0-9]{8}-eduken-consult\.timmyjoe385\.workers\.dev$/.test(hostname);
+            /^[a-f0-9]{8}-eduken-consult\\.timmyjoe385\\.workers\\.dev$/.test(hostname);
           const appId = isPreviewHost
             ? 'f4d75482-cc32-4f88-8f7d-f917ce59715e'
             : hostname === 'eduken-consult.timmyjoe385.workers.dev'
