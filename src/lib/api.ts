@@ -279,7 +279,7 @@ const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | '
   const headers = new Headers({ apikey: SUPABASE_KEY });
   if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
   if (method !== 'GET') headers.set('Content-Type', 'application/json');
-  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/' + name + (route ? '/' + route.replace(/^\\/+|\\/+$/g, '') : ''), {
+  const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/' + name + (route ? '/' + route.replace(/^\/+|\/+$/g, '') : ''), {
     method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }),
   });
   const raw = await response.text();
