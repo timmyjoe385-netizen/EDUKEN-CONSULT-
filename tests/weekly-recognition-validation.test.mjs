@@ -272,12 +272,11 @@ test("historical manual-approval migration is superseded by the latest automatic
   assert.match(migration, /certificate_name_confirmed_at = null/);
   assert.match(migration, /issued_automatically', false/);
   assert.doesNotMatch(migration, /perform public\.approve_cbt_weekly_award/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /weekly-recognition\/approve/);
-  assert.match(student, /awaiting EDUKEN admin approval/);
+  assert.match(admin, /read-only status view/);
+  assert.doesNotMatch(admin, /Approve name & issue certificate/);
+  assert.doesNotMatch(admin, /Record recovered name/);
+  assert.match(student, /No admin approval is required/);
 });
-
 
 test("retries promote an existing pending award before issuing its certificate-ready notice", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261214172000_promote_pending_weekly_awards.sql", import.meta.url), "utf8");
