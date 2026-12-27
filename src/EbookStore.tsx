@@ -9,6 +9,12 @@ const subjects = [
   'Economics', 'Literature in English', 'Use of English', 'CRS & Other Subjects',
 ];
 const filters = ['All Ebooks', ...subjects];
+const premiumPlans = [
+  { months: 1 as const, label: '1 month', price: 1000 },
+  { months: 3 as const, label: '3 months', price: 2500 },
+  { months: 6 as const, label: '6 months', price: 4500 },
+  { months: 12 as const, label: '12 months', price: 7500 },
+];
 const subjectAliases: Record<string, string> = {
   literature: 'literature in english',
   english: 'use of english',
@@ -25,6 +31,9 @@ export default function EbookStore() {
   const [loadError, setLoadError] = useState('');
   const [checkoutBusy, setCheckoutBusy] = useState('');
   const [checkoutMessage, setCheckoutMessage] = useState('');
+  const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
+  const [membership, setMembership] = useState<any>(null);
+  const [membershipLoading, setMembershipLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,7 +51,21 @@ export default function EbookStore() {
   }, []);
 
 
-  const startCheckout = async (type: 'ebook_purchase' | 'premium_membership', ebookId?: string) => {
+  useEffect(() => {
+    if (!auth.isSignedIn()) {
+      setMembership(null);
+      return;
+    }
+    let active = true;
+    setMembershipLoading(true);
+    academyApi.membership()
+      .then((result) => { if (active) setMembership(result.membership || null); })
+      .catch(() => { if (active) setMembership(null); })
+      .finally(() => { if (active) setMembershipLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const startCheckout = async (type: 'ebook_purchase' | 'premium_membership', ebookId?: string, durationMonths?: 1 | 3 | 6 | 12) => {
     if (!auth.isSignedIn()) {
       setCheckoutMessage('Sign in to your EDUKEN account before making an Academy purchase.');
       return;
@@ -53,6 +76,7 @@ export default function EbookStore() {
     try {
       const result = await academyApi.initializeCheckout({
         type, ...(ebookId ? { ebook_id: ebookId } : {}),
+        ...(type === 'premium_membership' ? { duration_months: durationMonths || premiumDuration } : {}),
         idempotency_key: 'web-' + crypto.randomUUID(),
       });
       if (!result?.authorizationUrl) throw new Error('A secure Flutterwave checkout link was not returned.');
@@ -62,6 +86,32 @@ export default function EbookStore() {
       setCheckoutBusy('');
     }
   };
+
+  const startTrial = async () => {
+    if (!auth.isSignedIn()) {
+      setCheckoutMessage('Sign in to your EDUKEN account to claim the 3-day free trial.');
+      return;
+    }
+    if (checkoutBusy) return;
+    setCheckoutBusy('trial');
+    setCheckoutMessage('');
+    try {
+      const result = await academyApi.claimTrial();
+      setMembership(result.membership || null);
+      setCheckoutMessage('Your 3-day Premium trial is active. No payment or automatic debit has been taken.');
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : 'The free trial could not be activated.');
+    } finally {
+      setCheckoutBusy('');
+    }
+  };
+
+  const selectedPlan = premiumPlans.find((plan) => plan.months === premiumDuration) || premiumPlans[0];
+  const trialAlreadyClaimed = Boolean(membership?.trial_started_at);
+  const activePaidPremium = membership?.plan === 'premium' && membership?.status === 'active'
+    && membership?.current_period_end && new Date(membership.current_period_end).getTime() > Date.now();
+  const activeTrial = membership?.status === 'trialing' && membership?.trial_ends_at
+    && new Date(membership.trial_ends_at).getTime() > Date.now();
 
   const visible = useMemo(() => ebooks.filter((item) => {
     const title = String(item.title || '').toLowerCase();
@@ -84,15 +134,39 @@ export default function EbookStore() {
         </div>
         <aside className="ebook-premium">
           <span className="ebook-crown"><Crown size={22} /></span>
-          <strong>₦1,500</strong>
-          <span className="ebook-month">/ month</span>
           <b>Premium Plan</b>
+          {activePaidPremium
+            ? <p className="ebook-membership-status">Premium is active until {new Date(membership.current_period_end).toLocaleDateString('en-NG')}.</p>
+            : activeTrial
+              ? <p className="ebook-membership-status">Your 3-day Premium trial is active until {new Date(membership.trial_ends_at).toLocaleDateString('en-NG')}.</p>
+              : membershipLoading
+                ? <p className="ebook-membership-status">Checking your membership…</p>
+                : null}
+          <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
+            {premiumPlans.map((plan) => <button
+              key={plan.months}
+              type="button"
+              className={premiumDuration === plan.months ? 'selected' : ''}
+              aria-pressed={premiumDuration === plan.months}
+              onClick={() => setPremiumDuration(plan.months)}
+            >
+              <span>{plan.label}</span><strong>₦{plan.price.toLocaleString('en-NG')}</strong>
+            </button>)}
+          </div>
           <ul>
-            <li>One complimentary ebook each subscription period</li>
-            <li>Permanent access to your claimed ebook</li>
-            <li>More Academy learning benefits</li>
+            <li>Unlimited full 180-question JAMB mocks</li>
+            <li>One complimentary ebook per paid period</li>
+            <li>Permanent access to claimed ebooks</li>
+            <li>Detailed learning tools and revision resources</li>
           </ul>
-          {isFlutterwaveLiveUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership')} disabled={!!checkoutBusy}>{checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe to Premium'}</button>}
+          {!activePaidPremium && !activeTrial && !trialAlreadyClaimed && <button className="ebook-trial-button" type="button" onClick={() => void startTrial()} disabled={!!checkoutBusy}>
+            {checkoutBusy === 'trial' ? 'Activating trial…' : 'Start your 3-day free trial'}
+          </button>}
+          {!activePaidPremium && !activeTrial && isFlutterwaveLiveUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>
+            {checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
+          </button>}
+          {!isFlutterwaveLiveUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid checkout is being connected</span>}
+          {trialAlreadyClaimed && !activeTrial && !activePaidPremium && <p className="ebook-membership-status">Your free trial has already been used. Choose a Premium plan when checkout is available.</p>}
         </aside>
       </section>
 
