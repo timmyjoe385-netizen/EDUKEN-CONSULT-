@@ -92,7 +92,7 @@ export default function CbtWeeklyRecognitionAdmin() {
 
   return <section className="system-settings-panel" style={{ marginTop: 24 }}>
     <div className="analytics-toolbar" style={{ flexWrap: "wrap" }}>
-      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>Eligible Top 3 candidates appear here. Review each submitted name and approve it before EDUKEN issues the certificate.</p></div>
+      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>The system ranks completed, server-graded 180-question mocks and automatically issues certificates to eligible Top 3 students with a submitted full name.</p></div>
       <label style={{ display: "grid", gap: 5 }}>Competition week starts
         <input
           type="date"
@@ -118,7 +118,7 @@ export default function CbtWeeklyRecognitionAdmin() {
       <span className="system-setting-copy">
         <b>{["🥇","🥈","🥉"][candidate.award_rank - 1]} #{candidate.award_rank} · @{candidate.username}</b>
         <small>{candidate.score}/{candidate.total} · {Number(candidate.percentage).toFixed(2)}% · {candidate.certificate_name || "Certificate name not submitted"}</small>
-        <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting admin verification" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
+        <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting automatic processing" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
         {candidate.certificate_name_submission_source && <small>{candidate.certificate_name_submission_source === "admin_recovered" ? "Recovered by admin from original source" : candidate.certificate_name_submission_source === "legacy_profile" ? "Recovered from existing student profile" : "Student portal submission"}</small>}
         {candidate.certificate_name_submitted_at && <small>Submitted {new Date(candidate.certificate_name_submitted_at).toLocaleString("en-NG")}</small>}
         {candidate.certificate_status === "approved" || candidate.certificate_status === "issued" ? <small>Certificate generated automatically · {candidate.certificate_id}</small> : null}
@@ -130,6 +130,6 @@ export default function CbtWeeklyRecognitionAdmin() {
         </button>
       </span>
     </div>) : <div className="admin-empty">No eligible full-mock candidates were found for this competition week.</div>}
-    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. Names remain pending until an admin approves them. Only an explicit admin approval creates the certificate and sends its notification. Admin recovery is only for names confirmed from an original source.</p>
+    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. A student's submitted full certificate name is treated as their confirmation. The daily automated processor issues the certificate, creates the student notification and publishes the weekly recognition entry. Students without a submitted name remain safely on hold; no name is guessed. Admin controls are reserved for exceptional recovery only.</p>
   </section>;
 }
