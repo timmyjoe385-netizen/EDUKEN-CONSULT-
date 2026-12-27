@@ -27,8 +27,6 @@ export default function CbtWeeklyRecognitionAdmin() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
   const [weekStart, setWeekStart] = useState(lastCompletedNigeriaWeekStart);
   const maxWeekStart = lastCompletedNigeriaWeekStart();
 
@@ -66,7 +64,6 @@ export default function CbtWeeklyRecognitionAdmin() {
       </label>
     </div>
     {error && <p role="alert" style={{ color: "#a32626" }}>{error}</p>}
-    {message && <p role="status" style={{ color: "#17683c" }}>{message}</p>}
     {loading ? <p>Loading eligible students…</p> : candidates.length ? candidates.map(candidate => <div className="system-setting-row" key={candidate.user_id}>
       <span className="system-setting-copy">
         <b>{["🥇","🥈","🥉"][candidate.award_rank - 1]} #{candidate.award_rank} · @{candidate.username}</b>
