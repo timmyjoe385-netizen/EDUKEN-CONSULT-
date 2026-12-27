@@ -32,10 +32,11 @@ export default function StudentCentrePanel() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
+    // Only the verified centre owner receives the cohort dashboard.
+    // A student member can see their own membership status, never other students' records.
     const ownedApproved = applications.find(item => item.status === 'approved');
-    const centreId = membership?.eduken_centres?.id || ownedApproved?.id;
-    const approved = membership?.eduken_centres?.status === 'approved' || Boolean(ownedApproved);
-    if (!centreId || !approved) { setDashboard(null); return; }
+    const centreId = ownedApproved?.id;
+    if (!centreId) { setDashboard(null); return; }
     let active = true;
     api.edgeFunction('eduken-centres', 'GET', undefined, 'dashboard?centre_id=' + encodeURIComponent(centreId))
       .then(result => { if (active) setDashboard(result.data as Dashboard); })
