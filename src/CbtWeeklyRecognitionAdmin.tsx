@@ -27,8 +27,6 @@ export default function CbtWeeklyRecognitionAdmin() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
   const [weekStart, setWeekStart] = useState(lastCompletedNigeriaWeekStart);
   const maxWeekStart = lastCompletedNigeriaWeekStart();
 
@@ -43,56 +41,9 @@ export default function CbtWeeklyRecognitionAdmin() {
   }
   useEffect(() => { void load(); }, [weekStart]);
 
-  async function recordRecoveredName(candidate: Candidate) {
-    const fullName = window.prompt(
-      "Enter the full certificate name exactly as shown in the original submission source for @" + candidate.username + ". Do not guess."
-    );
-    if (!fullName?.trim()) return;
-    setBusy(candidate.user_id); setError(""); setMessage("");
-    try {
-      await api.post("/api/admin/cbt/weekly-recognition/record-name", {
-        userId: candidate.user_id,
-        fullName: fullName.trim(),
-      });
-      setMessage("Recovered name recorded as pending for @" + candidate.username + ". Verify the spelling before certificate approval.");
-      await load();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not record the recovered certificate name.");
-    } finally { setBusy(""); }
-  }
-
-  async function approve(candidate: Candidate) {
-    const confirmed = window.confirm(
-      "Approve the certificate name for @" + candidate.username +
-      " and issue the official weekly certificate for position #" + candidate.award_rank +
-      "? Check the full name and spelling before confirming."
-    );
-    if (!confirmed) return;
-    setBusy(candidate.user_id); setError(""); setMessage("");
-    try {
-      // Name review and award approval are one deliberate admin action.
-      // If award creation fails after name verification, the verified state is
-      // retained and this same button can safely retry the award approval.
-      if (!candidate.certificate_name_confirmed) {
-        if (candidate.certificate_name_status !== "pending" || !candidate.certificate_name) {
-          throw new Error("A submitted certificate name is required before approval.");
-        }
-        await api.post("/api/admin/cbt/weekly-recognition/verify-name", { userId: candidate.user_id });
-      }
-      const result = await api.post("/api/admin/cbt/weekly-recognition/approve", {
-        userId: candidate.user_id, rank: candidate.award_rank, weekStart,
-      });
-      setMessage("Approved @" + candidate.username + ". Certificate record " + result.data.award.certificate_id + " created.");
-      await load();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not approve this certificate.");
-      await load();
-    } finally { setBusy(""); }
-  }
-
   return <section className="system-settings-panel" style={{ marginTop: 24 }}>
     <div className="analytics-toolbar" style={{ flexWrap: "wrap" }}>
-      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>Eligible Top 3 candidates appear here. Review each submitted name and approve it before EDUKEN issues the certificate.</p></div>
+      <div><span className="tag">EDUKEN CBT</span><h2>Weekly Top 3 Recognition</h2><p>The system ranks completed, server-graded 180-question mocks and automatically issues certificates to eligible Top 3 students with a submitted full name.</p></div>
       <label style={{ display: "grid", gap: 5 }}>Competition week starts
         <input
           type="date"
@@ -113,23 +64,16 @@ export default function CbtWeeklyRecognitionAdmin() {
       </label>
     </div>
     {error && <p role="alert" style={{ color: "#a32626" }}>{error}</p>}
-    {message && <p role="status" style={{ color: "#17683c" }}>{message}</p>}
     {loading ? <p>Loading eligible students…</p> : candidates.length ? candidates.map(candidate => <div className="system-setting-row" key={candidate.user_id}>
       <span className="system-setting-copy">
         <b>{["🥇","🥈","🥉"][candidate.award_rank - 1]} #{candidate.award_rank} · @{candidate.username}</b>
         <small>{candidate.score}/{candidate.total} · {Number(candidate.percentage).toFixed(2)}% · {candidate.certificate_name || "Certificate name not submitted"}</small>
-        <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting admin verification" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
+        <small>{candidate.certificate_name_status === "verified" ? "Name verified" : candidate.certificate_name_status === "pending" ? "Name submitted · awaiting automatic processing" : candidate.certificate_name_status === "rejected" ? "Previous name submission rejected" : "No name submission on record"}</small>
         {candidate.certificate_name_submission_source && <small>{candidate.certificate_name_submission_source === "admin_recovered" ? "Recovered by admin from original source" : candidate.certificate_name_submission_source === "legacy_profile" ? "Recovered from existing student profile" : "Student portal submission"}</small>}
         {candidate.certificate_name_submitted_at && <small>Submitted {new Date(candidate.certificate_name_submitted_at).toLocaleString("en-NG")}</small>}
         {candidate.certificate_status === "approved" || candidate.certificate_status === "issued" ? <small>Certificate generated automatically · {candidate.certificate_id}</small> : null}
       </span>
-      <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {!candidate.certificate_name && <button type="button" className="secondary" disabled={busy === candidate.user_id} onClick={() => void recordRecoveredName(candidate)}>Record recovered name</button>}
-        <button type="button" className="secondary" disabled={(!candidate.certificate_name_confirmed && (candidate.certificate_name_status !== "pending" || !candidate.certificate_name)) || candidate.certificate_status === "approved" || candidate.certificate_status === "issued" || busy === candidate.user_id} onClick={() => void approve(candidate)}>
-          {busy === candidate.user_id ? "Approving…" : candidate.certificate_status === "approved" || candidate.certificate_status === "issued" ? "Certificate generated" : candidate.certificate_name_confirmed ? "Approve & issue certificate" : "Approve name & issue certificate"}
-        </button>
-      </span>
     </div>) : <div className="admin-empty">No eligible full-mock candidates were found for this competition week.</div>}
-    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. Names remain pending until an admin approves them. Only an explicit admin approval creates the certificate and sends its notification. Admin recovery is only for names confirmed from an original source.</p>
+    <p className="system-settings-footnote">Only each student's best completed, server-graded 180-question mock is ranked. A student's submitted full certificate name is treated as their confirmation. The daily automated processor issues the certificate, creates the student notification and publishes the weekly recognition entry. Students without a submitted name remain safely on hold; no name is guessed. This page is a read-only status view. Students only need to submit their full certificate name once.</p>
   </section>;
 }
