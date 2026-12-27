@@ -63,3 +63,10 @@ test("CBT start, submission, username claiming and personal history require a Go
   assert.match(edgeSource, /if \(path === "\/api\/cbt\/attempts" && req\.method === "GET"\)[\s\S]*?requireGoogleUser\(req\)/);
   assert.match(edgeSource, /if \(path === "\/api\/cbt\/arena\/summary" && req\.method === "GET"\)[\s\S]*?requireGoogleUser\(req\)/);
 });
+
+test("Daily Free Practice uses its own validated activity type and remains distinct in saved history", () => {
+  assert.match(edgeSource, /parseCbtQuestionCount\(body\.questionCount, mode, activityType\)/);
+  assert.match(edgeSource, /activity_type: activityType/);
+  assert.match(edgeSource, /activity_type: attempt\.activity_type \|\| "standard"/);
+  assert.match(edgeSource, /select\("mode,activity_type,subject,score,total,submitted_at,duration_seconds"\)/);
+});
