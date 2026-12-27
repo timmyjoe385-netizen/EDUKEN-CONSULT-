@@ -12,6 +12,7 @@ import { normalizeContentDeadline } from "./content-deadline-validation.mjs";
 import { runContentSaveSideEffects } from "./content-save-side-effects.mjs";
 import { parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
+import { parseCbtQuestionCount } from "./cbt-question-count-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
@@ -95,6 +96,7 @@ async function persistCbtAttemptSummary(attempt: any, score: number, total: numb
     attempt_session_id: attempt.id,
     user_id: attempt.user_id ?? null,
     mode: attempt.mode,
+    activity_type: attempt.activity_type || "standard",
     subject: attempt.subject,
     score,
     total,
@@ -3473,20 +3475,17 @@ Deno.serve(async (req) => {
       if (!parsed.valid) return json({ error: parsed.error }, 400);
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
+      const activityType = String(body.activityType || "standard");
       const subject = String(body.subject || "").trim().slice(0, 120);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
+      if (!["standard", "daily"].includes(activityType) || (mode === "mock" && activityType !== "standard")) {
+        return json({ error: "Practice activity type is invalid." }, 400);
+      }
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
-      // Enforce the same minimum shown in the student selectors on the server.
-      // Subject practice supports 20–50; mixed mocks support 20–180.
-      const defaultQuestionCount = 40;
-      const maxQuestionCount = mode === "mock" ? 180 : 50;
-      const requestedQuestionCount = body.questionCount === undefined
-        ? defaultQuestionCount
-        : Number(body.questionCount);
-      if (!Number.isInteger(requestedQuestionCount) || requestedQuestionCount < 20 || requestedQuestionCount > maxQuestionCount) {
-        return json({ error: `Question count must be a whole number from 20 to ${maxQuestionCount} for ${mode} mode.` }, 400);
-      }
+      const countValidation = parseCbtQuestionCount(body.questionCount, mode, activityType);
+      if (!countValidation.valid) return json({ error: countValidation.error }, 400);
+      const requestedQuestionCount = countValidation.value;
 
       const rawCombination = Array.isArray(body.subjectCombination) ? body.subjectCombination.map(value => String(value).trim()) : [];
       let chosenSubjects: string[] = [];
@@ -3583,6 +3582,7 @@ Deno.serve(async (req) => {
         attempt_token_hash: await sha256Hex(token),
         user_id: user?.id ?? null,
         mode,
+        activity_type: activityType,
         subject: mode === "mock" ? "Mixed mock" : subject,
         question_snapshot: snapshot,
         total: snapshot.length,
@@ -3617,7 +3617,7 @@ Deno.serve(async (req) => {
       const token = String(body.attemptToken || "").trim();
       if (!/^[a-f0-9]{64}$/i.test(token)) return json({ error: "Attempt token is invalid." }, 400);
       const { data: attempt, error: readError } = await db.from("cbt_attempt_sessions")
-        .select("id,user_id,mode,subject,started_at,question_snapshot,answers,status,expires_at,score,total,submitted_at")
+        .select("id,user_id,mode,activity_type,subject,started_at,question_snapshot,answers,status,expires_at,score,total,submitted_at")
         .eq("attempt_token_hash", await sha256Hex(token))
         .maybeSingle();
       if (readError) throw readError;
@@ -4042,7 +4042,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/attempts" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_attempts")
-        .select("mode,subject,score,total,submitted_at,duration_seconds")
+        .select("mode,activity_type,subject,score,total,submitted_at,duration_seconds")
         .eq("user_id", user.id)
         .order("submitted_at", { ascending: false })
         .limit(20);
