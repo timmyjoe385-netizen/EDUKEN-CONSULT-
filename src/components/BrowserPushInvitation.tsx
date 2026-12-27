@@ -56,6 +56,8 @@ export default function BrowserPushInvitation() {
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [subscriptionReady, setSubscriptionReady] = useState(false);
   const oneSignalClientRef = useRef<OneSignalClient | null>(null);
+  const subscriptionClientRef = useRef<OneSignalClient | null>(null);
+  const subscriptionListenerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const syncUser = () => {
@@ -109,6 +111,8 @@ export default function BrowserPushInvitation() {
           setMessage('');
         }
       };
+      subscriptionClientRef.current = OneSignal;
+      subscriptionListenerRef.current = syncSubscription;
       OneSignal.User.PushSubscription.addEventListener('change', syncSubscription);
       syncSubscription();
 
@@ -132,7 +136,14 @@ export default function BrowserPushInvitation() {
       if (active) setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be prepared on this device.');
     });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (subscriptionClientRef.current && subscriptionListenerRef.current) {
+        subscriptionClientRef.current.User.PushSubscription.removeEventListener('change', subscriptionListenerRef.current);
+      }
+      subscriptionClientRef.current = null;
+      subscriptionListenerRef.current = null;
+    };
   }, [user?.id]);
 
   const allowNotifications = async () => {
