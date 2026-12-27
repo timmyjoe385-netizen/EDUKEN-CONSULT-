@@ -1,0 +1,16 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api } from './lib/api';
+import { formatNigeriaDate } from './lib/date-format';
+type Centre = { id: string; name: string; location: string; centre_type: string; status: string; created_at: string; owner_user_id: string };
+export default function CentreAdminPanel() {
+ const [centres,setCentres]=useState<Centre[]>([]); const [loading,setLoading]=useState(true); const [busy,setBusy]=useState(''); const [error,setError]=useState(''); const [issuedCode,setIssuedCode]=useState<{name:string;code:string}|null>(null);
+ const load=useCallback(async()=>{setLoading(true);setError('');try{const r=await api.edgeFunction('eduken-centres','GET',undefined,'admin');setCentres(r.data?.centres||[]);}catch(e){setError(e instanceof Error?e.message:'Centre applications could not load.');}finally{setLoading(false);}},[]);
+ useEffect(()=>{void load();},[load]);
+ const review=async(c:Centre,status:'approved'|'rejected'|'suspended')=>{setBusy(c.id);setError('');setIssuedCode(null);try{const r=await api.edgeFunction('eduken-centres','PATCH',{id:c.id,status},'review');if(r.data?.invite_code)setIssuedCode({name:c.name,code:r.data.invite_code});await load();}catch(e){setError(e instanceof Error?e.message:'The centre review could not be saved.');}finally{setBusy('');}};
+ return <section className="system-settings-panel" aria-label="School and tutorial centre applications">
+  <div className="analytics-toolbar"><div><span className="tag">ACADEMY · INSTITUTION ACCESS</span><h2>School / Tutorial Centre applications</h2><p>Approve each centre before it can enrol students or view opted-in learning activity.</p></div><button className="secondary" type="button" disabled={loading} onClick={()=>void load()}>Refresh</button></div>
+  {error?<p className="analytics-error" role="alert">{error}</p>:null}
+  {issuedCode?<div className="analytics-error" role="status"><strong>One-time invite code for {issuedCode.name}</strong><p>Send this code securely to the verified centre owner. It is shown only once: <strong>{issuedCode.code}</strong></p><button className="secondary" type="button" onClick={()=>{void navigator.clipboard?.writeText(issuedCode.code);}}>Copy invite code</button></div>:null}
+  {loading?<p>Loading centre applications…</p>:centres.length?centres.map(c=><div className="system-setting-row" key={c.id}><span className="system-setting-copy"><b>{c.name} · {c.centre_type==='school'?'School':'Tutorial centre'}</b><small>{c.location} · Applied {formatNigeriaDate(c.created_at,'date')} · {c.status}</small></span><span style={{display:'flex',gap:6,flexWrap:'wrap'}}>{c.status!=='approved'?<button className="primary" type="button" disabled={Boolean(busy)} onClick={()=>void review(c,'approved')}>{busy===c.id?'Saving…':'Approve'}</button>:null}{c.status!=='rejected'?<button className="secondary" type="button" disabled={Boolean(busy)} onClick={()=>void review(c,c.status==='approved'?'suspended':'rejected')}>{c.status==='approved'?'Suspend':'Reject'}</button>:null}</span></div>):<p>No centre applications yet.</p>}
+ </section>;
+}
