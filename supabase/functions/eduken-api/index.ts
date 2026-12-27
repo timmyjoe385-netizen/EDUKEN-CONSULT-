@@ -4088,7 +4088,7 @@ Deno.serve(async (req) => {
           if (!normalizedPrice.valid) {
             return json({ error: "Service price must be a non-negative whole number, or be left blank for To be confirmed." }, 400);
           }
-          if (normalizedPrice.provided) b.price = normalizedPrice.value;
+          if (normalizedPrice.provided && normalizedPrice.value !== undefined) b.price = normalizedPrice.value;
         }
         if (table === "opportunities") {
           const verification = validateOpportunityVerification(b);
