@@ -1,4 +1,4 @@
-import { shouldBlockWrite, PRODUCTION_SUPABASE_URL } from './api-safety.js';
+import { shouldBlockWrite, PRODUCTION_ORIGIN, PRODUCTION_SUPABASE_URL } from './api-safety.js';
 
 // Use direct Vite env references so the build statically injects preview-scoped values.
 const PRODUCTION_SUPABASE_KEY = 'sb_publishable__qH331oDMJzmjqlOig3C0Q_EIHRa24p';
@@ -269,7 +269,7 @@ const callIsolatedEdgeFunction = async (name: string, method: 'GET' | 'POST' | '
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('Invalid function name.');
   // A preview must never read from or write to the live database. Once the feature
   // is approved and deployed on the production origin, normal authenticated access works.
-  if (window.location.origin !== 'https://eduken-consult.timmyjoe385.workers.dev' && SUPABASE_URL === PRODUCTION_SUPABASE_URL) {
+  if (window.location.origin !== PRODUCTION_ORIGIN && SUPABASE_URL === PRODUCTION_SUPABASE_URL) {
     throw new Error('Preview safety mode: connect the isolated test database before using this feature.');
   }
   if (method !== 'GET' && shouldBlockWrite(window.location.origin, method, { supabaseUrl: SUPABASE_URL, allowTestWrites: ALLOW_TEST_WRITES })) {
