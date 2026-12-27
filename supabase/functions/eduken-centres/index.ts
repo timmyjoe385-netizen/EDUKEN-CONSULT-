@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
         .select("id,centre_id").eq("user_id", user.id).is("left_at", null).limit(1);
       if (currentError) throw currentError;
       if (current?.length) return json({ error: "You are already linked to a centre. Leave that centre before joining another." }, 409);
-      const { error } = await db.from("eduken_centre_memberships").insert({ centre_id: centre.id, user_id: user.id });
+      const { error } = await db.from("eduken_centre_memberships").upsert({ centre_id: centre.id, user_id: user.id, joined_at: new Date().toISOString(), left_at: null }, { onConflict: "centre_id,user_id" });
       if (error) throw error;
       return json({ membership: { centre_id: centre.id, centre_name: centre.name, location: centre.location, username: profile.username } }, 201);
     }
