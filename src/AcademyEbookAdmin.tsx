@@ -71,6 +71,13 @@ export default function AcademyEbookAdmin() {
       const signed = await academyApi.createEbookUploadUrl(file.name);
       if (!signed?.path || !signed?.token) throw new Error('A secure upload link could not be created.');
       await academyApi.uploadEbookFile(file, signed);
+      let coverPath: string | null = null;
+      if (coverFile) {
+        const signedCover = await academyApi.createEbookUploadUrl(coverFile.name, 'cover');
+        if (!signedCover?.path || !signedCover?.token) throw new Error('A secure cover upload link could not be created.');
+        await academyApi.uploadEbookFile(coverFile, signedCover, coverFile.type);
+        coverPath = signedCover.path;
+      }
       const result = await academyApi.saveEbookDraft({
         title, slug: slugFor(title), subject, question_count: Number(questions),
         price_ngn: Number(price), previous_price_ngn: previousPrice ? Number(previousPrice) : null,
@@ -81,6 +88,8 @@ export default function AcademyEbookAdmin() {
       setDescription(''); setFile(null); setCoverFile(null); setLicence(false);
       const input = document.getElementById('academy-ebook-pdf') as HTMLInputElement | null;
       if (input) input.value = '';
+      const coverInput = document.getElementById('academy-ebook-cover') as HTMLInputElement | null;
+      if (coverInput) coverInput.value = '';
       await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The ebook could not be saved.');
