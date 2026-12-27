@@ -32,14 +32,16 @@ export default function StudentCentrePanel() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    const centreId = membership?.eduken_centres?.id;
-    if (!centreId || membership?.eduken_centres?.status !== 'approved') { setDashboard(null); return; }
+    const ownedApproved = applications.find(item => item.status === 'approved');
+    const centreId = membership?.eduken_centres?.id || ownedApproved?.id;
+    const approved = membership?.eduken_centres?.status === 'approved' || Boolean(ownedApproved);
+    if (!centreId || !approved) { setDashboard(null); return; }
     let active = true;
     api.edgeFunction('eduken-centres', 'GET', undefined, 'dashboard?centre_id=' + encodeURIComponent(centreId))
       .then(result => { if (active) setDashboard(result.data as Dashboard); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Centre dashboard could not load.'); });
     return () => { active = false; };
-  }, [membership]);
+  }, [membership, applications]);
 
   const submit = async (action: 'apply' | 'join' | 'leave') => {
     setBusy(true); setError(''); setMessage('');
@@ -106,6 +108,6 @@ export default function StudentCentrePanel() {
         <button className="cbt-secondary-button" type="button" disabled={busy || name.trim().length < 2 || location.trim().length < 2} onClick={() => void submit('apply')}>{busy ? 'Submitting…' : 'Submit for EDUKEN approval'}</button>
       </div>
     </details> : null}
-    {activeApplication && !membership ? <p className="student-progress-footnote">Your {activeApplication.centre_type === 'school' ? 'school' : 'tutorial centre'} application for <strong>{activeApplication.name}</strong> is {activeApplication.status}. {activeApplication.status === 'approved' ? 'An administrator will provide the centre invite code.' : 'Invite codes become available only after approval.'}</p> : null}
+    {activeApplication && !membership ? <p className="student-progress-footnote">Your {activeApplication.centre_type === 'school' ? 'school' : 'tutorial centre'} application for <strong>{activeApplication.name}</strong> is {activeApplication.status}. {activeApplication.status === 'approved' ? `The centre is approved. Its invite code ends in ${activeApplication.invite_code_last4 || '••••'}; contact EDUKEN support if the owner needs the code reissued.` : 'Invite codes become available only after approval.'}</p> : null}
   </section>;
 }
