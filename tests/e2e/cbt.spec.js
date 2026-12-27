@@ -27,6 +27,40 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
+test('Daily Free Practice offers 10, 15 or 20 questions separately from standard subject practice', async ({ page }) => {
+  let startPayload;
+  await page.route('**/api/cbt/start*', async route => {
+    startPayload = route.request().postDataJSON();
+    const count = startPayload.questionCount;
+    await route.fulfill({
+      status: 201, contentType: 'application/json',
+      body: JSON.stringify({
+        attemptToken: 'c'.repeat(64),
+        durationSeconds: count * 40,
+        questions: attemptRows('daily-practice', startPayload.subject, count, 'Daily question?'),
+      }),
+    });
+  });
+
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const regularCount = page.locator('#cbt-practice-count');
+  const dailyCount = page.locator('#cbt-daily-practice-count');
+  await expect(regularCount.locator('option')).toHaveCount(2);
+  await expect(regularCount).toHaveValue('40');
+  await expect(dailyCount.locator('option')).toHaveCount(3);
+
+  await dailyCount.selectOption('15');
+  await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
+  await expect(page.getByText('Question 1 of 15')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 15, subject: 'Use of English' });
+  await expect(page.getByText('Daily Free Practice · Use of English · 15 questions')).toBeVisible();
+
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: /Exit/i }).click();
+  await expect(regularCount).toHaveValue('40');
+  await expect(dailyCount).toHaveValue('15');
+});
+
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
   // beforeEach seeds a student session for most tests; clear it before app startup
   // so this test exercises the genuinely signed-out first render without an auth-event race.
