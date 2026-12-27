@@ -136,7 +136,7 @@ export default function StudentProgress() {
       ) : error ? (
         <p className="student-arena-message" role="alert">{error}</p>
       ) : attempts.length === 0 && !summary && mistakes.length === 0 ? (
-        <div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div>
+        <><div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div><StudentCentrePanel /></>
       ) : (
         <>
           {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
