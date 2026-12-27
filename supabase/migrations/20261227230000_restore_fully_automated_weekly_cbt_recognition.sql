@@ -139,7 +139,60 @@ revoke all on function public.process_cbt_weekly_recognition(date)
 grant execute on function public.process_cbt_weekly_recognition(date)
   to service_role;
 
--- Ensure the existing daily job runs the restored automatic processor.
+-- Reprocess every completed competition week, not just the most recent one.
+-- This lets late certificate-name submissions be picked up automatically even
+-- if a student submits their name several weeks after the competition.
+create or replace function public.process_all_cbt_weekly_recognition()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $all_weeks$
+declare
+  v_first_week date;
+  v_latest_week date := date_trunc('week', timezone('Africa/Lagos', now()))::date - 7;
+  v_week_start date;
+  v_result jsonb;
+  v_results jsonb := '[]'::jsonb;
+  v_weeks_processed integer := 0;
+begin
+  select date_trunc('week', min(a.submitted_at at time zone 'Africa/Lagos'))::date
+    into v_first_week
+  from public.cbt_attempts a
+  where a.mode = 'mock'
+    and a.total = 180
+    and a.user_id is not null;
+
+  if v_first_week is null or v_first_week > v_latest_week then
+    return jsonb_build_object(
+      'weeks_processed', 0,
+      'week_results', v_results,
+      'issued_automatically', true
+    );
+  end if;
+
+  for v_week_start in
+    select generate_series(v_first_week, v_latest_week, interval '7 days')::date
+  loop
+    v_result := public.process_cbt_weekly_recognition(v_week_start);
+    v_results := v_results || jsonb_build_array(v_result);
+    v_weeks_processed := v_weeks_processed + 1;
+  end loop;
+
+  return jsonb_build_object(
+    'weeks_processed', v_weeks_processed,
+    'week_results', v_results,
+    'issued_automatically', true
+  );
+end;
+$all_weeks$;
+
+revoke all on function public.process_all_cbt_weekly_recognition()
+  from public, anon, authenticated;
+grant execute on function public.process_all_cbt_weekly_recognition()
+  to service_role;
+
+-- Ensure the existing daily job runs the all-weeks automatic processor.
 create extension if not exists pg_cron with schema pg_catalog;
 
 do $schedule$
@@ -157,7 +210,7 @@ begin
   perform cron.schedule(
     'eduken-weekly-cbt-recognition',
     '15 1 * * *',
-    $command$select public.process_cbt_weekly_recognition(null);$command$
+    $command$select public.process_all_cbt_weekly_recognition();$command$
   );
 end;
 $schedule$;
