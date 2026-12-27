@@ -131,12 +131,13 @@ export default function StudentProgress() {
           <p>Personal performance and ranking from your saved, server-graded attempts.</p>
         </div>
       </div>
+      <StudentCentrePanel />
       {loading ? (
         <p className="student-progress-status" role="status">Loading your progress…</p>
       ) : error ? (
         <p className="student-arena-message" role="alert">{error}</p>
       ) : attempts.length === 0 && !summary && mistakes.length === 0 ? (
-        <><div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div><StudentCentrePanel /></>
+        <div className="student-arena-empty">Your progress will appear here after you complete a practice session while signed in. Guest practice remains available, but guest attempts are not attached to your competition profile.</div>
       ) : (
         <>
           {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
@@ -152,7 +153,6 @@ export default function StudentProgress() {
               {improvement == null ? 'Not enough attempts yet' : (Number(improvement) > 0 ? '+' : '') + Number(improvement).toFixed(1) + ' percentage points'}
             </strong>
           </div>
-          <StudentCentrePanel />
           <section className="student-study-goal" aria-labelledby="student-study-goal-title">
             <div className="student-progress-recent-heading">
               <strong id="student-study-goal-title">Daily Study Goal</strong>
