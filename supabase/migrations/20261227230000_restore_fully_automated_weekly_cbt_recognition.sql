@@ -17,6 +17,7 @@ declare
   v_week_start date;
   v_candidate record;
   v_profile record;
+  v_has_student_submitted_name boolean;
   v_certificate_id text;
   v_award jsonb;
   v_created integer := 0;
@@ -52,9 +53,22 @@ begin
       continue;
     end if;
 
-    -- A name submitted by the student is sufficient confirmation. Promote it
-    -- automatically through the existing audited name-submission RPC.
+    -- Only the student's own portal submission is automatic confirmation.
+    -- Legacy-profile and admin-recovered names remain held for explicit review.
     if v_profile.certificate_name_confirmed_at is null then
+      select exists (
+        select 1
+        from public.cbt_certificate_name_submissions s
+        where s.user_id = v_candidate.user_id
+          and s.status = 'pending'
+          and s.submission_source = 'student_portal'
+      ) into v_has_student_submitted_name;
+
+      if not v_has_student_submitted_name then
+        v_waiting := v_waiting + 1;
+        continue;
+      end if;
+
       begin
         perform public.verify_cbt_certificate_name_submission(
           v_candidate.user_id,
