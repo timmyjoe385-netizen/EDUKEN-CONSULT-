@@ -145,7 +145,7 @@ test("certificate-name submissions are persisted privately and verified by an ad
   assert.match(api, /p_reviewed_by: admin\.id/);
 });
 
-test("recognition admin shows pending names and requires verification before approval", () => {
+test("recognition admin is a read-only status view for automatic award processing", () => {
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
   assert.match(admin, /certificate_name_status/);
   assert.match(admin, /Name submitted · awaiting automatic processing/);
@@ -265,7 +265,7 @@ test("public champions and certificate verification queries use columns present 
 });
 
 
-test("student certificate names remain pending until explicit admin approval", () => {
+test("historical manual-approval migration is superseded by the latest automatic processor", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261219190000_restore_manual_weekly_certificate_approval.sql", import.meta.url), "utf8");
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
