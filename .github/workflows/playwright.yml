@@ -35,8 +35,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Supabase Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/eduken-api/index.ts
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/eduken-api/index.ts
+          deno check --node-modules-dir=auto supabase/functions/eduken-centres/index.ts
+          deno check --node-modules-dir=auto supabase/functions/eduken-cbt-reports/index.ts
       - name: Install Chromium for Playwright
         run: npx playwright install chromium
       - name: Test API input validation
