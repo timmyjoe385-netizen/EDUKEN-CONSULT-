@@ -2,12 +2,57 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../lib/api';
 import { getOneSignalClient, oneSignalClientPromise, type OneSignalClient } from '../lib/onesignal';
 
+function hasActivePushSubscription(OneSignal: OneSignalClient) {
+  return Boolean(
+    OneSignal.User.PushSubscription.id &&
+    OneSignal.User.PushSubscription.token &&
+    OneSignal.User.PushSubscription.optedIn
+  );
+}
+
+function waitForPushSubscription(OneSignal: OneSignalClient, timeoutMs = 15000) {
+  if (hasActivePushSubscription(OneSignal)) return Promise.resolve(true);
+
+  return new Promise<boolean>(resolve => {
+    let settled = false;
+    let timeoutId: number | undefined;
+
+    const finish = (ready: boolean) => {
+      if (settled) return;
+      settled = true;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      OneSignal.User.PushSubscription.removeEventListener('change', check);
+      resolve(ready);
+    };
+
+    const check = () => {
+      if (hasActivePushSubscription(OneSignal)) finish(true);
+    };
+
+    OneSignal.User.PushSubscription.addEventListener('change', check);
+
+    const poll = () => {
+      if (hasActivePushSubscription(OneSignal)) {
+        finish(true);
+        return;
+      }
+      if (settled) return;
+      timeoutId = window.setTimeout(poll, 300);
+    };
+
+    timeoutId = window.setTimeout(() => finish(false), timeoutMs);
+    poll();
+  });
+}
+
 export default function BrowserPushInvitation() {
   const [user, setUser] = useState<any>(() => auth.isGoogleSignedIn() ? auth.getUser() : null);
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [permissionGranted, setPermissionGranted] = useState(false);
+  const [subscriptionReady, setSubscriptionReady] = useState(false);
   const oneSignalClientRef = useRef<OneSignalClient | null>(null);
 
   useEffect(() => {
@@ -32,6 +77,9 @@ export default function BrowserPushInvitation() {
     if (!user?.id || !auth.isGoogleSignedIn()) {
       setVisible(false);
       setReady(false);
+      setPermissionGranted(false);
+      setSubscriptionReady(false);
+      setMessage('');
       oneSignalClientRef.current = null;
       if (oneSignalClientPromise) {
         void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
@@ -40,24 +88,48 @@ export default function BrowserPushInvitation() {
       }
       return;
     }
+
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    // Keep the single-action invitation visible on each signed-in visit
-    // until the student decides through the browser's native permission prompt.
+    setPermissionGranted(permission === 'granted');
     setVisible(permission === 'default' && window.isSecureContext);
 
-    if (window.isSecureContext && permission !== 'denied') {
-      void getOneSignalClient().then(async OneSignal => {
+    void getOneSignalClient().then(async OneSignal => {
+      if (!active) return;
+      oneSignalClientRef.current = OneSignal;
+      setReady(true);
+
+      const syncSubscription = () => {
         if (!active) return;
-        oneSignalClientRef.current = OneSignal;
-        setReady(true);
-        if (permission === 'granted') {
-          await OneSignal.login(String(user.id));
-          await OneSignal.User.PushSubscription.optIn();
+        const subscribed = hasActivePushSubscription(OneSignal);
+        setSubscriptionReady(subscribed);
+        if (subscribed) {
+          setVisible(false);
+          setMessage('');
         }
-      }).catch(error => {
-        if (active) setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be prepared on this device.');
-      });
-    }
+      };
+      OneSignal.User.PushSubscription.addEventListener('change', syncSubscription);
+      syncSubscription();
+
+      // Read permission after SDK initialization; the earlier browser value may
+      // have been captured before OneSignal finished initializing.
+      const currentPermission =
+        typeof Notification !== 'undefined' ? Notification.permission : OneSignal.Notifications.permissionNative;
+      const granted = currentPermission === 'granted' || OneSignal.Notifications.permissionNative === 'granted';
+      setPermissionGranted(granted);
+      setVisible(currentPermission === 'default' && window.isSecureContext);
+
+      if (granted) {
+        await OneSignal.login(String(user.id));
+        await OneSignal.User.PushSubscription.optIn();
+        const subscribed = await waitForPushSubscription(OneSignal);
+        if (active && !subscribed) {
+          setMessage('Notifications are allowed, but this phone has not finished registering with EDUKEN. Keep this page open and tap Retry setup.');
+        }
+      }
+    }).catch(error => {
+      if (active) setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be prepared on this device.');
+    });
+
     return () => { active = false; };
   }, [user?.id]);
 
@@ -71,39 +143,41 @@ export default function BrowserPushInvitation() {
         setMessage('EDUKEN notifications are still preparing on this device. Please try again.');
         return;
       }
-      // Invoke the native permission request synchronously in the Allow click
-      // handler, before the first await, so the browser preserves user activation.
+
+      // Keep the native permission request directly inside the user's click.
       const permissionRequest = OneSignal.Notifications.requestPermission();
       const granted = await permissionRequest;
-      // Chrome's own permission state is authoritative for web browsers.
-      // The SDK request result can be false even when the browser already
-      // grants permission, so do not report a denial in that situation.
       const browserPermission =
         typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-      const permissionGranted =
+      const permissionIsGranted =
         browserPermission === 'granted' ||
         OneSignal.Notifications.permissionNative === 'granted' ||
+        OneSignal.Notifications.permission ||
         granted;
 
-      if (!permissionGranted) {
-        setVisible(false);
+      setPermissionGranted(permissionIsGranted);
+      if (!permissionIsGranted) {
+        setVisible(browserPermission === 'default' && window.isSecureContext);
         setMessage(
           browserPermission === 'denied'
             ? 'Chrome is blocking notifications for this site. Allow EDUKEN in Chrome site settings, then reload.'
-            : 'Chrome has not confirmed notification permission. Please reload EDUKEN and try again.'
+            : 'Chrome has not granted notification permission yet. If no browser prompt appeared, check Chrome site settings for EDUKEN.'
         );
         return;
       }
 
       await OneSignal.login(String(user.id));
       await OneSignal.User.PushSubscription.optIn();
-      setVisible(false);
+      const subscribed = await waitForPushSubscription(OneSignal);
+      setSubscriptionReady(subscribed);
 
-      if (!OneSignal.User.PushSubscription.optedIn) {
-        setMessage('Chrome permission is granted, but OneSignal has not completed this device subscription yet. Reload EDUKEN and try again.');
+      if (!subscribed) {
+        setVisible(true);
+        setMessage('Chrome permission is on, but this device has not registered its push subscription yet. Tap Retry setup while keeping EDUKEN open.');
         return;
       }
-      // The invitation closes on success; do not leave a confirmation banner on screen.
+
+      setVisible(false);
       setMessage('');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be enabled on this device.');
@@ -114,16 +188,18 @@ export default function BrowserPushInvitation() {
 
   if (!user?.id) return null;
 
+  const showInvitation = visible || (permissionGranted && !subscriptionReady && ready);
+
   return (
     <>
-      {visible ? <div role="dialog" aria-modal="false" aria-label="Allow EDUKEN notifications" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 76px)', left: 12, right: 12, zIndex: 1400, width: 'auto', maxWidth: 760, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '13px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3', boxShadow: '0 12px 32px rgba(16, 48, 31, .18)' }}>
+      {showInvitation ? <div role="dialog" aria-modal="false" aria-label="Allow EDUKEN notifications" style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 76px)', left: 12, right: 12, zIndex: 1400, width: 'auto', maxWidth: 760, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '13px 16px', border: '1px solid #cfe1d4', borderRadius: 14, background: '#f1f8f3', boxShadow: '0 12px 32px rgba(16, 48, 31, .18)' }}>
         <div style={{ flex: '1 1 220px' }}>
-          <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 Allow EDUKEN to send you notifications?</strong>
+          <strong style={{ display: 'block', color: '#174c32', marginBottom: 4 }}>📲 {permissionGranted ? 'Finish setting up EDUKEN notifications' : 'Allow EDUKEN to send you notifications?'}</strong>
           <span style={{ display: 'block', color: '#52675a', fontSize: 13, lineHeight: 1.5 }}>Get important admission updates, scholarships and opportunities, even when the website is closed.</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button className="primary" type="button" disabled={busy || !ready} onClick={() => void allowNotifications()}>
-            {busy ? 'Please wait…' : ready ? 'Allow' : 'Preparing…'}
+            {busy ? 'Please wait…' : ready ? permissionGranted ? 'Retry setup' : 'Allow' : 'Preparing…'}
           </button>
         </div>
       </div> : null}
