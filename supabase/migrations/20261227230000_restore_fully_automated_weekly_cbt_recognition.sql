@@ -193,7 +193,7 @@ grant execute on function public.process_all_cbt_weekly_recognition()
   to service_role;
 
 -- Ensure the existing daily job runs the all-weeks automatic processor.
-create extension if not exists pg_cron with schema pg_catalog;
+-- pg_cron is already enabled by EDUKEN's original recognition migration.
 
 do $schedule$
 declare
