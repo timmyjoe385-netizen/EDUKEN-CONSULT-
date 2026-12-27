@@ -220,7 +220,16 @@ test("Academy payment settlement migration keeps repeated Flutterwave events ide
   assert.ok(migration.includes('on public.academy_membership_periods (payment_id)'));
   assert.ok(migration.includes("set status = 'paid'"));
   assert.ok(migration.includes("period_type, status, payment_id"));
+  assert.ok(migration.includes('academy_membership_payment_terms'));
+  assert.ok(migration.includes('when 1 then 1000'));
+  assert.ok(migration.includes('when 3 then 2500'));
+  assert.ok(migration.includes('when 6 then 4500'));
+  assert.ok(migration.includes('when 12 then 7500'));
+  assert.ok(migration.includes("interval '3 days'"));
+  assert.ok(migration.includes('claim_academy_trial'));
+  assert.ok(migration.includes('revoke all on table public.ebook_products'));
   assert.ok(smoke.includes('settle_academy_payment'));
-  assert.ok(smoke.includes('Duplicate Premium period was created'));
+  assert.ok(smoke.includes('Expected one paid period for each Premium duration'));
   assert.ok(smoke.includes('Duplicate ebook purchase was created'));
+  assert.ok(smoke.includes('The Premium trial is not exactly three days'));
 });
