@@ -146,7 +146,12 @@ Deno.serve(async (req: Request) => {
         .select("id,name,location,centre_type,status,invite_code_last4,created_at,owner_user_id")
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return json({ centres: data || [] });
+      const centres = await Promise.all((data || []).map(async (centre: any) => {
+        const { data: owner, error: ownerError } = await db.auth.admin.getUserById(centre.owner_user_id);
+        if (ownerError) console.error("Could not load centre applicant account email.", ownerError.message);
+        return { ...centre, owner_email: owner?.user?.email || null };
+      }));
+      return json({ centres });
     }
     if (req.method === "PATCH" && route === "review") {
       const id = clean(body.id, 50);
