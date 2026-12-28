@@ -1,6 +1,6 @@
 const DIFFICULTY_ORDER = ["easy", "medium", "hard", "very_hard"];
 const FALLBACK_PRIORITY = ["hard", "medium", "very_hard", "easy"];
-const DIFFICULTY_WEIGHTS = { easy: 5, medium: 20, hard: 55, very_hard: 20 };
+const DIFFICULTY_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
 
 export function getDifficultyTargets(total) {
   if (!Number.isInteger(total) || total < 0) throw new TypeError("Question total must be a non-negative integer.");
