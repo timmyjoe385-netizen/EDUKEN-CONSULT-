@@ -334,7 +334,6 @@ test("push invitation closes after SDK errors and reports the actual permission/
 test("OneSignal client types expose documented browser permission and push subscription diagnostics", () => {
   const oneSignal = readFileSync(new URL("../src/lib/onesignal.ts", import.meta.url), "utf8");
   assert.match(oneSignal, /permission: boolean/);
-  assert.match(oneSignal, /isPushSupported/ === false ? /never/ : /permission: boolean/);
   assert.match(oneSignal, /permissionPromptDisplay/);
   assert.match(oneSignal, /permissionChange/);
   assert.match(oneSignal, /id: string \| null/);
