@@ -1,18 +1,27 @@
 const DIFFICULTY_ORDER = ["easy", "medium", "hard", "very_hard"];
 const FALLBACK_PRIORITY = ["hard", "medium", "very_hard", "easy"];
 const DIFFICULTY_WEIGHTS = { easy: 5, medium: 20, hard: 55, very_hard: 20 };
+const EXPANSION_DIFFICULTY_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
 
-export function getDifficultyTargets(total) {
+function calculateDifficultyTargets(total, weights) {
   if (!Number.isInteger(total) || total < 0) throw new TypeError("Question total must be a non-negative integer.");
-  const targets = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, Math.floor(total * DIFFICULTY_WEIGHTS[level] / 100)]));
+  const targets = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, Math.floor(total * weights[level] / 100)]));
   let remaining = total - Object.values(targets).reduce((sum, count) => sum + count, 0);
   const priority = [...DIFFICULTY_ORDER].sort((a, b) => {
-    const remainderA = total * DIFFICULTY_WEIGHTS[a] % 100;
-    const remainderB = total * DIFFICULTY_WEIGHTS[b] % 100;
+    const remainderA = total * weights[a] % 100;
+    const remainderB = total * weights[b] % 100;
     return remainderB - remainderA || DIFFICULTY_ORDER.indexOf(a) - DIFFICULTY_ORDER.indexOf(b);
   });
   for (let i = 0; i < remaining; i++) targets[priority[i]]++;
   return targets;
+}
+
+export function getDifficultyTargets(total) {
+  return calculateDifficultyTargets(total, DIFFICULTY_WEIGHTS);
+}
+
+export function getExpansionDifficultyTargets(total) {
+  return calculateDifficultyTargets(total, EXPANSION_DIFFICULTY_WEIGHTS);
 }
 
 /**
@@ -66,7 +75,7 @@ export function selectDifficultyBalancedQuestions(available, total, shuffle = it
 }
 
 
-export function validateDifficultyDistributionBySubject(rows) {
+export function validateExpansionDifficultyDistributionBySubject(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return { valid: false, errors: [{ code: "empty_batch", message: "Provide at least one question." }] };
   }
@@ -85,7 +94,7 @@ export function validateDifficultyDistributionBySubject(rows) {
       if (Object.hasOwn(actual, item.difficulty)) actual[item.difficulty]++;
       else errors.push({ code: "invalid_difficulty_in_batch", subject, row: item.row, difficulty: item.difficulty });
     }
-    const expected = getDifficultyTargets(items.length);
+    const expected = getExpansionDifficultyTargets(items.length);
     for (const level of DIFFICULTY_ORDER) {
       if (actual[level] !== expected[level]) {
         errors.push({

@@ -10,11 +10,11 @@ import { emailAlertRateLimitPolicy, emailAlertRetryDelayMs, getEmailAlertClientI
 import { normalizeServicePrice } from "./service-price-validation.mjs";
 import { normalizeContentDeadline } from "./content-deadline-validation.mjs";
 import { runContentSaveSideEffects } from "./content-save-side-effects.mjs";
-import { parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
+import { fingerprintQuestionStem, parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
-import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
+import { selectDifficultyBalancedQuestions, validateExpansionDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
 
 const cors = {
@@ -3328,8 +3328,8 @@ Deno.serve(async (req) => {
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
-      const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
-      if (!distribution.valid) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
+      const distribution = validateExpansionDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
+      if (!distribution.valid) return json({ error: "Valid questions in this import must follow the approved 25% Medium / 55% Hard / 20% Very Hard distribution for each subject (no Easy questions).", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
       for (let i = 0; i < fingerprints.length; i += 100) {
@@ -3338,9 +3338,35 @@ Deno.serve(async (req) => {
         for (const row of data ?? []) existing.add(row.question_fingerprint);
       }
       const errors = [...prepared.errors];
+      const existingStems = new Set<string>();
+      const subjects = [...new Set(prepared.valid.map(item => item.question.subject))];
+      for (const subject of subjects) {
+        const pageSize = 1000;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await db.from("cbt_questions")
+            .select("exam_type,subject,question_text")
+            .eq("subject", subject)
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+          if (error) throw error;
+          const rows = data ?? [];
+          for (const row of rows) existingStems.add(fingerprintQuestionStem(row));
+          if (rows.length < pageSize) break;
+        }
+      }
       const seenInBatch = new Set<string>();
+      const seenStemsInBatch = new Set<string>();
       const candidates = prepared.valid.filter(item => {
         const fingerprint = item.question.question_fingerprint;
+        const stemFingerprint = fingerprintQuestionStem(item.question);
+        if (existingStems.has(stemFingerprint)) {
+          errors.push({ row: item.row, type: "duplicate_existing_stem", errors: ["A question with this subject and stem already exists in the bank, even if its topic or options differ."] });
+          return false;
+        }
+        if (seenStemsInBatch.has(stemFingerprint)) {
+          errors.push({ row: item.row, type: "duplicate_batch_stem", errors: ["A question with this subject and stem appears more than once in this import batch."] });
+          return false;
+        }
         if (existing.has(fingerprint)) {
           errors.push({ row: item.row, type: "duplicate_existing", errors: ["Matching question already exists in the bank."] });
           return false;
@@ -3349,6 +3375,7 @@ Deno.serve(async (req) => {
           errors.push({ row: item.row, type: "duplicate_batch", errors: ["Matching question appears more than once in this CSV batch."] });
           return false;
         }
+        seenStemsInBatch.add(stemFingerprint);
         seenInBatch.add(fingerprint);
         return true;
       });
