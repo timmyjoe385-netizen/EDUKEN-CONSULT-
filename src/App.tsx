@@ -12,6 +12,7 @@ import CbtPage from './CbtPage';
 import EbookStore from './EbookStore';
 import AcademyLibrary from './AcademyLibrary';
 import AcademyNavigation from './components/AcademyNavigation';
+import GuidesResourcesPage from './GuidesResourcesPage';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -45,7 +46,7 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
-const GuidesResourcesPage = lazy(() => import('./GuidesResourcesPage'));
+
 const FaqsPage = lazy(() => import('./FaqsPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
