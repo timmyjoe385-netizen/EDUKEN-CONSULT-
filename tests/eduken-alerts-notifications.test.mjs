@@ -313,3 +313,31 @@ test("direct database publishing creates private in-app notifications without du
   }
   assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then[\s\S]{0,80}return new;/i);
 });
+
+
+test("push invitation closes after SDK errors and reports the actual permission/subscription state", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  const start = invitation.indexOf("  const allowNotifications = async () => {");
+  const end = invitation.indexOf("\n  };", start);
+  const handler = invitation.slice(start, end);
+  assert.match(handler, /catch \(error\)/);
+  assert.match(handler, /setVisible\(false\)/);
+  assert.match(handler, /PushSubscription\.optedIn/);
+  assert.match(handler, /PushSubscription\.id/);
+  assert.match(handler, /PushSubscription\.token/);
+  assert.match(invitation, /permissionPromptDisplay/);
+  assert.match(invitation, /permissionChange/);
+  assert.match(invitation, /PushSubscription\.addEventListener\('change'/);
+  assert.match(invitation, /removePushListeners\?\.\(\)/);
+});
+
+test("OneSignal client types expose documented browser permission and push subscription diagnostics", () => {
+  const oneSignal = readFileSync(new URL("../src/lib/onesignal.ts", import.meta.url), "utf8");
+  assert.match(oneSignal, /permission: boolean/);
+  assert.match(oneSignal, /isPushSupported/ === false ? /never/ : /permission: boolean/);
+  assert.match(oneSignal, /permissionPromptDisplay/);
+  assert.match(oneSignal, /permissionChange/);
+  assert.match(oneSignal, /id: string \| null/);
+  assert.match(oneSignal, /token: string \| null/);
+  assert.match(oneSignal, /optedIn: boolean/);
+});
