@@ -29,6 +29,8 @@ export default function AcademyEbookAdmin() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [licence, setLicence] = useState(false);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [previewLinks, setPreviewLinks] = useState<Record<string, { url: string; expiresAt: number }>>({});
+  const [previewBusyId, setPreviewBusyId] = useState('');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -96,6 +98,22 @@ export default function AcademyEbookAdmin() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const previewPdf = async (ebook: any) => {
+    if (previewBusyId) return;
+    setPreviewBusyId(ebook.id); setError(''); setMessage('');
+    try {
+      const result = await academyApi.previewEbook(ebook.id);
+      if (!result?.preview_url) throw new Error('A secure PDF review link could not be created.');
+      setPreviewLinks(current => ({
+        ...current,
+        [ebook.id]: { url: result.preview_url, expiresAt: Date.now() + Number(result.expires_in || 120) * 1000 },
+      }));
+      setMessage('A private PDF review link is ready. It expires in two minutes.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The private PDF could not be opened for review.');
+    } finally { setPreviewBusyId(''); }
   };
 
   const recordReview = async (ebook: any, decision: 'verified' | 'rejected') => {
@@ -182,6 +200,13 @@ export default function AcademyEbookAdmin() {
           <h3>{ebook.title}</h3>
           <p>{ebook.subject} · {Number(ebook.question_count).toLocaleString()} declared questions &amp; answers · ₦{Number(ebook.price_ngn).toLocaleString()}</p>
           <small>{ebook.slug}</small>
+          <button type="button" className="secondary" disabled={busy || previewBusyId === ebook.id} onClick={() => void previewPdf(ebook)}>
+            {previewBusyId === ebook.id ? 'Preparing secure PDF link…' : 'Generate private PDF review link'}
+          </button>
+          {previewLinks[ebook.id] && <p className="academy-ebook-preview-link">
+            <a href={previewLinks[ebook.id].url} target="_blank" rel="noreferrer">Open PDF for review (temporary secure link)</a>
+            <small>Link expires at {new Date(previewLinks[ebook.id].expiresAt).toLocaleTimeString()}.</small>
+          </p>}
           {ebook.verified_at && <small>Reviewed: {new Date(ebook.verified_at).toLocaleString()}</small>}
           {ebook.verification_notes && <p>Review note: {ebook.verification_notes}</p>}
           {!ebook.is_published && <div className="academy-ebook-review">
