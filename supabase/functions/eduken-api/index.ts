@@ -970,6 +970,26 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "GET" && path === "/health") return json({ ok: true, service: "EDUKEN CONSULT API", version: 4 });
 
+    if (path === "/api/internal/cbt-expiry-cleanup" && req.method === "POST") {
+      // Manual, preview-only maintenance endpoint. Never enable this secret in production.
+      const cleanupSecret = Deno.env.get("CBT_EXPIRY_CLEANUP_CRON_SECRET");
+      const configuredProject = (Deno.env.get("SUPABASE_URL") || "").toLowerCase();
+      if (!configuredProject.includes("wpktzogarfqrgkirzdpy.supabase.co")) {
+        return json({ error: "CBT expiry cleanup is restricted to the isolated preview project." }, 404);
+      }
+      if (!cleanupSecret || cleanupSecret.length < 32) {
+        return json({ error: "Preview CBT expiry cleanup is not configured." }, 503);
+      }
+      if (req.headers.get("Authorization") !== "Bearer " + cleanupSecret) {
+        return json({ error: "Unauthorized." }, 401);
+      }
+      const { data: expiredCount, error: cleanupError } = await db.rpc("expire_cbt_attempt_sessions", {
+        p_batch_size: 500,
+      });
+      if (cleanupError) throw cleanupError;
+      return json({ ok: true, expired_sessions: Number(expiredCount || 0), batch_limit: 500 });
+    }
+
     if (path === "/api/internal/payment-notifications/process" && req.method === "POST") {
       const cronSecret = Deno.env.get("PAYMENT_NOTIFICATIONS_CRON_SECRET");
       if (!cronSecret || cronSecret.length < 32) {

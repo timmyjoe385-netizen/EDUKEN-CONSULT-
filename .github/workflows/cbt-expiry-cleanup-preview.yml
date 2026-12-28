@@ -1,0 +1,45 @@
+name: EDUKEN preview CBT expiry cleanup (manual only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eduken-preview-cbt-expiry-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Run bounded cleanup in isolated preview only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Validate preview secret
+        id: config
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.EDUKEN_PREVIEW_CBT_EXPIRY_CLEANUP_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Preview cleanup is dormant: EDUKEN_PREVIEW_CBT_EXPIRY_CLEANUP_SECRET is not configured."
+            exit 0
+          fi
+          if [ "${#CRON_SECRET}" -lt 32 ]; then
+            echo "Preview cleanup secret must be at least 32 characters."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - name: Run one bounded preview cleanup batch
+        if: steps.config.outputs.configured == 'true'
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.EDUKEN_PREVIEW_CBT_EXPIRY_CLEANUP_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            --request POST "https://wpktzogarfqrgkirzdpy.supabase.co/functions/v1/eduken-api/api/internal/cbt-expiry-cleanup" \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --header "Content-Type: application/json" \
+            --data '{}'
