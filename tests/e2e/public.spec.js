@@ -29,6 +29,15 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
 });
 
+test('opportunity cards use the dedicated Apply Now destination and include training listings', () => {
+  const opportunities = readFileSync(new URL('../../src/OpportunitiesPage.tsx', import.meta.url), 'utf8');
+  expect(opportunities).toContain("type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition' | 'Training'");
+  expect(opportunities).toContain("['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition','Training']");
+  expect(opportunities).toContain('Apply Now <ArrowRight');
+  expect(opportunities).toContain('href={item.application_url||item.link}');
+  expect(opportunities).not.toContain('href={item.application_url||item.link||item.sourceUrl}');
+});
+
 test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
   expect(CBT_SUBJECT_PAGES).toHaveLength(11);
 
@@ -55,6 +64,18 @@ test('all CBT subject guides expose subject-specific SEO metadata and structured
     const breadcrumbSchema = await page.locator('#eduken-cbt-subject-breadcrumb-schema').textContent();
     expect(JSON.parse(breadcrumbSchema || '{}')).toMatchObject({ '@type': 'BreadcrumbList' });
   }
+});
+
+test('admin WhatsApp share draft preserves opportunity type in its heading', () => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).toContain("'🎓 SCHOLARSHIP OPPORTUNITY'");
+  expect(app).toContain("'💼 INTERNSHIP OPPORTUNITY'");
+  expect(app).toContain("'📚 TRAINING OPPORTUNITY'");
+  expect(app).toContain("'💼 JOB OPPORTUNITY'");
+  expect(app).toContain("'🌍 FELLOWSHIP OPPORTUNITY'");
+  expect(app).toContain("'🏆 COMPETITION'");
+  expect(app).toContain("...(summary ? ['ABOUT THIS OPPORTUNITY', summary, ''] : [''])");
+  expect(app).not.toContain("? '📢 OPPORTUNITY UPDATE'");
 });
 
 test('opportunity WhatsApp sharing uses a category heading, bold title, saved location and branded read-more link', () => {
