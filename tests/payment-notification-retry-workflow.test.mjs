@@ -50,7 +50,9 @@ test("production payment notification retry is pinned to production and uses a d
     'if [ "${#CRON_SECRET}" -lt 32 ]',
     "if: steps.config.outputs.configured == 'true'",
     '--request POST "https://pphxltbkwygqjtjgkhxu.supabase.co/functions/v1/eduken-api/api/internal/payment-notifications/process"',
-    '--header "Authorization: Bearer $CRON_SECRET"',
+    '--header "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.',
+    '--header "apikey: sb_publishable__qH331oDMJzmjqlOig3C0Q_EIHRa24p"',
+    '--header "X-EDUKEN-Cron-Secret: $CRON_SECRET"',
     "--data '{}'",
   ]) {
     assert.ok(workflow.includes(required), `Missing production payment notification safeguard: ${required}`);

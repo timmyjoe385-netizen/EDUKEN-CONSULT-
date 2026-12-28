@@ -975,7 +975,7 @@ Deno.serve(async (req) => {
       if (!cronSecret || cronSecret.length < 32) {
         return json({ error: "Payment notification processing is not configured." }, 503);
       }
-      if (req.headers.get("Authorization") !== "Bearer " + cronSecret) {
+      if (req.headers.get("X-EDUKEN-Cron-Secret") !== cronSecret) {
         return json({ error: "Unauthorized." }, 401);
       }
       if (!Deno.env.get("RESEND_API_KEY") || !Deno.env.get("EMAIL_FROM")) {
