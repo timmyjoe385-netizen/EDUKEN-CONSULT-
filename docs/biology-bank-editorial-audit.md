@@ -326,3 +326,48 @@ This tranche adds 30 previously unregistered question IDs from the read-only pub
 - Provisional dispositions: 26 retain foundation / 4 upgrade or overlap-review; 0 marked replace.
 - Overlap flags: heterozygous definition, ADH/collecting-duct water reabsorption, and left-ventricle/aorta identification. These should be differentiated by skill rather than deleted solely due to shared terminology.
 - No production records, answer keys, option ordering or difficulty values were changed. Independent Biology subject-specialist verification remains mandatory before any question-bank release.
+
+
+## Question-level disposition register — tranche 5 (30 additional items; 146 of 189 screened)
+
+This tranche covers the next 30 unique IDs not already recorded in the prior tranches. These are provisional editorial dispositions only. A content screen does not replace independent subject-specialist answer-key verification.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| 90efcf50 | Human physiology — oxygen transport | Medium | Retain foundation | Correct haemoglobin transport concept; retain as a clear foundation item. A harder companion could interpret oxygen dissociation or transport under changing conditions. |
+| 9836b28f | Human physiology — alveolar gas exchange | Medium | Retain foundation | Partial-pressure gradient is correctly stated and distractors are plausible enough for a foundation item; overlaps the broader alveolar gas-exchange cluster, so avoid repeated near-identical wording. |
+| af5406ff | Human physiology — pulmonary circulation | Easy | Retain foundation | Correct pulmonary artery pathway; retain as basic circulation knowledge and distinguish clearly from pulmonary veins. |
+| b0492e28 | Human physiology — cardiac chambers | Easy | Retain foundation | Correct left-atrium destination for pulmonary venous blood; retain as foundational anatomy. |
+| cb504ca9 | Human physiology — pepsin / protein digestion | Easy | Upgrade / overlap review | Duplicates the same stomach-protease fact as 5bd6b03c; keep one direct recall item and turn the other into a pH, enzyme-action or digestion-sequence application. |
+| e13a4a08 | Human physiology — pulmonary veins | Easy | Retain foundation | Correct return route from lungs to heart; distinct from pulmonary artery direction, but review the combined circulation set for excessive one-fact vessel questions. |
+| e1f27ad2 | Human physiology — mechanics of breathing | Medium | Retain foundation | Correct diaphragm action and thoracic-volume explanation; retain as a good mechanism item. |
+| f48f8f0b | Human physiology — glomerular filtration | Medium | Retain foundation | Correct filtration function; overlaps the broader nephron/filtration cluster, but tests a distinct structure-function fact. |
+| fb17f9a8 | Human physiology — alveoli | Easy | Upgrade / overlap review | Repeats the alveolar gas-exchange location already covered elsewhere; upgrade to surface-area, diffusion-distance or gas-gradient interpretation. |
+| fdfa079e | Human physiology — glycolysis | Easy | Retain foundation | Correct cytoplasmic location; retain as a basic respiration fact, with a harder pathway/energy-yield companion. |
+| 29d07c4d | Human reproduction — ovarian follicle development | Medium | Retain foundation | Correct FSH function; retain and consider a hormone-sequence question distinguishing FSH, LH, oestrogen and progesterone. |
+| 17aede1b | Immunity — vaccination | Medium | Upgrade / overlap review | Repeats the specific immune-memory outcome also tested by 42bbac8b; differentiate with primary/secondary response or vaccine-antigen interpretation. |
+| f9c182c1 | Immunity — humoral response | Medium | Retain foundation | Correct B-lymphocyte-to-plasma-cell pathway; distinct from the antibody-production outcome but should be reviewed alongside the plasma-cell item for overlap. |
+| a8a41f34 | Mammalian reproduction — placenta | Medium | Retain foundation | Correct nutrient, gas and waste exchange without normal direct mixing of maternal and foetal blood; retain as a strong structure-function item. |
+| f0fca930 | Mammalian structure — diaphragm | Medium | Upgrade / overlap review | Correct anatomy and breathing function, but repeats the diaphragm concept in e1f27ad2; retain one direct structure item and make the other assess pressure/volume mechanics. |
+| 42bbac8b | Microbiology — vaccination | Medium | Upgrade / overlap review | Same central immune-memory mechanism as 17aede1b; consolidate or differentiate into a distinct vaccine-response scenario. |
+| 62c041f3 | Microbiology — bacterial reproduction | Easy | Retain foundation | Correct binary fission concept; retain as baseline microbiology coverage. |
+| 8d011e1c | Microbiology — bacterial cell wall | Medium | Retain foundation | Correct peptidoglycan-related rigidity and osmotic protection; retain as a sound structure-function item. |
+| bc3de865 | Microbiology — bacterial locomotion | Easy | Retain foundation | Correct flagellum function; retain as foundational bacterial structure knowledge. |
+| bd27743c | Microbiology — viruses | Medium | Retain foundation | Correct acellular nature and host-dependent replication; retain. Wording should avoid implying all viruses share one identical replication pathway. |
+| da880851 | Microbiology — pathogens | Easy | Retain foundation | Correct basic definition; retain as prerequisite vocabulary only. |
+| 8ee39c98 | Nitrogen cycle — nitrogen fixation | Medium | Retain foundation | Correct core conversion of atmospheric nitrogen into biologically usable compounds; retain and add a cycle-sequence or microorganism example for higher demand. |
+| 03a30ba5 | Nutrition — maltase | Medium | Retain foundation | Correct maltose hydrolysis; retain as a distinct enzyme-substrate relationship from protease items. |
+| 5bd6b03c | Nutrition — pepsin / protein digestion | Medium | Upgrade / overlap review | Near-duplicate of cb504ca9; differentiate by gastric acidity, zymogen activation or enzyme conditions rather than repeating the same fact. |
+| 876ced78 | Nutrition — enzyme action | Medium | Retain foundation | Correct activation-energy explanation; retain as core enzyme theory, with rate-curve interpretation as a harder companion. |
+| b2d4a43d | Nutrition — chlorophyll | Easy | Retain foundation | Correct photosynthetic pigment; retain as foundation and avoid over-weighting simple pigment recall. |
+| e6080293 | Nutrition — intestinal absorption | Medium | Retain foundation | Correct villus surface-area function and explanation; retain as a good structure-function item. |
+| ed5af4e7 | Nutrition — salivary amylase | Easy | Retain foundation | Correct starch-digestion enzyme; retain as foundation, but distinguish from other enzyme questions through substrate/product application. |
+| 1f9fade5 | Nutrition and enzymes — competitive inhibition | Medium | Retain foundation | Correct competitive-inhibition mechanism and substrate-concentration implication; strong basis for a harder enzyme-rate graph question. |
+| e51f92dc | Immunity — phagocytosis | Medium | Retain foundation | Correct phagocyte function; retain as a distinct innate immune mechanism from antibody-mediated immunity. |
+
+### Tranche 5 summary
+
+- 30 additional unique items screened; cumulative register now covers **146 of 189** published Biology questions.
+- Provisional dispositions: **23 retain foundation / 7 upgrade or overlap-review**; none marked replace.
+- Overlap flags: pepsin/protein digestion, alveolar gas exchange, vaccination/immune memory, and diaphragm mechanics. These are candidates for differentiation or consolidation, not automatic deletions.
+- No production records, answer keys, option order or difficulty labels were changed. Independent specialist verification remains mandatory.
