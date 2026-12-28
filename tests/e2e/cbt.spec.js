@@ -53,6 +53,35 @@ test('CBT practice sizes follow exact published counts for the selected subject'
   await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
 });
 
+test('Daily Free Practice offers only 10, 15 or 20 questions and starts as a separate activity', async ({ page }) => {
+  let startPayload;
+  await page.route('**/api/cbt/start*', async route => {
+    startPayload = route.request().postDataJSON();
+    const count = Number(startPayload.questionCount);
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        attemptToken: 'daily-practice-attempt-token',
+        durationSeconds: count * 40,
+        expiresAt: new Date(Date.now() + count * 40_000 + 15_000).toISOString(),
+        questions: questionRows('daily-practice', 'Use of English', count).map(row => ({
+          id: row.id, subject: row.subject, prompt: row.question_text,
+          options: ['A', 'B', 'C', 'D'],
+        })),
+      }),
+    });
+  });
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const selector = page.locator('#cbt-daily-practice-count');
+  await expect(selector).toBeVisible();
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([10, 15, 20]);
+  await selector.selectOption('15');
+  await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
+  await expect(page.getByText('Question 1 of 15')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 15, subject: 'Use of English' });
+});
+
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
   // beforeEach seeds a student session for most tests; clear it before app startup
   // so this test exercises the genuinely signed-out first render without an auth-event race.
