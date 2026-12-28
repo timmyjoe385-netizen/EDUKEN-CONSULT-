@@ -66,6 +66,18 @@ test('all CBT subject guides expose subject-specific SEO metadata and structured
   }
 });
 
+test('admin WhatsApp share draft preserves opportunity type in its heading', () => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).toContain("'🎓 SCHOLARSHIP OPPORTUNITY'");
+  expect(app).toContain("'💼 INTERNSHIP OPPORTUNITY'");
+  expect(app).toContain("'📚 TRAINING OPPORTUNITY'");
+  expect(app).toContain("'💼 JOB OPPORTUNITY'");
+  expect(app).toContain("'🌍 FELLOWSHIP OPPORTUNITY'");
+  expect(app).toContain("'🏆 COMPETITION'");
+  expect(app).toContain("...(summary ? ['ABOUT THIS OPPORTUNITY', summary, ''] : [''])");
+  expect(app).not.toContain("? '📢 OPPORTUNITY UPDATE'");
+});
+
 test('opportunity WhatsApp sharing uses a category heading, bold title, saved location and branded read-more link', () => {
   const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
   const shareStart = app.indexOf('const shareOpportunityOnWhatsApp = (item: Item) => {');
