@@ -51,13 +51,25 @@ page.on('console', message => {
   if (message.type() === 'error') consoleErrors.push(message.text());
 });
 page.on('request', request => {
-  if (request.resourceType() === 'script') moduleRequests.push({ url: request.url(), method: request.method() });
+  if (request.resourceType() === 'script') {
+    moduleRequests.push({
+      url: request.url(),
+      method: request.method(),
+      headers: request.headers(),
+    });
+  }
 });
 page.on('response', response => {
   if (response.request().resourceType() === 'script') {
     const contentType = response.headers()['content-type'] || '';
     if (!/javascript|ecmascript|wasm/i.test(contentType)) {
-      failedAssets.push({ url: response.url(), error: `Unexpected script content-type: ${contentType}`, status: response.status() });
+      failedAssets.push({
+        url: response.url(),
+        error: `Unexpected script content-type: ${contentType}`,
+        status: response.status(),
+        fromServiceWorker: response.fromServiceWorker(),
+        requestHeaders: response.request().headers(),
+      });
     }
   }
 });
@@ -69,7 +81,13 @@ page.on('requestfailed', request => {
 page.on('response', response => {
   const contentType = response.headers()['content-type'] || '';
   if (/\.(?:m?js|css)(?:\?|$)/i.test(response.url()) && (response.status() >= 400 || contentType.includes('text/html'))) {
-    failedAssets.push({ url: response.url(), status: response.status(), contentType });
+    failedAssets.push({
+      url: response.url(),
+      status: response.status(),
+      contentType,
+      fromServiceWorker: response.fromServiceWorker(),
+      requestHeaders: response.request().headers(),
+    });
   }
 });
 
