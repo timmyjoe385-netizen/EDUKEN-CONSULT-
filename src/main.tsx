@@ -64,6 +64,10 @@ class RootErrorBoundary extends Component<
 
 const isAggregateCalculator = window.location.pathname.replace(/\/+$/, '').endsWith('/aggregate-calculator');
 
+// Force a fresh entry bundle for the isolated preview so its HTML and hashed
+// JavaScript asset are published together after the previous asset-manifest mismatch.
+document.documentElement.dataset.edukenBuild = 'wtw-preview-validation-20261228';
+
 // The standalone calculator does not mount App, where the appearance preference
 // is normally applied. Bootstrap the shared theme here so its CSS and controls
 // resolve correctly on direct visits and reloads.
