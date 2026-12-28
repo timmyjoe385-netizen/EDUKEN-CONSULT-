@@ -729,3 +729,18 @@ test('mixed mock uses three separate unique subject dropdowns and sends all sele
     subjectCombination: ['Biology', 'Chemistry', 'Physics'],
   });
 });
+
+
+test('CBT mobile hamburger exposes Premium benefits and the plan destination', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const toggle = page.getByRole('button', { name: 'Open CBT menu' });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  const menu = page.getByRole('navigation', { name: 'CBT mobile menu' });
+  await expect(menu).toBeVisible();
+  await menu.locator('details.cbt-premium-menu summary').click();
+  await expect(menu.getByText('Unlimited full 180-question JAMB mocks and subject practice')).toBeVisible();
+  await expect(menu.getByText('One eligible complimentary ebook per active paid period')).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'View Premium plans' })).toHaveAttribute('href', '/my-library#premium-membership');
+});
