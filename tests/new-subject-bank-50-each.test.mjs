@@ -117,8 +117,8 @@ test("corrected next batch has complete fields, four distinct options and valid 
   }
 });
 
-test("corrected next batch follows the 5/20/55/20 difficulty blueprint", () => {
-  const expected = { easy: 6, medium: 24, hard: 66, very_hard: 24 };
+test("corrected next batch follows the 0/25/55/20 difficulty blueprint", () => {
+  const expected = { easy: 0, medium: 30, hard: 66, very_hard: 24 };
   for (const [level, count] of Object.entries(expected)) {
     assert.equal(corrected120Rows.filter(q => q.difficulty === level).length, count, level);
   }
