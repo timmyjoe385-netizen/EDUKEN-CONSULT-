@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Download, Library, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Crown, Download, Library, RefreshCw, ShieldCheck } from 'lucide-react';
 import { academyApi, auth, isFlutterwaveLiveUiEnabled } from './lib/api';
 import AcademyNavigation from './components/AcademyNavigation';
 import './academy-library.css';
@@ -7,6 +7,12 @@ import './academy-library.css';
 type LibraryItem = { id: string; ebook_id: string; title: string; subject: string; question_count: number; source: 'Premium claim' | 'Purchase'; date: string };
 
 const productFrom = (row: any) => Array.isArray(row?.ebook_products) ? row.ebook_products[0] : row?.ebook_products;
+const premiumPlans = [
+  { months: 1 as const, label: '1 month', price: 1000 },
+  { months: 3 as const, label: '3 months', price: 2500 },
+  { months: 6 as const, label: '6 months', price: 4500 },
+  { months: 12 as const, label: '12 months', price: 7500 },
+];
 
 export default function AcademyLibrary() {
   const [items, setItems] = useState<LibraryItem[]>([]);
@@ -19,9 +25,10 @@ export default function AcademyLibrary() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [signedIn, setSignedIn] = useState(() => auth.isSignedIn());
+  const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
 
   const refresh = useCallback(async () => {
-    setLoading(true); setError(''); setMessage('');
+    setLoading(true); setError('');
     try {
       const [libraryResult, membershipResult, catalogResult] = await Promise.all([
         academyApi.library(), academyApi.membership(), academyApi.catalog('all'),
@@ -80,9 +87,8 @@ export default function AcademyLibrary() {
     return () => { active = false; };
   }, [refresh]);
 
-
-
   const available = useMemo(() => catalog.filter(book => !items.some(item => item.ebook_id === book.id)), [catalog, items]);
+  const selectedPlan = premiumPlans.find(plan => plan.months === premiumDuration) || premiumPlans[0];
 
   const claim = async (ebook: any) => {
     if (busyId) return;
@@ -109,7 +115,49 @@ export default function AcademyLibrary() {
     }
   };
 
-  const premiumActive = membership?.plan === 'premium' && ['active', 'trialing'].includes(membership?.status) && Boolean(activePeriod);
+  const startTrial = async () => {
+    if (!auth.isSignedIn()) {
+      setError('Sign in to your EDUKEN account to claim the 3-day free trial.');
+      return;
+    }
+    if (busyId) return;
+    setBusyId('trial'); setError(''); setMessage('');
+    try {
+      await academyApi.claimTrial();
+      await refresh();
+      setMessage('Your 3-day Premium trial is active. No payment or automatic debit has been taken. The complimentary ebook claim is included with paid Premium periods only.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The free trial could not be activated.');
+    } finally { setBusyId(''); }
+  };
+
+  const startPremiumCheckout = async () => {
+    if (!auth.isSignedIn()) {
+      setError('Sign in to your EDUKEN account before subscribing.');
+      return;
+    }
+    if (busyId) return;
+    setBusyId('premium'); setError(''); setMessage('');
+    try {
+      const result = await academyApi.initializeCheckout({
+        type: 'premium_membership',
+        duration_months: premiumDuration,
+        idempotency_key: 'web-' + crypto.randomUUID(),
+      });
+      if (!result?.authorizationUrl) throw new Error('A secure Flutterwave checkout link was not returned.');
+      window.location.assign(result.authorizationUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Premium checkout could not be started.');
+      setBusyId('');
+    }
+  };
+
+  const trialAlreadyClaimed = Boolean(membership?.trial_started_at);
+  const paidPremiumActive = membership?.plan === 'premium' && membership?.status === 'active'
+    && membership?.current_period_end && new Date(membership.current_period_end).getTime() > Date.now();
+  const trialActive = membership?.status === 'trialing' && membership?.trial_ends_at
+    && new Date(membership.trial_ends_at).getTime() > Date.now();
+  const premiumActive = Boolean(paidPremiumActive || trialActive) && Boolean(activePeriod);
 
   return <div className="site academy-library-route">
     <AcademyNavigation />
@@ -134,28 +182,49 @@ export default function AcademyLibrary() {
             </article>)}</div>}
         </section>
         {available.length > 0 && <section className="academy-library-section">
-          <div className="academy-library-section-title"><h2>Available to claim</h2><span>{premiumActive ? (canClaim ? '1 claim available this period' : 'Claim already used this period') : 'Premium membership required'}</span></div>
+          <div className="academy-library-section-title"><h2>Available to claim</h2><span>{premiumActive ? (canClaim ? '1 claim available this period' : 'Claim already used this period') : 'Active paid Premium required'}</span></div>
           <div className="academy-library-grid">{available.map(book => <article className="academy-library-card academy-library-claim-card" key={book.id}>
             <span className="academy-library-source">PREMIUM BENEFIT</span><h3>{book.title}</h3>
             <p>{book.subject} · {Number(book.question_count).toLocaleString()} questions &amp; answers</p>
-            <small>₦{Number(book.price_ngn).toLocaleString()} · One free claim per active subscription period</small>
-            <button type="button" onClick={() => void claim(book)} disabled={!canClaim || !!busyId}>{busyId === book.id ? 'Claiming…' : canClaim ? 'Claim this ebook' : premiumActive ? 'Claim already used' : 'Premium required'}</button>
+            <small>₦{Number(book.price_ngn).toLocaleString()} · One complimentary ebook per active paid subscription period</small>
+            <button type="button" onClick={() => void claim(book)} disabled={!canClaim || !!busyId}>{busyId === book.id ? 'Claiming…' : canClaim ? 'Claim this ebook' : 'Paid Premium required'}</button>
           </article>)}</div>
         </section>}
       </>}
 
-      {!premiumActive && isFlutterwaveLiveUiEnabled && <section className="academy-library-section academy-library-premium-upgrade">
-        <h2>Join EDUKEN Premium</h2><p>₦1,500 for 30 days. Claim one eligible ebook during each paid subscription period; every claimed ebook remains yours permanently.</p>
-        <button type="button" onClick={() => void (async () => {
-          if (!auth.isSignedIn()) { setError('Sign in to your EDUKEN account before subscribing.'); return; }
-          setBusyId('premium');
-          try {
-            const result = await academyApi.initializeCheckout({ type: 'premium_membership', idempotency_key: 'web-' + crypto.randomUUID() });
-            if (!result?.authorizationUrl) throw new Error('A secure Flutterwave checkout link was not returned.');
-            window.location.assign(result.authorizationUrl);
-          } catch (err) { setError(err instanceof Error ? err.message : 'Premium checkout could not be started.'); setBusyId(''); }
-        })()} disabled={!!busyId}>{busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦1,500'}</button>
-      </section>}
+      <section className="academy-library-section academy-library-premium-upgrade">
+        <h2><Crown size={22}/> EDUKEN Premium</h2>
+        {paidPremiumActive
+          ? <p>Your paid Premium membership is active until {new Date(membership.current_period_end).toLocaleDateString('en-NG')}.</p>
+          : trialActive
+            ? <p>Your 3-day Premium trial is active until {new Date(membership.trial_ends_at).toLocaleDateString('en-NG')}. The trial does not include the complimentary ebook claim and will not automatically convert to a paid plan.</p>
+            : <p>Choose a plan that fits your study period. Renewal is manual; there is no automatic recurring debit.</p>}
+        <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
+          {premiumPlans.map(plan => <button key={plan.months} type="button" className={premiumDuration === plan.months ? 'selected' : ''} aria-pressed={premiumDuration === plan.months} onClick={() => setPremiumDuration(plan.months)}>
+            <span>{plan.label}</span><strong>₦{plan.price.toLocaleString('en-NG')}</strong>
+          </button>)}
+        </div>
+        <ul>
+          <li>Unlimited full 180-question JAMB mocks and subject practice</li>
+          <li>Detailed explanations and Premium question collections</li>
+          <li>Extended CBT history, bookmarks and revisit tools</li>
+          <li>Weak-topic recommendations, weekly challenges and revision materials</li>
+          <li>Special assessment exercises</li>
+          <li>One eligible complimentary ebook per active paid period</li>
+          <li>Permanent access to every ebook you claim or purchase</li>
+        </ul>
+        {!paidPremiumActive && !trialActive && !trialAlreadyClaimed && <button type="button" className="primary" onClick={() => void startTrial()} disabled={!!busyId}>
+          {busyId === 'trial' ? 'Activating trial…' : 'Claim your 3-day free trial'}
+        </button>}
+        {!paidPremiumActive && !trialActive && isFlutterwaveLiveUiEnabled
+          ? <button type="button" className="primary" onClick={() => void startPremiumCheckout()} disabled={!!busyId}>
+              {busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
+            </button>
+          : !paidPremiumActive && !trialActive
+            ? <p className="academy-library-note">Secure Premium checkout is being connected. Your selected plan is ₦{selectedPlan.price.toLocaleString('en-NG')} for {selectedPlan.label}.</p>
+            : null}
+        {trialAlreadyClaimed && !paidPremiumActive && !trialActive && <p className="academy-library-note">Your one-time free trial has already been used. Select a plan when secure checkout is enabled.</p>}
+      </section>
       <p className="academy-library-note">Downloads use private, short-lived links. If a link expires, return here and request the download again.</p>
     </main>
   </div>;
