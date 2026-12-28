@@ -498,8 +498,8 @@ async function adminList(table: string) {
 
 async function aiAnswer(question: string) {
   const [o, a, u] = await Promise.all([
-    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).limit(40),
-    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).limit(30),
+    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(40),
+    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
     db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).limit(30),
   ]);
   const context = JSON.stringify({ opportunities: o.data ?? [], admissions: a.data ?? [], updates: u.data ?? [] });
@@ -2194,7 +2194,7 @@ Deno.serve(async (req) => {
       }
       const tokenHash = await sha256Hex(checkoutToken);
       const { data: request, error: requestError } = await db.from("service_requests")
-        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item)")
+        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item,deleted_at)")
         .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).maybeSingle();
       if (requestError) throw requestError;
       if (!request) return json({ error: "Checkout session is invalid or expired. Contact EDUKEN CONSULT with your request reference." }, 404);
@@ -2205,7 +2205,7 @@ Deno.serve(async (req) => {
         return json({ error: "The saved service quantity is invalid. Please contact EDUKEN CONSULT.", code: "INVALID_SERVICE_QUANTITY" }, 409);
       }
       const trustedAmount = Number(service?.price) * quantity;
-      if (!service || !service.is_published || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
+      if (!service || !service.is_published || service.deleted_at || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
         return json({ error: "This service does not have a confirmed online price. Please contact EDUKEN CONSULT for a quote." }, 409);
       }
       const { data: paidPayment, error: paidLookupError } = await db.from("payments")
