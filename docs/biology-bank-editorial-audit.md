@@ -125,3 +125,26 @@ Before any production change:
 6. Obtain editorial sign-off; only then prepare a separately reviewed import proposal.
 
 **Safety boundary:** this report is documentation only. No production rows, labels, status values, or published questions have been modified.
+
+
+## Answer-key and option audit — first-pass completed
+
+A fresh SELECT-only extraction of all 189 published Biology rows was reviewed at the level of each stem, four options, stored answer key and explanation.
+
+- **Structural completeness:** 189/189 have A–D option keys, a stored correct option that points to an existing option, and a non-empty explanation.
+- **Answer-key plausibility:** no definite contradiction between the stored key and the Biology concept was identified in this first-pass review. This is not a subject-specialist certification; subtle syllabus/convention issues still require independent review.
+- **Option-position distribution:** A = 65 (34.4%); B = 88 (46.6%); C = 31 (16.4%); D = 5 (2.6%). This is markedly unbalanced, especially the very low D count. Before using the set for high-stakes practice, re-order options while preserving the correct answer, then re-verify every remapped key and explanation. Do not change a key merely to balance letters.
+- **Short / under-contextualized stems:** 34 items have fewer than 10 words in the stem. Short stems are not automatically wrong, but most are definition/identification prompts and should be assessed for upgrade potential rather than assumed JAMB-level.
+- **Distractor quality:** the review found repeated distractor patterns where two or more wrong choices are very short, obviously unrelated, or from a different biological system. Examples include cell organelle questions with distractors such as “vacuole”/“centrosome” against a single clear function; ecology questions using “Moon”, “shopping complex” or “factory reserve” as implausible alternatives. Such items can test elimination rather than Biology understanding.
+- **Near-duplicate skill pairs:** the concept clusters above remain valid. In particular, two Tt × Tt questions test the same recessive-genotype probability; two natural-selection items ask nearly the same selection outcome; and several plant xylem, stomata and photolysis items overlap substantially.
+
+### Key verification dispositions
+
+- **No confirmed wrong key:** 0 identified in this first-pass review.
+- **Needs independent subject-specialist check:** all 189 before production import, with priority on wording-dependent and specialist details.
+- **Must fix before release:** correct-option position imbalance; weak distractors; duplicated skill coverage; difficulty labels (none of the 189 currently carry Hard or Very Hard).
+- **No production changes:** the review was read-only. No answer keys, option ordering, explanations, or difficulty labels were edited.
+
+### Source standard
+
+Use the current official JAMB IBASS Biology syllabus as the controlling scope reference: https://ibass.jamb.gov.ng/e-syllabus and the official Biology syllabus PDF: https://ibass.jamb.gov.ng/static/media/Biology.0075e70afd357d7a39ae.pdf. For scientific validation, cross-check each item against established Biology texts or university-level open textbooks; the syllabus alone does not validate an answer key.
