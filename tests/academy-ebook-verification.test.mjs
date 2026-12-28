@@ -19,6 +19,20 @@ const verifyRoute = handler.slice(verifyStart, publishStart);
 const publishRoute = handler.slice(publishStart);
 
 assert.match(verifyRoute, /await requireAdmin\(req\)/);
+
+const reviewUrlStart = handler.indexOf('if (req.method === "POST" && path === "/admin/ebooks/review-url")');
+const uploadUrlStart = handler.indexOf('if (req.method === "POST" && path === "/admin/ebooks/upload-url")', reviewUrlStart);
+assert.notEqual(reviewUrlStart, -1, "admin-only PDF review URL route must exist");
+assert.notEqual(uploadUrlStart, -1, "secure upload URL route must remain available");
+const reviewUrlRoute = handler.slice(reviewUrlStart, uploadUrlStart);
+assert.match(reviewUrlRoute, /await requireAdmin\\(req\\)/);
+assert.match(reviewUrlRoute, /createSignedUrl\\(ebook\\.storage_path, 120\\)/);
+assert.match(reviewUrlRoute, /preview_url: signed\\.signedUrl/);
+assert.match(admin, /previewPdf/);
+assert.match(admin, /Generate private PDF review link/);
+assert.match(admin, /Open PDF for review/);
+assert.match(admin, /target="_blank" rel="noreferrer"/);
+assert.match(api, /previewEbook:.*\\/admin\\/ebooks\\/review-url/);
 assert.match(verifyRoute, /\["verified", "rejected"\]/);
 assert.match(verifyRoute, /notes\.length < 20/);
 assert.match(verifyRoute, /verification_status: decision/);
