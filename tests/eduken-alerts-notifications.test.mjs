@@ -322,7 +322,7 @@ test("push invitation closes after SDK errors and reports the actual permission/
   const handler = invitation.slice(start, end);
   assert.match(handler, /catch \(error\)/);
   assert.match(handler, /setVisible\(false\)/);
-  assert.match(handler, /PushSubscription\.optedIn/);
+  assert.match(handler, /subscription\.optedIn/);
   assert.match(handler, /PushSubscription\.id/);
   assert.match(handler, /PushSubscription\.token/);
   assert.match(invitation, /permissionPromptDisplay/);
