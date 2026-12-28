@@ -250,6 +250,7 @@ function App() {
   const [adminTrashItems, setAdminTrashItems] = useState<Item[]>([]);
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
+  const [selectedTrashIds, setSelectedTrashIds] = useState<string[]>([]);
   const [savingAdminMode, setSavingAdminMode] = useState<'draft' | 'publish' | 'preserve' | null>(null);
   const [analyticsSummary, setAnalyticsSummary] = useState<any>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -1535,6 +1536,41 @@ function App() {
     }
   };
 
+  const bulkRestoreTrashItems = async () => {
+    const selected = adminTrashItems.filter(item => selectedTrashIds.includes(item.content_type + ':' + item.id));
+    if (!selected.length || trashBusyId) return;
+    setTrashBusyId('bulk');
+    try {
+      for (const item of selected) await api.put('/api/admin/trash/' + item.content_type + '/' + item.id, {});
+      setSelectedTrashIds([]);
+      await loadTrash();
+      await loadContent();
+      showToast(selected.length + ' item(s) restored.');
+    } catch {
+      showToast('Some items could not be restored. Refresh Trash to check the remaining items.');
+      await loadTrash();
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const bulkPermanentlyDeleteTrashItems = async () => {
+    const selected = adminTrashItems.filter(item => selectedTrashIds.includes(item.content_type + ':' + item.id));
+    if (!selected.length || trashBusyId || !window.confirm('Permanently delete ' + selected.length + ' selected item(s)? This cannot be undone.')) return;
+    setTrashBusyId('bulk');
+    try {
+      for (const item of selected) await api.delete('/api/admin/trash/' + item.content_type + '/' + item.id);
+      setSelectedTrashIds([]);
+      await loadTrash();
+      showToast(selected.length + ' item(s) permanently deleted.');
+    } catch {
+      showToast('Some items could not be permanently deleted. Refresh Trash to check the remaining items.');
+      await loadTrash();
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
   const permanentlyDeleteTrashItem = async (item: Item) => {
     if (!item?.id || !item.content_type || trashBusyId) return;
     if (!window.confirm('Permanently delete this item? This cannot be undone.')) return;
@@ -2096,7 +2132,7 @@ function App() {
                 <span className="kicker">EDUKEN CONSULT</span>
                 <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'trash' ? 'Trash / Recycle Bin' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
-              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
+              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && adminTab !== 'trash' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {adminTab === 'services' && (
                     <button
@@ -2153,10 +2189,24 @@ function App() {
                   <div><span className="tag">ADMIN ONLY · RECOVERABLE CONTENT</span><p>Items here are hidden from the public website. Restore returns each item to its previous draft or published state.</p></div>
                   <button className="secondary" type="button" onClick={() => void loadTrash()} disabled={trashLoading}>{trashLoading ? 'Refreshing…' : '↻ Refresh'}</button>
                 </div>
+                {adminTrashItems.length ? (
+                  <div className="analytics-toolbar">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input type="checkbox" checked={selectedTrashIds.length === adminTrashItems.length && adminTrashItems.length > 0} onChange={event => setSelectedTrashIds(event.target.checked ? adminTrashItems.map(item => item.content_type + ':' + item.id) : [])} />
+                      Select all ({adminTrashItems.length})
+                    </label>
+                    <span>{selectedTrashIds.length} selected</span>
+                    <button className="secondary" type="button" disabled={!selectedTrashIds.length || trashBusyId !== null} onClick={() => void bulkRestoreTrashItems()}>Restore selected</button>
+                    <button className="danger" type="button" disabled={!selectedTrashIds.length || trashBusyId !== null} onClick={() => void bulkPermanentlyDeleteTrashItems()}>Delete selected forever</button>
+                  </div>
+                ) : null}
                 {trashLoading ? <div className="admin-empty">Loading Trash…</div> : adminTrashItems.length ? (
                   <div className="system-settings-list">
                     {adminTrashItems.map(item => (
                       <article className="system-setting-row" key={item.content_type + ':' + item.id}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <input type="checkbox" checked={selectedTrashIds.includes(item.content_type + ':' + item.id)} onChange={event => setSelectedTrashIds(current => event.target.checked ? [...current, item.content_type + ':' + item.id] : current.filter(key => key !== item.content_type + ':' + item.id))} aria-label={'Select ' + (item.title || item.name || item.id)} />
+                        </label>
                         <span className="system-setting-copy">
                           <b>{item.title || item.school || item.question || item.name || item.id}</b>
                           <small>{String(item.content_type).toUpperCase()} · {item.is_published ? 'Was published' : 'Draft'} · Moved to Trash: {item.deleted_at ? formatNigeriaDate(item.deleted_at) : '—'}</small>
