@@ -313,3 +313,20 @@ test("direct database publishing creates private in-app notifications without du
   }
   assert.match(fallback, /if tg_op = 'UPDATE' then[\s\S]{0,180}if coalesce\(\(v_old ->> 'is_published'\)::boolean, false\) then[\s\S]{0,80}return new;/i);
 });
+
+test("browser push permission is re-read after SDK initialization and subscription requires id, token and opt-in", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /const currentPermission = typeof Notification !== 'undefined'/);
+  assert.match(invitation, /OneSignal\.Notifications\.permission === true/);
+  assert.match(invitation, /function hasActivePushSubscription/);
+  assert.match(invitation, /subscription\.id && subscription\.token && subscription\.optedIn/);
+  assert.match(invitation, /waitForPushSubscription\(OneSignal\)/);
+});
+
+test("browser push invitation closes while registration recovers and offers a retry instead of remaining stuck", () => {
+  const invitation = readFileSync(new URL("../src/components/BrowserPushInvitation.tsx", import.meta.url), "utf8");
+  assert.match(invitation, /setVisible\(false\);[\s\S]{0,180}await OneSignal\.login/);
+  assert.match(invitation, /Tap Retry setup to try again/);
+  assert.match(invitation, /permissionGranted \? 'Retry setup' : ready \? 'Allow' : 'Preparing…'/);
+  assert.match(invitation, /setVisible\(false\);[\s\S]{0,120}setMessage\('EDUKEN could not finish setting up notifications/);
+});
