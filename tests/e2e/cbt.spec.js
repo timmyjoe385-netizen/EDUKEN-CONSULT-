@@ -98,7 +98,8 @@ test('students without a signed-in account cannot start any CBT activity', async
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Try a timed mock/i })).toBeDisabled();
   await expect(page.locator('.cbt-subject-picker button.cbt-primary-button')).toBeDisabled();
-  await expect(page.locator('.cbt-mock-banner button.cbt-primary-button')).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start Daily Free Practice/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   expect(startCalls).toBe(0);
 });
 
@@ -653,7 +654,7 @@ test('signed-in students without a username are blocked while still seeing perso
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByText(/Choose the free, unique username/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your progress so far' })).toBeVisible();
-  await expect(page.locator('.student-progress-recent-heading')).toContainText('2 subjects covered · 2 saved attempts');
+  await expect(page.locator('.student-progress-recent-heading').filter({ hasText: 'Recent practice' })).toContainText('2 subjects covered · 2 saved attempts');
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Questions attempted' }).getByText('20', { exact: true })).toBeVisible();
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Overall accuracy' }).getByText('70.0%', { exact: true })).toBeVisible();
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Best 180-question mock' }).getByText('—', { exact: true })).toBeVisible();
