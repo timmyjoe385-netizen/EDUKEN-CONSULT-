@@ -489,6 +489,7 @@ export const academyApi = {
   claimEbook: (ebookId: string) => academyRequest('/claim-ebook', 'POST', { ebook_id: ebookId }),
   downloadEbook: (ebookId: string) => academyRequest('/library/download', 'POST', { ebook_id: ebookId }),
   adminCatalog: () => academyRequest('/admin/ebooks'),
+  previewEbook: (ebookId: string) => academyRequest('/admin/ebooks/review-url', 'POST', { ebook_id: ebookId }),
   createEbookUploadUrl: (filename: string, kind: 'pdf' | 'cover' = 'pdf') => academyRequest('/admin/ebooks/upload-url', 'POST', { filename, kind }),
   uploadEbookFile: async (file: File, signed: { path: string; token: string }, contentType = 'application/pdf') => {
     const objectPath = String(signed.path || '').split('/').map(encodeURIComponent).join('/');
