@@ -2616,7 +2616,7 @@ test('Guides & Resources directory loads and links to existing EDUKEN destinatio
   await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveAttribute('href', '/scholarships');
   await expect(page.getByRole('link', { name: /Jobs and internships/ })).toHaveAttribute('href', '/jobs-internships');
   await expect(page.getByRole('link', { name: /Frequently asked questions/ })).toHaveAttribute('href', '/faqs');
-  await page.getByRole('textbox', { name: 'Search guides and resources' }).fill('aggregate');
+  await page.getByRole('searchbox', { name: 'Search guides and resources' }).fill('aggregate');
   await expect(page.getByRole('link', { name: /Admission aggregate calculator/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveCount(0);
 });
