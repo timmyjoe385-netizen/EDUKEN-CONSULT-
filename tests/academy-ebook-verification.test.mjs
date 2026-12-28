@@ -75,5 +75,17 @@ assert.match(libraryCss, /\.ebook-premium-options button\.selected/);
 console.log("EDUKEN Academy Premium library regression checks passed.");
 
 const academyNavigation = readFileSync("src/components/AcademyNavigation.tsx", "utf8");
+const cbtPage = readFileSync("src/CbtPage.tsx", "utf8");
+const cbtCss = readFileSync("src/cbt.css", "utf8");
 assert.match(academyNavigation, /My Ebook Library/);
 assert.doesNotMatch(academyNavigation, /My Purchased Ebooks/);
+
+assert.match(library, /id="premium-membership"/);
+assert.match(academyNavigation, /Premium Membership & Benefits/);
+assert.match(academyNavigation, /my-library#premium-membership/);
+assert.match(cbtPage, /CBT mobile menu/);
+assert.match(cbtPage, /Premium benefits/);
+assert.match(cbtPage, /View Premium plans/);
+assert.match(cbtCss, /\.cbt-mobile-menu-toggle/);
+assert.match(cbtCss, /\.cbt-premium-menu/);
+
