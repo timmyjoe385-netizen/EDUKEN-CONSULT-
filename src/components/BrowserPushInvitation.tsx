@@ -10,6 +10,40 @@ function hasActivePushSubscription(OneSignal: OneSignalClient) {
   );
 }
 
+async function collectPushDiagnostics(OneSignal: OneSignalClient) {
+  const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  let registrations: ServiceWorkerRegistration[] = [];
+  let browserSubscription: PushSubscription | null = null;
+  let serviceWorkerState = 'unsupported';
+  try {
+    if ('serviceWorker' in navigator) {
+      registrations = await navigator.serviceWorker.getRegistrations();
+      const rootRegistration = registrations.find(registration => {
+        try { return new URL(registration.scope).origin === window.location.origin && new URL(registration.scope).pathname === '/'; }
+        catch { return false; }
+      });
+      serviceWorkerState = rootRegistration
+        ? (rootRegistration.active ? 'root-worker-active' : rootRegistration.installing ? 'root-worker-installing' : rootRegistration.waiting ? 'root-worker-waiting' : 'root-worker-no-active-worker')
+        : 'root-worker-not-registered';
+      browserSubscription = rootRegistration ? await rootRegistration.pushManager.getSubscription() : null;
+    }
+  } catch (error) {
+    serviceWorkerState = 'service-worker-check-error';
+  }
+  return [
+    'Diagnostic (no private token exposed):',
+    'permission=' + permission,
+    'secureContext=' + String(window.isSecureContext),
+    'serviceWorker=' + serviceWorkerState,
+    'registrationCount=' + String(registrations.length),
+    'browserPushSubscription=' + (browserSubscription ? 'present' : 'absent'),
+    'oneSignalSubscriptionId=' + (OneSignal.User.PushSubscription.id ? 'present' : 'absent'),
+    'oneSignalToken=' + (OneSignal.User.PushSubscription.token ? 'present' : 'absent'),
+    'oneSignalOptedIn=' + String(OneSignal.User.PushSubscription.optedIn),
+    'userAgent=' + navigator.userAgent
+  ].join(' | ');
+}
+
 function waitForPushSubscription(OneSignal: OneSignalClient, timeoutMs = 15000) {
   if (hasActivePushSubscription(OneSignal)) return Promise.resolve(true);
 
@@ -129,7 +163,7 @@ export default function BrowserPushInvitation() {
         await OneSignal.User.PushSubscription.optIn();
         const subscribed = await waitForPushSubscription(OneSignal);
         if (active && !subscribed) {
-          setMessage('Notifications are allowed, but this phone has not finished registering with EDUKEN. Keep this page open and tap Retry setup.');
+          setMessage('Notifications are allowed, but this phone has not finished registering with EDUKEN. ' + await collectPushDiagnostics(OneSignal));
         }
       }
     }).catch(error => {
@@ -186,7 +220,7 @@ export default function BrowserPushInvitation() {
 
       if (!subscribed) {
         setVisible(true);
-        setMessage('Chrome permission is on, but this device has not registered its push subscription yet. Tap Retry setup while keeping EDUKEN open.');
+        setMessage('Chrome permission is on, but this device has not registered its push subscription yet. ' + await collectPushDiagnostics(OneSignal));
         return;
       }
 
