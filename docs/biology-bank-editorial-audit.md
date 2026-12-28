@@ -193,3 +193,46 @@ This tranche is based on a fresh SELECT-only extraction of the first 28 rows ret
 - Provisional dispositions: **14 retain foundation / 14 upgrade**; **0 marked replace** in this tranche.
 - No key changes or production writes were made. No item is certified for publication by this editorial screen.
 - A full row-level register still requires the remaining 161 items, followed by independent specialist verification and the separate difficulty/answer-position redesign.
+
+
+## Question-level disposition register — tranche 2 (28 additional items; 56 of 189 screened)
+
+This tranche continues after the first 28 dispositions. It covers the next 28 unique question IDs in topic/ID order. The two rows at the beginning of the extraction that were already covered in tranche 1 (waxy cuticle and ten-percent energy transfer) are intentionally not repeated here. Dispositions remain provisional editorial decisions, not scientific sign-off.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| 24440ca5 | Ecology — mutualism | Easy | Upgrade / overlap review | Accurate definition, but duplicates the same basic mutualism recognition tested by 8b6e7c66; keep one as foundation and turn the other into a species-interaction scenario. |
+| 29b192b8 | Ecology — energy flow | Easy | Upgrade | Correct energy-source concept, but Moon/wind/soil-only distractors are weak; ask students to interpret an ecosystem where producers rely on photosynthesis or chemosynthesis. |
+| 33f22525 | Ecology — parasitism | Easy | Retain foundation | Tapeworm-host example is accurate and contextual; retain as a basic example, with a separate comparison of host effects for higher demand. |
+| 372ca62a | Ecology — ectoparasitism | Easy | Retain foundation | Definition and tick example are accurate; keep as foundational terminology, not a Hard/Very Hard item. |
+| 405db3c1 | Ecology — commensalism | Medium | Retain foundation | Clear definition with relevant competing interaction types; add a real organism-pair scenario elsewhere to test application. |
+| 479fd296 | Ecology — decomposition | Easy | Upgrade | Core concept is sound, but three distractors are absolute “only” statements and easily eliminated; use a nutrient-recycling scenario and distinguish decomposers from detritivores. |
+| 4b33c77c | Ecology — population | Medium | Retain foundation | Standard definition is accurate and adequately contextualized; higher-level version should apply population boundaries to a field study. |
+| 4db521ca | Ecology — parasitism | Easy | Upgrade / overlap review | Repeats the same benefit-harm definition already covered by the tapeworm example; differentiate through a specific host-parasite case or replace one of the near-identical recall checks. |
+| 4f3530bc | Ecology — adaptation | Easy | Retain foundation | Thick-fur insulation is accurate; retain as a simple adaptation example, with comparative thermal-adaptation reasoning elsewhere. |
+| 6a317400 | Ecology — nitrogen fixation | Medium | Retain foundation | Rhizobium function is accurately stated; keep as foundation and add a nitrogen-cycle sequence/data interpretation item for higher demand. |
+| 6ebcce47 | Ecology — conservation | Easy | Upgrade | Correct answer is identifiable, but “factory reserve”, “industrial estate” and “shopping complex” are implausible distractors; use distinctions among game reserve, national park, forest reserve and wildlife sanctuary. |
+| 76e7da3c | Ecology — nitrogen fixation | Medium | Upgrade / overlap review | Correct process definition but substantially overlaps the Rhizobium item; make this a process-comparison question involving fixation, nitrification, assimilation and denitrification. |
+| 7b34e53d | Ecology — population density | Medium | Upgrade | Definition is sound; convert to a calculation using sample area and organism count, with units and interpretation. |
+| 83b8f688 | Ecology — food webs | Medium | Retain foundation | Correct distinction between food web and chain; use a diagram and ask students to infer indirect effects for a higher-level item. |
+| 83d1972f | Ecology — primary consumer | Easy | Upgrade / overlap review | Grasshopper example is accurate, but it tests the same primary-consumer identification as f1cf4182; preserve one simple example and make the other require reading a food chain. |
+| 8b6e7c66 | Ecology — mutualism | Easy | Upgrade / overlap review | Correct mutualism definition, but duplicates 24440ca5; rewrite one item around a named or described species interaction and the consequences for both organisms. |
+| 94d2012e | Ecology — energy transfer | Medium | Retain foundation | Explanation accurately links respiration, heat and waste to reduced energy transfer; a good conceptual foundation for quantitative trophic-energy questions. |
+| a74401e2 | Ecology — nitrification | Medium | Retain foundation | The ammonia/ammonium-to-nitrite/nitrate concept is correct; retain, then test the full nitrogen-cycle sequence in a separate application item. |
+| ac22b017 | Ecology — biotic factors | Easy | Retain foundation | Predation is a valid biotic interaction and distractors are plausible abiotic factors; keep as foundational classification. |
+| b68d1e1a | Ecology — trophic levels | Easy | Retain foundation | Green plants at the first trophic level is correct; retain as prerequisite knowledge, not as higher-difficulty coverage. |
+| bebb3218 | Ecology — climax community | Medium | Retain foundation | Definition is sound and distinguishes climax from pioneer community; use a succession timeline or disturbance scenario for higher demand. |
+| c05a0d1a | Ecology — food-chain arrows | Medium | Retain foundation | Direction of energy transfer is accurately explained; retain, with a diagram containing multiple arrows and a consumer inference for higher demand. |
+| d7fc9b90 | Ecology — succession | Easy | Retain foundation | Definition is accurate; retain as a prerequisite and test primary versus secondary succession through field evidence elsewhere. |
+| e6733eec | Ecology — carrying capacity | Medium | Retain foundation | Definition is accurate and includes sustainability under given conditions; upgrade a companion item using a population-growth graph or resource-limit scenario. |
+| f1cf4182 | Ecology — primary consumer | Easy | Upgrade / overlap review | Same core identification as 83d1972f; rewrite as a food-chain inference item or consolidate to avoid duplicate skill weighting. |
+| f589049d | Ecology — producers | Easy | Retain foundation | Correct producer classification; retain as basic vocabulary, while higher-level items should distinguish producers from consumers in a food web. |
+| feecc250 | Ecology — energy pyramid | Medium | Retain foundation | Correct principle that energy loss at transfers keeps energy pyramids upright; add numerical data and compare energy versus biomass pyramids for higher demand. |
+| 7182cde8 | Enzyme active site | Medium | Upgrade | Correct definition, but distractors are too easily eliminated; use substrate specificity, an enzyme-substrate model or a mutation/pH scenario. |
+
+### Tranche 2 summary
+
+- **28 additional unique items screened**; cumulative register now covers **56 of 189** published Biology questions.
+- Provisional dispositions in this tranche: **17 retain foundation / 11 upgrade or overlap-review**; **0 marked replace**.
+- Repeated concepts now specifically include mutualism definitions, primary-consumer identification, parasitism definition, and nitrogen fixation. These are candidates for differentiated assessment, not automatic deletion.
+- No answer keys, option order, difficulty labels or production records were changed. All 189 items remain subject to independent subject-specialist verification.
