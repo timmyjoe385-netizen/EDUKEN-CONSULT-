@@ -80,6 +80,7 @@ jobs:
       - name: Verify deployed public preview in mobile Chromium
         env:
           EDUKEN_PREVIEW_URL: https://${{ steps.preview.outputs.worker_name }}.timmyjoe385.workers.dev/
+          ONESIGNAL_PREVIEW_APP_ID: ${{ github.event.pull_request.number == 384 && 'f4d75482-cc32-4f88-8f7d-f917ce59715e' || '' }}
           GITHUB_SHA: ${{ github.sha }}
         run: node tests/deployed-preview-smoke.mjs
       - name: Upload deployed-preview mobile screenshot
