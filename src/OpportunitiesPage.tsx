@@ -25,7 +25,7 @@ function isPlaceholderOpportunity(item: Item) {
   return genericTitle || genericCopy;
 }
 
-type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition';
+type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition' | 'Training';
 
 function opportunityKind(item: Item): OpportunityKind | null {
   const category = String(item.category || '').trim().toLowerCase();
@@ -38,6 +38,7 @@ function opportunityKind(item: Item): OpportunityKind | null {
     if (/\b(internships?|industrial training|siwes)\b/.test(category)) return 'Internship';
     if (/\b(fellowships?)\b/.test(category)) return 'Fellowship';
     if (/\b(competitions?|contests?)\b/.test(category)) return 'Competition';
+    if (/\b(training|courses?|learning programmes?)\b/.test(category)) return 'Training';
     if (/\b(remote jobs?|remote work)\b/.test(category)) return 'Remote';
     if (/\b(jobs?|careers?|vacancies|employment|recruitment)\b/.test(category)) {
       return /\bremote\b/.test(title) ? 'Remote' : 'Job';
@@ -50,6 +51,7 @@ function opportunityKind(item: Item): OpportunityKind | null {
   if (/\b(internships?|industrial training|siwes)\b/.test(title)) return 'Internship';
   if (/\b(fellowships?)\b/.test(title)) return 'Fellowship';
   if (/\b(competitions?|contests?)\b/.test(title)) return 'Competition';
+  if (/\b(training|courses?|learning programmes?)\b/.test(title)) return 'Training';
   if (/\b(remote)\b/.test(title) && /\b(job|role|position|work)\b/.test(title)) return 'Remote';
   if (/\b(job|career|vacancy|vacancies|employment|recruitment|hiring)\b/.test(title)) return 'Job';
   return null;
@@ -95,7 +97,7 @@ export default function OpportunitiesPage({ opportunities, loading }: { opportun
       <div className="section-head"><div><span className="kicker">CURRENT LISTINGS</span><h2>Open opportunities</h2></div><p>Expired listings are excluded from this list. Verify application details with the official provider.</p></div>
       <label className="search opportunities-search"><Search size={18}/><input aria-label="Search opportunities" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search title, category or eligibility…"/></label>
       <div className="filters" role="group" aria-label="Opportunity categories">
-        {['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition'].map(item=><button type="button" key={item} className={category===item?'active':''} aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}
+        {['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition','Training'].map(item=><button type="button" key={item} className={category===item?'active':''} aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}
       </div>
       <div className="opp-grid">
         {loading ? <p>Loading published opportunities…</p> : visible.length === 0 ? <div className="hub-empty-state"><span className="hub-empty-icon" aria-hidden="true">🌱</span><h3>{query || category!=='All' ? 'No matching opportunities' : 'Fresh opportunities are coming'}</h3><p>{query || category!=='All' ? 'Try another keyword or choose a different category.' : 'We are preparing new scholarships, grants, jobs and internships. Check back soon or contact EDUKEN for guidance.'}</p><div className="hub-empty-actions"><a className="primary" href="/my-eduken">Open My EDUKEN <ArrowRight size={15} /></a><a className="secondary" href="https://wa.me/2348129811733" target="_blank" rel="noreferrer">Ask EDUKEN</a></div></div> : visible.map(item=><article className="opp-card" id={'opportunity-' + (item.slug || item.id)} key={item.id}>
