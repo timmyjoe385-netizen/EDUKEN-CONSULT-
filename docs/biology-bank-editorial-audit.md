@@ -281,3 +281,48 @@ This tranche adds the next 30 items not already present in the first two questio
 - Provisional dispositions in this tranche: **19 retain foundation / 11 upgrade or overlap-review**; **0 marked replace**.
 - Repeated-skill concerns include natural-selection outcomes and the Tt × Tt recessive-genotype probability. Kidney/nephron items cover different subskills and should not be removed merely because they share a system.
 - No answer keys, option ordering, difficulty labels or production records were changed. All 189 items remain subject to independent subject-specialist verification.
+
+
+## Question-level disposition register — tranche 4 (30 additional items; 116 of 189 screened)
+
+This tranche adds 30 previously unregistered question IDs from the read-only published Biology bank extraction. Dispositions are provisional editorial triage, not expert sign-off.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| 8f1e316e | Genetics — heredity | Easy | Retain foundation | Correct core definition; retain as vocabulary coverage, but do not treat recall alone as advanced assessment. |
+| a2f44c00 | Genetics — mitosis | Easy | Retain foundation | Correct count of two daughter cells; pair with chromosome-number and cell-cycle application items. |
+| a64eccae | Genetics — human sex determination | Medium | Retain foundation | Correctly identifies sperm as the source of X or Y; retain with careful wording that describes typical XX/XY development. |
+| ace8bc6a | Genetics — X-linked recessive inheritance | Medium | Retain foundation | Correct single-X explanation for typical males; useful conceptual application, though a pedigree question would increase demand. |
+| bb02fad1 | Genetics — heterozygosity | Medium | Upgrade / overlap review | Same definition tested by 67363f7d; retain one direct terminology item and differentiate the other through a cross or phenotype inference. |
+| da87e4a5 | Genetics — variation | Easy | Retain foundation | Accurate basic definition; use as foundation and add examples distinguishing continuous and discontinuous variation. |
+| db5f4368 | Genetics — meiosis / crossing over | Medium | Retain foundation | Correct stage; retain and consider a chromosome diagram to test the consequence of crossing over. |
+| fe78c0db | Genetics — DNA | Easy | Upgrade | Correct core idea, but distractors are unrelated; improve with comparisons among DNA, genes, chromosomes and proteins. |
+| bf2a860b | Genetics and evolution — gene flow | Medium | Retain foundation | Accurate definition and explanation; retain as distinct from mutation and genetic drift. |
+| a57a3392 | Homeostasis — ADH / water balance | Medium | Upgrade / overlap review | Correct function, but overlaps 6b809b20 on ADH and collecting ducts; differentiate by asking for response to dehydration or urine concentration. |
+| 79fb7002 | Genetics — meiosis I | Medium | Retain foundation | Correct separation of homologous chromosomes in anaphase I; distinct from crossing over in prophase I. |
+| d43057e1 | Human development — implantation | Easy | Retain foundation | Correct site is the uterine lining/endometrium; retain as basic reproductive biology coverage. |
+| 008d3d9c | Human physiology — insulin | Easy | Retain foundation | Correct gland; beta-cell detail in explanation is sound. Add glucose-regulation application for a harder item. |
+| 06b64edd | Human physiology — bile production | Easy | Retain foundation | Correctly distinguishes liver production from gall-bladder storage; retain as foundational organ-function coverage. |
+| 1de8c76c | Human physiology — urinary tract | Easy | Retain foundation | Correct ureter function; retain as basic anatomy and differentiate from urethra in a more contextual item. |
+| 2ae9f757 | Human physiology — aerobic respiration | Easy | Upgrade | Correct oxygen requirement, but distractors are unrelated gases; test aerobic versus anaerobic conditions and products instead. |
+| 2d303e3c | Human physiology — digestive enzymes / lipase | Medium | Retain foundation | Correct enzyme-substrate relationship; retain as a useful digestive physiology item. |
+| 30c05130 | Human physiology — thyroxine | Easy | Retain foundation | Correct thyroid source; add a feedback/control or metabolic-rate scenario for greater demand. |
+| 335bfad5 | Human physiology — kidney function | Easy | Retain foundation | Correct broad function; avoid duplicating nephron filtration items by focusing this on whole-organ function. |
+| 35c84469 | Human physiology — ABO blood groups | Medium | Retain foundation | Correct plasma-antibody profile for group AB; retain as a distinct blood-group concept from genotype questions. |
+| 3918eae8 | Human physiology — swallowing | Medium | Retain foundation | Correct epiglottis role; retain as an applied structure-function item. |
+| 395bf328 | Human physiology — loop of Henle | Medium | Retain foundation | Correct medullary osmotic-gradient function; distinct from ADH-mediated collecting-duct permeability. |
+| 3cdc7f55 | Human physiology — neuron | Easy | Retain foundation | Correct axon direction; retain as baseline nervous-system anatomy. |
+| 41fc72ba | Human physiology — brain | Easy | Retain foundation | Correct cerebellum function; add a coordination/lesion scenario for higher demand. |
+| 4f9bae6b | Human physiology — heart | Easy | Retain foundation | Correct left-ventricle-to-aorta pathway; retain as foundational circulation anatomy. |
+| 55a24dfe | Human physiology — blood | Easy | Retain foundation | Correct platelet role; distinct from the fibrinogen conversion question below. |
+| 6ca48247 | Human physiology — blood clotting | Medium | Retain foundation | Correct fibrinogen-to-fibrin conversion by thrombin; retain as a more detailed clotting-process item. |
+| 7fbace73 | Human physiology — aorta | Medium | Upgrade / overlap review | Correct vessel identification, but overlaps 4f9bae6b on left ventricle/aorta; change to systemic circulation route or pressure context. |
+| 823a1071 | Human physiology — immunity | Medium | Retain foundation | Correct plasma-cell source of antibodies; retain and add an antigen/antibody response scenario for greater depth. |
+| 8eaab141 | Human physiology — heart valves | Medium | Retain foundation | Correct mitral-valve function; retain as a distinct valve mechanics item. |
+
+### Tranche 4 summary
+
+- 30 additional unique items screened; the register now contains 116 of 189 published Biology questions.
+- Provisional dispositions: 26 retain foundation / 4 upgrade or overlap-review; 0 marked replace.
+- Overlap flags: heterozygous definition, ADH/collecting-duct water reabsorption, and left-ventricle/aorta identification. These should be differentiated by skill rather than deleted solely due to shared terminology.
+- No production records, answer keys, option ordering or difficulty values were changed. Independent Biology subject-specialist verification remains mandatory before any question-bank release.
