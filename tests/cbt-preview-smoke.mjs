@@ -125,7 +125,8 @@ try {
   assert.match(await page.locator(".cbt-identity-gate").innerText(), /Create your free student identity|Continue with Google/i, "The preview must require a signed-in student identity.");
   assert.equal(await page.locator(".cbt-hero-actions button").evaluateAll(buttons => buttons.every(button => button.disabled)), true, "Guest students must not start practice or mocks.");
   assert.equal(await page.locator(".cbt-subject-picker button.cbt-primary-button").isDisabled(), true, "Subject practice must remain locked until a username is saved.");
-  assert.equal(await page.locator(".cbt-mock-banner button.cbt-primary-button").isDisabled(), true, "Mixed mocks must remain locked until a username is saved.");
+  assert.equal(await page.getByRole("button", { name: /Start Daily Free Practice/i }).isDisabled(), true, "Daily Free Practice must remain locked until a username is saved.");
+  assert.equal(await page.getByRole("button", { name: /Start mixed mock/i }).isDisabled(), true, "Mixed mocks must remain locked until a username is saved.");
   await page.locator("#cbt-subject-select").waitFor({ timeout: 10_000 });
   const subjectSelect = page.locator("#cbt-subject-select");
   assert.ok(await subjectSelect.count(), "Subject practice must use its separate dropdown.");
