@@ -29,6 +29,15 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
 });
 
+test('opportunity cards use the dedicated Apply Now destination and include training listings', () => {
+  const opportunities = readFileSync(new URL('../../src/OpportunitiesPage.tsx', import.meta.url), 'utf8');
+  expect(opportunities).toContain("type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition' | 'Training'");
+  expect(opportunities).toContain("['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition','Training']");
+  expect(opportunities).toContain('Apply Now <ArrowRight');
+  expect(opportunities).toContain('href={item.application_url||item.link}');
+  expect(opportunities).not.toContain('href={item.application_url||item.link||item.sourceUrl}');
+});
+
 test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
   expect(CBT_SUBJECT_PAGES).toHaveLength(11);
 
