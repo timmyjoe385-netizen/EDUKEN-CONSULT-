@@ -53,3 +53,7 @@ assert.match(libraryCss, /academy-library-premium-upgrade/);
 assert.match(libraryCss, /\.ebook-premium-options button\.selected/);
 
 console.log("EDUKEN Academy Premium library regression checks passed.");
+
+const academyNavigation = readFileSync("src/components/AcademyNavigation.tsx", "utf8");
+assert.match(academyNavigation, /My Ebook Library/);
+assert.doesNotMatch(academyNavigation, /My Purchased Ebooks/);
