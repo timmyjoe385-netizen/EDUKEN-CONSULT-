@@ -280,7 +280,7 @@ function App() {
       '/education-news': { title: 'Educational News & Updates | EDUKEN CONSULT', description: 'Stay informed with educational news and important student-focused announcements.' },
       '/jamb-news': { title: 'JAMB & UTME Updates | EDUKEN CONSULT', description: 'Follow JAMB, UTME, examination and registration updates for candidates.' },
       '/newsroom': { title: 'EDUKEN Newsroom — Education Updates | EDUKEN CONSULT', description: 'Read education updates, admission notices and student-focused news published by EDUKEN CONSULT.' },
-      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical student guides, admission tools, learning resources and educational support from EDUKEN CONSULT.' },
+      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
       '/services': { title: 'JAMB & Educational Services | EDUKEN CONSULT', description: 'Explore JAMB registration support, document services and educational guidance from EDUKEN CONSULT.' },
       '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
