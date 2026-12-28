@@ -10,6 +10,10 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import EbookStore from './EbookStore';
+import AcademyLibrary from './AcademyLibrary';
+import AcademyNavigation from './components/AcademyNavigation';
+import GuidesResourcesPage from './GuidesResourcesPage';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -51,6 +55,7 @@ const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
 const QuickDraftInbox = lazy(() => import('./QuickDraftInbox'));
 const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
 const CbtWeeklyRecognitionAdmin = lazy(() => import('./CbtWeeklyRecognitionAdmin'));
+const AcademyEbookAdmin = lazy(() => import('./AcademyEbookAdmin'));
 
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
@@ -2186,7 +2191,9 @@ function App() {
                 </div>
               )}
             </div>
-            {adminTab === 'overview' ? (
+            {adminTab === 'academy-ebooks' ? (
+              <Suspense fallback={<SectionLoading />}><AcademyEbookAdmin /></Suspense>
+            ) : adminTab === 'overview' ? (
               <section className="admin-overview">
                 <div className="admin-welcome-card">
                   <div>
@@ -3200,10 +3207,23 @@ function App() {
     }
   }
 
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') return <AcademyLibrary />;
+  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') return <EbookStore />;
+
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        {sharedPublicNavigation}
+        <AcademyNavigation />
         <CbtPage />
       </div>
     );
