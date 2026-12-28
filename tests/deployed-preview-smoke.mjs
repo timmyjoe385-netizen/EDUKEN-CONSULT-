@@ -5,6 +5,33 @@ const baseUrl = process.env.EDUKEN_PREVIEW_URL;
 if (!baseUrl) throw new Error('EDUKEN_PREVIEW_URL is required.');
 
 const target = new URL(baseUrl);
+const oneSignalAppId = process.env.ONESIGNAL_PREVIEW_APP_ID;
+if (oneSignalAppId) {
+  const syncUrl = new URL(`https://api.onesignal.com/sync/${oneSignalAppId}/web`);
+  syncUrl.searchParams.set('fresh', process.env.GITHUB_SHA || String(Date.now()));
+  const syncResponse = await fetch(syncUrl);
+  if (!syncResponse.ok) {
+    throw new Error(`OneSignal preview configuration returned HTTP ${syncResponse.status}.`);
+  }
+  const sync = await syncResponse.json();
+  const configuredOrigin = sync?.origin || sync?.config?.siteInfo?.origin;
+  if (sync?.success !== true || configuredOrigin !== target.origin) {
+    throw new Error(`OneSignal preview origin mismatch: expected ${target.origin}, configured ${configuredOrigin || 'missing'}.`);
+  }
+
+  const serviceWorkerUrl = new URL('/OneSignalSDKWorker.js', target.origin);
+  const serviceWorkerResponse = await fetch(serviceWorkerUrl);
+  const serviceWorkerType = serviceWorkerResponse.headers.get('content-type') || '';
+  const serviceWorkerBody = await serviceWorkerResponse.text();
+  if (!serviceWorkerResponse.ok || serviceWorkerResponse.redirected ||
+      !/javascript|ecmascript/i.test(serviceWorkerType) ||
+      !serviceWorkerBody.includes('OneSignalSDK.sw.js')) {
+    throw new Error(`OneSignal root service worker is not correctly served: HTTP ${serviceWorkerResponse.status}, content-type ${serviceWorkerType || 'missing'}.`);
+  }
+  console.log('OneSignal preview origin and same-origin root service worker verified.');
+} else {
+  console.log('OneSignal preview-origin check skipped for this non-notification PR.');
+}
 target.searchParams.set('preview-smoke', process.env.GITHUB_SHA || String(Date.now()));
 
 const browser = await chromium.launch({ headless: true });
