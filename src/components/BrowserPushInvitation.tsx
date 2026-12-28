@@ -67,7 +67,7 @@ export default function BrowserPushInvitation() {
 
   useEffect(() => {
     let active = true;
-    let listeningClient: OneSignalClient | null = null;
+    let removeSubscriptionListener: (() => void) | null = null;
     const clearIdentity = () => {
       setVisible(false);
       setReady(false);
@@ -94,7 +94,6 @@ export default function BrowserPushInvitation() {
     if (window.isSecureContext && permission !== 'denied') {
       void getOneSignalClient().then(async OneSignal => {
         if (!active) return;
-        listeningClient = OneSignal;
         oneSignalClientRef.current = OneSignal;
         setReady(true);
 
@@ -108,6 +107,7 @@ export default function BrowserPushInvitation() {
           }
         };
         OneSignal.User.PushSubscription.addEventListener('change', syncSubscription);
+        removeSubscriptionListener = () => OneSignal.User.PushSubscription.removeEventListener('change', syncSubscription);
         syncSubscription();
 
         // Re-read permission after SDK initialization; the pre-init value can be stale.
@@ -143,10 +143,7 @@ export default function BrowserPushInvitation() {
 
     return () => {
       active = false;
-      if (listeningClient) {
-        // The listener is also removed when this signed-in account changes.
-        listeningClient.User.PushSubscription.removeEventListener('change', syncSubscriptionPlaceholder);
-      }
+      removeSubscriptionListener?.();
     };
   }, [user?.id]);
 
