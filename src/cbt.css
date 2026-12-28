@@ -312,3 +312,17 @@
  .cbt-premium-menu{padding:0 0 4px;border-radius:10px;background:#f7faf7}
  .cbt-premium-menu[open]{padding-bottom:8px}
 }
+
+
+/* Revision flashcards reuse the student's own graded mistake snapshots. */
+.student-flashcards{margin:18px 0;padding:18px;border:1px solid #dce7de;border-radius:16px;background:#f7faf7}
+.student-flashcards-progress{margin:12px 0;color:#627267;font-size:13px;font-weight:700}
+.student-flashcard{display:grid;gap:12px;min-height:220px;padding:20px;border:1px solid #d9e5db;border-radius:14px;background:#fff;box-shadow:0 8px 24px #193d2810}
+.student-flashcard.is-revealed{background:#f0f7f1;border-color:#b9d3bf}
+.student-flashcard h4{margin:0;color:#173c2b;font-size:18px;line-height:1.55}
+.student-flashcard p{margin:0;color:#46594d;line-height:1.6}
+.student-flashcard ol{margin:0;padding-left:24px;color:#46594d;line-height:1.8}
+.student-flashcard .cbt-primary-button,.student-flashcard .cbt-secondary-button{justify-self:start}
+.student-flashcards-controls{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.student-flashcards-controls button{display:inline-flex;align-items:center;gap:7px}
+@media(max-width:600px){.student-flashcards{padding:13px}.student-flashcard{padding:16px;min-height:200px}.student-flashcard h4{font-size:16px}.student-flashcards-controls button{padding:10px 12px}}
