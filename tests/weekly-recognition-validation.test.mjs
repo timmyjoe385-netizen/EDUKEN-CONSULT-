@@ -145,15 +145,14 @@ test("certificate-name submissions are persisted privately and verified by an ad
   assert.match(api, /p_reviewed_by: admin\.id/);
 });
 
-test("recognition admin shows pending names and requires verification before approval", () => {
+test("recognition admin is a read-only status view for automatic award processing", () => {
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
   assert.match(admin, /certificate_name_status/);
-  assert.match(admin, /Name submitted · awaiting admin verification/);
-  assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/verify-name"));
-  assert.ok(admin.includes("/api/admin/cbt/weekly-recognition/approve"));
-  assert.match(admin, /candidate\.certificate_name_status !== "pending"/);
+  assert.match(admin, /Name submitted · awaiting automatic processing/);
+  assert.match(admin, /automatically issues certificates/);
+  assert.doesNotMatch(admin, /Approve name & issue certificate/);
+  assert.equal(admin.includes("function approve("), false);
+  assert.equal(admin.includes("function recordRecoveredName("), false);
 });
 
 test("weekly recognition selector blocks incomplete weeks and non-Monday dates", () => {
@@ -171,7 +170,7 @@ test("student sees a submitted-name status instead of being prompted to submit a
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   assert.match(student, /!profile\.certificate_name/);
   assert.match(student, /Certificate name submitted/);
-  assert.match(student, /Awaiting EDUKEN admin verification/);
+  assert.match(student, /No admin approval is required/);
 });
 
 
@@ -185,7 +184,7 @@ test("weekly recognition has its own admin navigation entry", () => {
 });
 
 
-test("admin can recover a missing legacy name only from its original source", () => {
+test("legacy name recovery is not part of the recurring automatic recognition workflow", () => {
   const recoveryMigration = readFileSync(new URL("../supabase/migrations/20261214123000_add_certificate_name_recovery_source.sql", import.meta.url), "utf8");
   const api = readFileSync(new URL("../supabase/functions/eduken-api/index.ts", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
@@ -193,8 +192,8 @@ test("admin can recover a missing legacy name only from its original source", ()
   assert.match(recoveryMigration, /submission_source in \('student_portal', 'legacy_profile', 'admin_recovered'\)/);
   assert.match(api, /weekly-recognition\/record-name/);
   assert.match(api, /p_submission_source: "admin_recovered"/);
-  assert.match(admin, /Record recovered name/);
-  assert.match(admin, /Do not guess/);
+  assert.doesNotMatch(admin, /Record recovered name/);
+  assert.match(admin, /no name is guessed/i);
   assert.match(student, /please do not submit it again/);
 });
 
@@ -265,7 +264,7 @@ test("public champions and certificate verification queries use columns present 
 });
 
 
-test("student certificate names remain pending until explicit admin approval", () => {
+test("historical manual-approval migration is superseded by the latest automatic processor", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261219190000_restore_manual_weekly_certificate_approval.sql", import.meta.url), "utf8");
   const student = readFileSync(new URL("../src/StudentCertificates.tsx", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../src/CbtWeeklyRecognitionAdmin.tsx", import.meta.url), "utf8");
@@ -273,12 +272,11 @@ test("student certificate names remain pending until explicit admin approval", (
   assert.match(migration, /certificate_name_confirmed_at = null/);
   assert.match(migration, /issued_automatically', false/);
   assert.doesNotMatch(migration, /perform public\.approve_cbt_weekly_award/);
-  assert.match(admin, /Approve name & issue certificate/);
-  assert.match(admin, /weekly-recognition\/verify-name/);
-  assert.match(admin, /weekly-recognition\/approve/);
-  assert.match(student, /awaiting EDUKEN admin approval/);
+  assert.match(admin, /read-only status view/);
+  assert.doesNotMatch(admin, /Approve name & issue certificate/);
+  assert.doesNotMatch(admin, /Record recovered name/);
+  assert.match(student, /No admin approval is required/);
 });
-
 
 test("retries promote an existing pending award before issuing its certificate-ready notice", () => {
   const migration = readFileSync(new URL("../supabase/migrations/20261214172000_promote_pending_weekly_awards.sql", import.meta.url), "utf8");
@@ -308,4 +306,22 @@ test("live Student Arena week label is calculated from the Nigeria Monday-Sunday
   assert.match(arena, /getUTCDay\(\) \+ 6/);
   assert.match(arena, /start\.setUTCDate\(start\.getUTCDate\(\) - mondayOffset\)/);
   assert.match(arena, /end\.setUTCDate\(end\.getUTCDate\(\) \+ 6\)/);
+});
+
+
+test("latest weekly recognition migration automatically confirms student-submitted names and issues awards", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261227230000_restore_fully_automated_weekly_cbt_recognition.sql", import.meta.url), "utf8");
+  assert.match(migration, /verify_cbt_certificate_name_submission/);
+  assert.match(migration, /s\.submission_source = "student_portal"|s\.submission_source = 'student_portal'/);
+  assert.match(migration, /Legacy-profile and admin-recovered names remain held/);
+  assert.match(migration, /approve_cbt_weekly_award/);
+  assert.match(migration, /issued_automatically', true/);
+  assert.match(migration, /waiting_for_student_name/);
+  assert.match(migration, /create or replace function public\.process_all_cbt_weekly_recognition/);
+  assert.match(migration, /generate_series\(v_first_week, v_latest_week, interval/);
+  assert.match(migration, /process_all_cbt_weekly_recognition\(\)/);
+  assert.match(migration, /cron\.schedule/);
+  assert.match(migration, /'15 1 \* \* \*'/);
+  assert.match(migration, /timezone\('Africa\/Lagos', now\(\)\)/);
+  assert.match(migration, /Do not guess|never guess/i);
 });

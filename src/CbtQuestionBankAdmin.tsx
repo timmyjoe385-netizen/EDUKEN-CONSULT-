@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, usesIsolatedTestBackend } from './lib/api';
-import CbtQuestionReportsAdmin from './CbtQuestionReportsAdmin';
 import { formatNigeriaDate } from './lib/date-format';
 import { CheckCircle2, FileSpreadsheet, Plus, RefreshCw, Save, Search, ShieldCheck, Upload, X } from 'lucide-react';
 
@@ -59,7 +58,6 @@ export default function CbtQuestionBankAdmin() {
   const [importing,setImporting] = useState(false);
   const [filename,setFilename] = useState('');
   const [showImport,setShowImport] = useState(false);
-  const [showQuestionReports,setShowQuestionReports] = useState(false);
   const [batchRows,setBatchRows] = useState<Record<string,unknown>[] | null>(null);
   const [bookFile,setBookFile] = useState<File | null>(null);
   const [bookUploading,setBookUploading] = useState(false);
@@ -213,8 +211,7 @@ export default function CbtQuestionBankAdmin() {
     const a=document.createElement('a'); a.href=url; a.download='eduken-cbt-question-template.csv'; a.click(); URL.revokeObjectURL(url);
   };
   return <section className="analytics-panel" aria-label="CBT question bank management">
-    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className={showQuestionReports ? "primary" : "secondary"} onClick={()=>setShowQuestionReports(value=>!value)}><ShieldCheck size={16}/>{showQuestionReports?"Hide student reports":"Student reports"}</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
-    {showQuestionReports ? <CbtQuestionReportsAdmin /> : null}
+    <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
     <div className="system-settings-panel" style={{marginTop:18}}>

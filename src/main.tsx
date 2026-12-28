@@ -45,8 +45,6 @@ class RootErrorBoundary extends Component<
             <p style={{ color: '#587064', fontWeight: 800, letterSpacing: '.12em' }}>EDUKEN CONSULT</p>
             <h1 style={{ fontSize: 'clamp(26px, 6vw, 38px)', margin: '12px 0' }}>We’re having trouble opening this page.</h1>
             <p style={{ color: '#53605a', lineHeight: 1.6 }}>The page encountered a startup error instead of loading normally. Your account and saved information have not been changed.</p>
-
-
             <button
               type="button"
               onClick={() => window.location.reload()}

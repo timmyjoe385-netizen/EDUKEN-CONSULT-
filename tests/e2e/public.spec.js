@@ -29,6 +29,15 @@ test('live homepage loads and renders EDUKEN content', async ({ page }) => {
   expect(uncaughtErrors, 'page should not throw uncaught JavaScript errors').toEqual([]);
 });
 
+test('opportunity cards use the dedicated Apply Now destination and include training listings', () => {
+  const opportunities = readFileSync(new URL('../../src/OpportunitiesPage.tsx', import.meta.url), 'utf8');
+  expect(opportunities).toContain("type OpportunityKind = 'Scholarship' | 'Grant' | 'Job' | 'Internship' | 'Fellowship' | 'Remote' | 'Competition' | 'Training'");
+  expect(opportunities).toContain("['All','Scholarship','Grant','Job','Internship','Fellowship','Remote','Competition','Training']");
+  expect(opportunities).toContain('Apply Now <ArrowRight');
+  expect(opportunities).toContain('href={item.application_url||item.link}');
+  expect(opportunities).not.toContain('href={item.application_url||item.link||item.sourceUrl}');
+});
+
 test('all CBT subject guides expose subject-specific SEO metadata and structured data', async ({ page }) => {
   expect(CBT_SUBJECT_PAGES).toHaveLength(11);
 
@@ -55,6 +64,18 @@ test('all CBT subject guides expose subject-specific SEO metadata and structured
     const breadcrumbSchema = await page.locator('#eduken-cbt-subject-breadcrumb-schema').textContent();
     expect(JSON.parse(breadcrumbSchema || '{}')).toMatchObject({ '@type': 'BreadcrumbList' });
   }
+});
+
+test('admin WhatsApp share draft preserves opportunity type in its heading', () => {
+  const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+  expect(app).toContain("'🎓 SCHOLARSHIP OPPORTUNITY'");
+  expect(app).toContain("'💼 INTERNSHIP OPPORTUNITY'");
+  expect(app).toContain("'📚 TRAINING OPPORTUNITY'");
+  expect(app).toContain("'💼 JOB OPPORTUNITY'");
+  expect(app).toContain("'🌍 FELLOWSHIP OPPORTUNITY'");
+  expect(app).toContain("'🏆 COMPETITION'");
+  expect(app).toContain("...(summary ? ['ABOUT THIS OPPORTUNITY', summary, ''] : [''])");
+  expect(app).not.toContain("? '📢 OPPORTUNITY UPDATE'");
 });
 
 test('opportunity WhatsApp sharing uses a category heading, bold title, saved location and branded read-more link', () => {
@@ -559,7 +580,6 @@ test('service request dialog validates required fields without sending a request
 });
 
 test('preview safety mode blocks email alert subscriptions without sending a request', async ({ page }) => {
-  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   await page.route('**/functions/v1/eduken-api/public-content', route =>
     route.fulfill({
       status: 200,
@@ -592,7 +612,6 @@ test('preview safety mode blocks email alert subscriptions without sending a req
 });
 
 test('opening an email verification link requires an explicit user confirmation', async ({ page }) => {
-  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   const token = 'a'.repeat(64);
   let requestReachedApi = false;
   await page.route('**/functions/v1/eduken-api/api/email-alerts/verify', async route => {
@@ -617,7 +636,6 @@ test('opening an email verification link requires an explicit user confirmation'
 });
 
 test('opening an email unsubscribe link requires an explicit user confirmation', async ({ page }) => {
-  test.skip(process.env.VITE_ENABLE_TEST_WRITES === 'true', 'Run this safety check in the dedicated read-only browser pass.');
   const token = 'b'.repeat(64);
   let requestReachedApi = false;
   await page.route('**/functions/v1/eduken-api/api/email-alerts/unsubscribe', async route => {
@@ -2562,61 +2580,4 @@ test('mobile navigation drawer stays fixed and independently scrollable at table
   expect(styles.position).toBe('fixed');
   expect(['auto', 'scroll']).toContain(styles.overflowY);
   expect(parseFloat(styles.height)).toBeGreaterThan(700);
-});
-
-
-test('student ebook library exposes sign-in guidance without leaking private catalogue files', async ({ page }) => {
-  await page.route('**/functions/v1/eduken-academy/**', route =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Please sign in to continue.' }) }),
-  );
-  await page.goto('/my-library', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'My Ebook Library' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in to your EDUKEN account' })).toHaveAttribute('href', '/my-eduken');
-  await expect(page.getByRole('link', { name: 'Back to Ebook Library' })).toHaveAttribute('href', '/ebooks');
-});
-
-test('Academy ebook library downloads and claims remain server-authorized and private', () => {
-  const edge = readFileSync('supabase/functions/eduken-academy/index.ts', 'utf8');
-  const migration = readFileSync('supabase/migrations/20261223175538_academy_ebook_store_preview.sql', 'utf8');
-  const libraryStart = edge.indexOf('if (req.method === "GET" && path === "/my-library")');
-  const claimStart = edge.indexOf('if (req.method === "POST" && path === "/claim-ebook")');
-  const downloadStart = edge.indexOf('if (req.method === "POST" && path === "/library/download")');
-  const adminStart = edge.indexOf('if (req.method === "GET" && path === "/admin/ebooks")');
-  expect(libraryStart).toBeGreaterThanOrEqual(0);
-  expect(claimStart).toBeGreaterThan(libraryStart);
-  expect(downloadStart).toBeGreaterThan(claimStart);
-  expect(adminStart).toBeGreaterThan(downloadStart);
-  const library = edge.slice(libraryStart, claimStart);
-  const claim = edge.slice(claimStart, downloadStart);
-  const download = edge.slice(downloadStart, adminStart);
-  expect(library).toContain('await requireUser(req)');
-  expect(library).toContain('.eq("status", "paid")');
-  expect(claim).toContain('await requireUser(req)');
-  expect(claim).toContain('membership.plan !== "premium"');
-  expect(claim).toContain('.eq("is_published", true)');
-  expect(download).toContain('await requireUser(req)');
-  expect(download).toContain('createSignedUrl(ebook.data.storage_path, 60');
-  expect(download).toContain('(!purchase.data && !claim.data)');
-  expect(migration).toContain("values ('eduken-ebooks', 'eduken-ebooks', false, 20971520");
-  expect(migration).toContain('unique (user_id, membership_period_id)');
-});
-
-
-test('Guides & Resources directory loads and links to existing EDUKEN destinations', async ({ page }) => {
-  const response = await page.goto('/guides-resources', { waitUntil: 'domcontentloaded' });
-  expect(response, 'Guides & Resources should return a document response').not.toBeNull();
-  expect(response.status(), 'Guides & Resources should return HTTP 200').toBe(200);
-  await expect(page).toHaveTitle(/Guides & Resources/i);
-  await expect(page.getByRole('heading', { level: 1, name: 'Guides & Resources' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Admissions & JAMB' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Admission updates and guidance/ })).toHaveAttribute('href', '/admissions');
-  await expect(page.getByRole('link', { name: /JAMB and UTME preparation/ })).toHaveAttribute('href', '/cbt');
-  await expect(page.getByRole('link', { name: /EDUKEN Academy and CBT/ })).toHaveAttribute('href', '/my-eduken');
-  await expect(page.getByRole('link', { name: /Ebook Library/ })).toHaveAttribute('href', '/ebooks');
-  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveAttribute('href', '/scholarships');
-  await expect(page.getByRole('link', { name: /Jobs and internships/ })).toHaveAttribute('href', '/jobs-internships');
-  await expect(page.getByRole('link', { name: /Frequently asked questions/ })).toHaveAttribute('href', '/faqs');
-  await page.getByRole('searchbox', { name: 'Search guides and resources' }).fill('aggregate');
-  await expect(page.getByRole('link', { name: /Admission aggregate calculator/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveCount(0);
 });

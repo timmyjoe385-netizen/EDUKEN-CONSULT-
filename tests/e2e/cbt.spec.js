@@ -25,40 +25,61 @@ test.beforeEach(async ({ page }) => {
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ items: questionRows('default-question', 'Use of English') }),
   }));
+  await page.route('**/functions/v1/cbt-question-counts', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ counts: {
+      'Use of English': 50, Mathematics: 50, Biology: 39, Chemistry: 19, Physics: 40,
+      Government: 50, Economics: 0, 'Literature in English': 40,
+      'Christian Religious Studies': 50, Commerce: 50, 'Principles of Accounts': 50,
+    } }),
+  }));
 });
 
-test('Daily Free Practice offers 10, 15 or 20 questions separately from standard subject practice', async ({ page }) => {
+test('CBT practice sizes follow exact published counts for the selected subject', async ({ page }) => {
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const selector = page.locator('#cbt-practice-count');
+  await expect(selector).toHaveAttribute('data-counts-ready', 'true');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40', '50']);
+  await page.locator('#cbt-subject-select').selectOption('Biology');
+  await expect(selector).toHaveValue('');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
+  await expect(page.getByText(/at least 40 are required before subject practice can start/i)).toBeVisible();
+  await expect(page.locator('.cbt-subject-picker button.cbt-primary-button')).toBeDisabled();
+  await page.locator('#cbt-subject-select').selectOption('Physics');
+  await expect(selector).toHaveValue('40');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['40']);
+  await page.locator('#cbt-subject-select').selectOption('Chemistry');
+  await expect(selector).toHaveValue('');
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
+});
+
+test('Daily Free Practice offers only 10, 15 or 20 questions and starts as a separate activity', async ({ page }) => {
   let startPayload;
   await page.route('**/api/cbt/start*', async route => {
     startPayload = route.request().postDataJSON();
-    const count = startPayload.questionCount;
+    const count = Number(startPayload.questionCount);
     await route.fulfill({
-      status: 201, contentType: 'application/json',
+      status: 201,
+      contentType: 'application/json',
       body: JSON.stringify({
-        attemptToken: 'c'.repeat(64),
+        attemptToken: 'daily-practice-attempt-token',
         durationSeconds: count * 40,
-        questions: attemptRows('daily-practice', startPayload.subject, count, 'Daily question?'),
+        expiresAt: new Date(Date.now() + count * 40_000 + 15_000).toISOString(),
+        questions: questionRows('daily-practice', 'Use of English', count).map(row => ({
+          id: row.id, subject: row.subject, prompt: row.question_text,
+          options: ['A', 'B', 'C', 'D'],
+        })),
       }),
     });
   });
-
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  const regularCount = page.locator('#cbt-practice-count');
-  const dailyCount = page.locator('#cbt-daily-practice-count');
-  await expect(regularCount.locator('option')).toHaveCount(2);
-  await expect(regularCount).toHaveValue('40');
-  await expect(dailyCount.locator('option')).toHaveCount(3);
-
-  await dailyCount.selectOption('15');
+  const selector = page.locator('#cbt-daily-practice-count');
+  await expect(selector).toBeVisible();
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([10, 15, 20]);
+  await selector.selectOption('15');
   await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
   await expect(page.getByText('Question 1 of 15')).toBeVisible();
   expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 15, subject: 'Use of English' });
-  await expect(page.getByText('Question 1 of 15')).toBeVisible();
-
-  page.once('dialog', dialog => dialog.accept());
-  await page.getByRole('button', { name: /Exit/i }).click();
-  await expect(regularCount).toHaveValue('40');
-  await expect(dailyCount).toHaveValue('15');
 });
 
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
@@ -77,7 +98,8 @@ test('students without a signed-in account cannot start any CBT activity', async
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Try a timed mock/i })).toBeDisabled();
   await expect(page.locator('.cbt-subject-picker button.cbt-primary-button')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Start mixed mock' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start Daily Free Practice/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   expect(startCalls).toBe(0);
 });
 
@@ -728,19 +750,4 @@ test('mixed mock uses three separate unique subject dropdowns and sends all sele
     questionCount: 60,
     subjectCombination: ['Biology', 'Chemistry', 'Physics'],
   });
-});
-
-
-test('CBT mobile hamburger exposes Premium benefits and the plan destination', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  const toggle = page.getByRole('button', { name: 'Open CBT menu' });
-  await expect(toggle).toBeVisible();
-  await toggle.click();
-  const menu = page.getByRole('navigation', { name: 'CBT mobile menu' });
-  await expect(menu).toBeVisible();
-  await menu.locator('details.cbt-premium-menu summary').click();
-  await expect(menu.getByText('Unlimited full 180-question JAMB mocks and subject practice')).toBeVisible();
-  await expect(menu.getByText('One eligible complimentary ebook per active paid period')).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'View Premium plans' })).toHaveAttribute('href', '/my-library#premium-membership');
 });

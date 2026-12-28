@@ -260,43 +260,6 @@
 }
 
 
-
-/* Daily study goal and streak card. */
-.student-study-goal{margin:1rem 0;padding:1rem;border:1px solid var(--cbt-border,#dce7df);border-radius:14px;background:var(--cbt-surface,#fff)}
-.student-study-goal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
-.student-study-goal-stats>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px;border-radius:10px;background:#f0f6f1}
-.student-study-goal-stats strong{color:var(--cbt-text,#173b2b);font-size:1.15rem;overflow-wrap:anywhere}
-.student-study-goal-stats small{color:var(--cbt-muted,#64746a);font-size:.75rem;line-height:1.35}
-.student-study-goal-track{height:9px;overflow:hidden;border-radius:999px;background:#e5ece7}
-.student-study-goal-track>span{display:block;height:100%;border-radius:inherit;background:#21834f;transition:width .2s ease}
-.student-study-goal-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
-.student-study-goal-controls label{font-size:.82rem;font-weight:800;color:var(--cbt-text,#173b2b)}
-.student-study-goal-controls select{min-height:40px;max-width:100%;padding:7px 10px;border:1px solid var(--cbt-border,#dce7df);border-radius:9px;background:#fff;color:#173b2b;font:inherit}
-.student-study-goal-controls small{color:var(--cbt-muted,#64746a)}
-@media(max-width:520px){.student-study-goal-stats{grid-template-columns:1fr 1fr}.student-study-goal-stats>div:first-child{grid-column:1/-1}.student-study-goal-controls{align-items:stretch;flex-direction:column}.student-study-goal-controls select{width:100%}}
-
-/* Student question reporting */
-.cbt-question-meta-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.cbt-report-trigger{border:1px solid #d7e4dc;background:#fff;color:#315c45;border-radius:9px;padding:8px 11px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer}
-.cbt-report-trigger:hover{background:#f1f7f3}
-.cbt-report-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:#fff;color:#17251d;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0004}
-.cbt-report-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.cbt-report-heading h2{margin:5px 0 12px;font-size:1.35rem}
-.cbt-report-question{background:#f3f7f4;border-radius:10px;padding:12px;line-height:1.5}
-.cbt-report-dialog label{display:block;font-weight:650;margin:14px 0 6px}
-.cbt-report-dialog select,.cbt-report-dialog textarea{width:100%;border:1px solid #cbd8cf;border-radius:9px;padding:11px;font:inherit;background:#fff;color:#17251d}
-.cbt-report-dialog textarea{resize:vertical}
-.cbt-report-actions{display:flex;justify-content:flex-end;gap:10px;margin:16px 0 10px}
-.cbt-report-error{color:#a12b2b;font-size:.9rem}
-.cbt-report-success{color:#176b43;background:#edf7f0;border-radius:9px;padding:10px;font-size:.9rem}
-.cbt-report-dialog>small{display:block;color:#66756b;line-height:1.45}
-.cbt-report-admin{margin:18px 0}
-.cbt-report-admin .analytics-toolbar h3{display:flex;align-items:center;gap:8px}
-.cbt-report-admin-item{align-items:flex-start}
-.cbt-report-admin-item .system-setting-copy p{margin:8px 0;line-height:1.5}
-.cbt-report-admin-item .analytics-controls{flex-wrap:wrap}
-@media(max-width:600px){.cbt-report-dialog{padding:17px}.cbt-question-meta-actions{gap:6px}.cbt-report-admin-item{display:block}.cbt-report-admin-item .analytics-controls{margin-top:12px}}
-
 .cbt-mobile-menu-toggle{display:none;align-items:center;gap:7px;padding:8px 11px;border:1px solid #d9e4dc;border-radius:9px;background:#fff;color:var(--cbt-green);font-size:12px;font-weight:800}
 .cbt-mobile-menu{display:none}
 .cbt-premium-menu summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
@@ -312,6 +275,7 @@
  .cbt-premium-menu{padding:0 0 4px;border-radius:10px;background:#f7faf7}
  .cbt-premium-menu[open]{padding-bottom:8px}
 }
+
 
 
 /* Revision flashcards reuse the student's own graded mistake snapshots. */

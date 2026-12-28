@@ -1,5 +1,5 @@
 -- Preview-only Academy payment settlement integration test.
--- Executed only against the disposable PostgreSQL fixture in GitHub Actions.
+-- Runs exclusively in the disposable PostgreSQL fixture in GitHub Actions.
 
 insert into auth.users (id, email)
 values
@@ -12,10 +12,8 @@ insert into public.ebook_products (
   storage_path, is_published, licence_confirmed
 ) values (
   '33333333-3333-4333-8333-333333333333',
-  'academy-settlement-fixture',
-  'Academy Settlement Fixture',
-  'Disposable SQL integration fixture.',
-  'Government', 500, 1500,
+  'academy-settlement-fixture', 'Academy Settlement Fixture',
+  'Disposable SQL integration fixture.', 'Government', 500, 1500,
   'catalog/fixture/academy-settlement-fixture.pdf', true, true
 );
 
@@ -55,8 +53,7 @@ begin
 end
 $$;
 
--- Exercise every approved Premium term. Prices and durations are validated
--- again inside the settlement function, not trusted from the browser.
+-- Verify all four server-priced Premium terms and idempotent settlement.
 insert into public.payments (
   id, user_id, amount, currency, status, payment_reference,
   payment_type, payment_provider, idempotency_key
@@ -104,7 +101,7 @@ begin
 end
 $$;
 
--- A trial is manually claimed, lasts exactly three days, and can be claimed once.
+-- The three-day trial is manually claimed and cannot be claimed twice.
 select public.claim_academy_trial('77777777-7777-4777-8777-777777777777');
 
 do $$
@@ -127,9 +124,7 @@ begin
     perform public.claim_academy_trial('77777777-7777-4777-8777-777777777777');
     raise exception 'A second trial claim unexpectedly succeeded';
   exception when others then
-    if sqlerrm <> 'ACADEMY_TRIAL_ALREADY_CLAIMED' then
-      raise;
-    end if;
+    if sqlerrm <> 'ACADEMY_TRIAL_ALREADY_CLAIMED' then raise; end if;
   end;
 end
 $$;

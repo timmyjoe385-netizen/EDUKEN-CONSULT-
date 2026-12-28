@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, Calculator, CheckCircle2, Clock3, Crown, Flag, GraduationCap, Menu, RotateCcw, ShieldCheck, Target, X } from 'lucide-react';
 import './cbt.css';
-import { api } from './lib/api';
+import { api, getCbtQuestionCounts } from './lib/api';
 import StudentArena from './StudentArena';
 import CbtIdentityGate from './CbtIdentityGate';
 import WoundsToWingsReader from './WoundsToWingsReader';
@@ -47,6 +47,8 @@ type Attempt = { date: string; mode: string; activityType: 'standard' | 'daily';
 export default function CbtPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [publishedQuestions, setPublishedQuestions] = useState<Question[] | null>(null);
+  const [publishedQuestionCounts, setPublishedQuestionCounts] = useState<Record<string, number> | null>(null);
+  const [questionCountLoadError, setQuestionCountLoadError] = useState(false);
   const [questionLoadError, setQuestionLoadError] = useState(false);
   const requestedSubject = new URLSearchParams(window.location.search).get('subject')?.trim().toLowerCase();
   const initialSubject = SUBJECTS.find((subject) => subject.name.toLowerCase() === requestedSubject)?.name || 'Use of English';
@@ -87,29 +89,6 @@ export default function CbtPage() {
   const [calcStored, setCalcStored] = useState<number | null>(null);
   const [calcOperator, setCalcOperator] = useState<string | null>(null);
   const [calcReset, setCalcReset] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportReason, setReportReason] = useState('unclear_question');
-  const [reportDetails, setReportDetails] = useState('');
-  const [reportSending, setReportSending] = useState(false);
-  const [reportMessage, setReportMessage] = useState('');
-  const [reportError, setReportError] = useState('');
-
-  const submitQuestionReport = async () => {
-    if (!question || !studentUsername || localFallbackSession || reportSending) return;
-    setReportSending(true); setReportError(''); setReportMessage('');
-    try {
-      await api.edgeFunction('eduken-cbt-reports', 'POST', {
-        question_id: String(question.id), subject: question.subject, question_text: question.prompt,
-        options: question.options, selected_option: answers[String(question.id)] ?? null,
-        reason: reportReason, details: reportDetails, student_username: studentUsername,
-        attempt_token: attemptToken,
-      });
-      setReportMessage('Thank you. Your report has been sent to the EDUKEN review team.');
-      setReportDetails('');
-    } catch (error) {
-      setReportError(error instanceof Error ? error.message : 'Your report could not be sent. Please try again.');
-    } finally { setReportSending(false); }
-  };
 
   const calculatorNumber = () => Number(calcDisplay);
   const calculatorDigit = (digit: string) => {
@@ -187,44 +166,75 @@ export default function CbtPage() {
 
   useEffect(() => {
     let active = true;
-    api.get('/api/cbt/questions')
-      .then((result) => {
-        if (!active) return;
-        const rows = Array.isArray(result.data?.items) ? result.data.items : [];
-        const mapped: Question[] = rows.map((row: any, index: number) => ({
-          id: String(row.id || index + 1),
-          subject: String(row.subject || ''),
-          prompt: String(row.question_text || ''),
-          options: ['A', 'B', 'C', 'D'].map(key => String(row.options?.[key] || '')),
-          answer: -1,
-          explanation: '',
-        })).filter((question: Question) => question.subject && question.prompt && question.options.every(Boolean));
-        if (mapped.length === 0) {
-          // An empty published bank is not a usable server-backed student experience.
-          // Keep original questions available as clearly labelled local practice until
-          // an administrator publishes reviewed questions.
-          setPublishedQuestions(QUESTIONS);
-          setQuestionLoadError(true);
-          return;
+    Promise.allSettled([
+      api.get('/api/cbt/questions'),
+      getCbtQuestionCounts(),
+    ]).then(([questionsResult, countsResult]) => {
+      if (!active) return;
+      if (countsResult.status === 'fulfilled') {
+        const rawCounts = countsResult.value;
+        if (rawCounts && typeof rawCounts === 'object' && !Array.isArray(rawCounts)) {
+          setPublishedQuestionCounts(Object.fromEntries(Object.entries(rawCounts).map(([subject, count]) => {
+            const parsed = Number(count);
+            return [subject, Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0];
+          })));
+          setQuestionCountLoadError(false);
+        } else {
+          setPublishedQuestionCounts(null);
+          setQuestionCountLoadError(true);
         }
-        setPublishedQuestions(mapped);
-      })
-      .catch(() => {
-        if (!active) return;
-        // Keep the original sample set available when the question API cannot be reached.
+      } else {
+        setPublishedQuestionCounts(null);
+        setQuestionCountLoadError(true);
+      }
+      if (questionsResult.status === 'rejected') {
         setPublishedQuestions(QUESTIONS);
         setQuestionLoadError(true);
-      });
+        return;
+      }
+      const rows = Array.isArray(questionsResult.value.data?.items) ? questionsResult.value.data.items : [];
+      const mapped: Question[] = rows.map((row: any, index: number) => ({
+        id: String(row.id || index + 1),
+        subject: String(row.subject || ''),
+        prompt: String(row.question_text || ''),
+        options: ['A', 'B', 'C', 'D'].map(key => String(row.options?.[key] || '')),
+        answer: -1,
+        explanation: '',
+      })).filter((question: Question) => question.subject && question.prompt && question.options.every(Boolean));
+      if (mapped.length === 0) {
+        setPublishedQuestions(QUESTIONS);
+        setQuestionLoadError(true);
+        return;
+      }
+      setPublishedQuestions(mapped);
+      setQuestionLoadError(false);
+    });
     return () => { active = false; };
   }, []);
 
   const questionPool = publishedQuestions ?? [];
-  // The list endpoint is paginated; the server start endpoint is authoritative for subject availability.
-  const canStartSelectedSubject = questionLoadError
-    ? questionPool.filter(question => question.subject === selectedSubject).length >= practiceQuestionCount
-    : questionPool.length > 0;
+  const localAvailablePracticeCount = questionPool.filter(question => question.subject === selectedSubject).length;
+  const hasVerifiedQuestionCounts = publishedQuestionCounts !== null;
+  const availablePracticeCount = hasVerifiedQuestionCounts
+    ? Number(publishedQuestionCounts[selectedSubject] ?? 0)
+    : localAvailablePracticeCount;
+  // Subject practice is deliberately limited to JAMB-standard 40- or 50-question sets.
+  // Never offer a smaller set when a subject's published bank is below 40.
+  const serverPracticeCountOptions = availablePracticeCount >= 50 ? [40, 50]
+    : availablePracticeCount >= 40 ? [40]
+      : [];
+  // If the count endpoint is temporarily unavailable, retain the existing server-authoritative flow.
+  const practiceCountOptions = hasVerifiedQuestionCounts ? serverPracticeCountOptions : [40, 50];
+  const effectivePracticeQuestionCount = practiceCountOptions.includes(practiceQuestionCount)
+    ? practiceQuestionCount
+    : practiceCountOptions[0] ?? 0;
+  const canStartSelectedSubject = hasVerifiedQuestionCounts
+    ? serverPracticeCountOptions.length > 0 && !questionLoadError
+    : questionLoadError
+      ? localAvailablePracticeCount >= effectivePracticeQuestionCount
+      : questionPool.length > 0;
   const canStartDailyPractice = questionLoadError
-    ? questionPool.filter(question => question.subject === selectedSubject).length >= dailyPracticeQuestionCount
+    ? localAvailablePracticeCount >= dailyPracticeQuestionCount
     : questionPool.length > 0;
   const poolForSelection = useMemo(
     () => mode === 'mock' ? questionPool : questionPool.filter(question => question.subject === selectedSubject),
@@ -316,7 +326,7 @@ export default function CbtPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted]);
 
-  const begin = async (nextMode: 'practice' | 'mock', subject = selectedSubject, requestedCount = (nextMode === 'mock' ? mockQuestionCount : practiceQuestionCount), nextActivityType: 'standard' | 'daily' = 'standard') => {
+  const begin = async (nextMode: 'practice' | 'mock', subject = selectedSubject, requestedCount = (nextMode === 'mock' ? mockQuestionCount : effectivePracticeQuestionCount), nextActivityType: 'standard' | 'daily' = 'standard') => {
     // Ignore rapid repeat taps while the first start request is still in flight.
     if (startLockRef.current) return;
     startLockRef.current = true;
@@ -491,7 +501,7 @@ export default function CbtPage() {
           <div className="cbt-exam-progress"><span style={{ width: ((current + 1) / activeQuestions.length * 100) + '%' }} /></div>
           <div className="cbt-exam-grid">
             <section className="cbt-question-card">
-              <div className="cbt-question-meta"><span>Question {current + 1} of {activeQuestions.length}</span><div className="cbt-question-meta-actions"><button className={flagged.includes(question.id) ? 'cbt-flag active' : 'cbt-flag'} onClick={() => setFlagged(old => old.includes(question.id) ? old.filter(id => id !== question.id) : [...old, question.id])}><Flag size={15} /> {flagged.includes(question.id) ? 'Flagged' : 'Review later'}</button>{!localFallbackSession ? <button className="cbt-report-trigger" onClick={() => { setReportOpen(true); setReportMessage(''); setReportError(''); }} aria-label="Report a problem with this question">Report issue</button> : null}</div></div>
+              <div className="cbt-question-meta"><span>Question {current + 1} of {activeQuestions.length}</span><button className={flagged.includes(question.id) ? 'cbt-flag active' : 'cbt-flag'} onClick={() => setFlagged(old => old.includes(question.id) ? old.filter(id => id !== question.id) : [...old, question.id])}><Flag size={15} /> {flagged.includes(question.id) ? 'Flagged' : 'Review later'}</button></div>
               <h2>{question.prompt}</h2>
               <div className="cbt-options">
                 {question.options.map((option, index) => <button key={option} className={answers[String(question.id)] === index ? 'cbt-option selected' : 'cbt-option'} onClick={() => setAnswers(old => ({ ...old, [String(question.id)]: index }))}><span>{String.fromCharCode(65 + index)}</span><b>{option}</b>{answers[question.id] === index ? <CheckCircle2 size={18} /> : null}</button>)}
@@ -510,29 +520,6 @@ export default function CbtPage() {
               {submitError && <p className="cbt-disclaimer" role="alert">{submitError}</p>}
             </aside>
           </div>
-          {reportOpen && (
-            <div className="cbt-calculator-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !reportSending) setReportOpen(false); }}>
-              <section className="cbt-report-dialog" role="dialog" aria-modal="true" aria-labelledby="cbt-report-title">
-                <div className="cbt-report-heading"><div><span className="cbt-eyebrow">HELP US IMPROVE</span><h2 id="cbt-report-title">Report this question</h2></div><button className="cbt-quiet-button" onClick={() => setReportOpen(false)} disabled={reportSending}><X size={18}/></button></div>
-                <p className="cbt-report-question">{question.subject}: {question.prompt}</p>
-                <label htmlFor="cbt-report-reason">What is wrong?</label>
-                <select id="cbt-report-reason" value={reportReason} onChange={event => setReportReason(event.target.value)}>
-                  <option value="incorrect_answer">The marked correct answer seems wrong</option>
-                  <option value="unclear_question">The question is unclear or confusing</option>
-                  <option value="wrong_options">The answer options contain an error</option>
-                  <option value="duplicate_question">This question appears duplicated</option>
-                  <option value="formatting_issue">There is a spelling or formatting issue</option>
-                  <option value="other">Something else</option>
-                </select>
-                <label htmlFor="cbt-report-details">Additional details (optional)</label>
-                <textarea id="cbt-report-details" rows={3} maxLength={1200} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder="Tell us what you noticed…" />
-                {reportError ? <p className="cbt-report-error" role="alert">{reportError}</p> : null}
-                {reportMessage ? <p className="cbt-report-success" role="status">{reportMessage}</p> : null}
-                <div className="cbt-report-actions"><button className="cbt-secondary-button" onClick={() => setReportOpen(false)} disabled={reportSending}>Close</button><button className="cbt-primary-button" onClick={() => void submitQuestionReport()} disabled={reportSending || Boolean(reportMessage)}>{reportSending ? 'Sending…' : reportMessage ? 'Report received' : 'Send report'}</button></div>
-                <small>Reports are private and reviewed by EDUKEN. Maximum 10 reports per account per day.</small>
-              </section>
-            </div>
-          )}
           {calculatorOpen && (
             <div className="cbt-calculator-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCalculatorOpen(false); }}>
               <section className="cbt-calculator" role="dialog" aria-modal="true" aria-label="Practice calculator">
@@ -568,7 +555,7 @@ export default function CbtPage() {
       <div className="cbt-page">
         <header id="cbt-top" className="cbt-topbar"><a className="cbt-brand" href="/"><span className="cbt-brand-mark">E</span><span>EDUKEN <b>CBT</b></span></a><span className="cbt-session-identity">@{studentUsername}</span><a className="cbt-back-link" href="/"><ArrowLeft size={16} /> EDUKEN home</a></header>
         <main className="cbt-results-wrap">
-          <section className="cbt-result-hero"><span className="cbt-session-identity cbt-result-identity">@{studentUsername}</span><div className="cbt-result-icon"><Target size={28} /></div><span className="cbt-eyebrow">{activityType === 'daily' ? 'DAILY PRACTICE COMPLETE' : 'PRACTICE COMPLETE'}</span><h1>{percent >= 70 ? 'Good work. Keep building.' : 'Every attempt is progress.'}</h1><p>{mode === 'mock' ? 'Mixed JAMB-style mock' : `${activityType === 'daily' ? 'Daily Free Practice · ' : ''}${selectedSubject}`} · {activeQuestions.length} questions</p><div className="cbt-score-ring"><strong>{percent}%</strong><span>Score</span></div><div className="cbt-result-stats"><div><strong>{correctCount}</strong><span>Correct</span></div><div><strong>{activeQuestions.length - correctCount}</strong><span>Incorrect / skipped</span></div><div><strong>{answeredCount}</strong><span>Attempted</span></div></div><button className="cbt-primary-button" onClick={() => void begin(mode, selectedSubject, mode === 'mock' ? ([40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40) : activityType === 'daily' ? dailyPracticeQuestionCount : practiceQuestionCount, activityType)}><RotateCcw size={16} /> Try again</button><button className="cbt-secondary-button" onClick={() => { setStarted(false); setSubmitted(false); setSessionQuestions([]); setAttemptToken(null); setServerResult(null); setLocalFallbackSession(false); setActivityType('standard'); setStartError(''); }}>Choose another practice</button></section>
+          <section className="cbt-result-hero"><span className="cbt-session-identity cbt-result-identity">@{studentUsername}</span><div className="cbt-result-icon"><Target size={28} /></div><span className="cbt-eyebrow">{activityType === 'daily' ? 'DAILY PRACTICE COMPLETE' : 'PRACTICE COMPLETE'}</span><h1>{percent >= 70 ? 'Good work. Keep building.' : 'Every attempt is progress.'}</h1><p>{mode === 'mock' ? 'Mixed JAMB-style mock' : `${activityType === 'daily' ? 'Daily Free Practice · ' : ''}${selectedSubject}`} · {activeQuestions.length} questions</p><div className="cbt-score-ring"><strong>{percent}%</strong><span>Score</span></div><div className="cbt-result-stats"><div><strong>{correctCount}</strong><span>Correct</span></div><div><strong>{activeQuestions.length - correctCount}</strong><span>Incorrect / skipped</span></div><div><strong>{answeredCount}</strong><span>Attempted</span></div></div><button className="cbt-primary-button" onClick={() => void begin(mode, selectedSubject, mode === 'mock' ? ([40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40) : activityType === 'daily' ? dailyPracticeQuestionCount : effectivePracticeQuestionCount, activityType)}><RotateCcw size={16} /> Try again</button><button className="cbt-secondary-button" onClick={() => { setStarted(false); setSubmitted(false); setSessionQuestions([]); setAttemptToken(null); setServerResult(null); setLocalFallbackSession(false); setActivityType('standard'); setStartError(''); }}>Choose another practice</button></section>
           <section className="cbt-review-card"><div className="cbt-review-heading"><div><span className="cbt-eyebrow">LEARN FROM YOUR ANSWERS</span><h2>Answer review</h2></div><span>{correctCount}/{activeQuestions.length} correct</span></div>{activeQuestions.map((item, index) => <article className="cbt-review-item" key={item.id}><div className="cbt-review-question"><span className={answers[item.id] === item.answer ? 'correct' : 'incorrect'}>{answers[item.id] === item.answer ? '✓' : '!'}</span><div><b>{index + 1}. {item.prompt}</b><p>Your answer: {answers[item.id] === undefined ? 'Not answered' : item.options[answers[item.id]]}</p><p>Correct answer: <strong>{item.options[item.answer]}</strong></p><small>{item.explanation}</small></div></div></article>)}</section>
         </main>
       </div>
@@ -580,11 +567,11 @@ export default function CbtPage() {
       <header className="cbt-topbar"><a className="cbt-brand" href="/"><span className="cbt-brand-mark">E</span><span>EDUKEN <b>CBT</b></span></a><nav className="cbt-top-links"><a href="#subjects">Subjects</a><a href="#how-it-works">How it works</a><a href="#student-certificates-access">My certificates</a><a href="/my-library#premium-membership">Premium</a><a href="/">Main website</a></nav><button className="cbt-mobile-menu-toggle" type="button" aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? 'Close CBT menu' : 'Open CBT menu'} onClick={() => setMobileMenuOpen(value => !value)}>{mobileMenuOpen ? <X size={18}/> : <Menu size={18}/>}<span>Menu</span></button>{mobileMenuOpen && <nav className="cbt-mobile-menu" aria-label="CBT mobile menu"><a href="#subjects" onClick={() => setMobileMenuOpen(false)}>Subjects</a><a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it works</a><a href="#student-certificates-access" onClick={() => setMobileMenuOpen(false)}>My certificates</a><details className="cbt-premium-menu"><summary><Crown size={16}/> Premium benefits</summary><ul><li>Unlimited full 180-question JAMB mocks and subject practice</li><li>Detailed explanations and Premium question collections</li><li>Extended CBT history, bookmarks and revisit tools</li><li>Weak-topic recommendations, weekly challenges and revision materials</li><li>Special assessment exercises</li><li>One eligible complimentary ebook per active paid period</li></ul><a href="/my-library#premium-membership" onClick={() => setMobileMenuOpen(false)}>View Premium plans</a></details><a href="/" onClick={() => setMobileMenuOpen(false)}>Main website</a></nav>}</header>
       <main>
         <section className="cbt-hero">
-          <div className="cbt-hero-copy"><span className="cbt-eyebrow"><span /> JAMB PREPARATION STARTS HERE</span><h1>Prepare with purpose.<br /><em>Practise with confidence.</em></h1><p>Build your confidence with focused subject practice, timed mock tests and clear explanations — designed for Nigerian students preparing for entrance examinations.</p><CbtIdentityGate onReady={handleIdentityReady} /><div className="cbt-hero-actions"><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin('practice', selectedSubject, practiceQuestionCount)}><BookOpen size={17} /> {starting ? 'Starting…' : 'Start free practice'}</button><button className="cbt-secondary-button" disabled={starting || !studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount)} onClick={() => void begin('mock', 'Use of English', ([40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40))}><Clock3 size={17} /> {starting ? 'Starting…' : 'Try a timed mock'}</button><a className="student-certificates-shortcut" href="#student-certificates-access"><Award size={19} /><span><strong>My Certificates & Achievements</strong><small>Save your name, view awards and download certificates</small></span><ArrowRight size={17} /></a></div>{startError && <p className="cbt-disclaimer" role="alert">{startError}</p>}<div className="cbt-trust-row"><span><ShieldCheck size={16} /> Free starter practice</span><span><CheckCircle2 size={16} /> Instant results</span></div></div>
+          <div className="cbt-hero-copy"><span className="cbt-eyebrow"><span /> JAMB PREPARATION STARTS HERE</span><h1>Prepare with purpose.<br /><em>Practise with confidence.</em></h1><p>Build your confidence with focused subject practice, timed mock tests and clear explanations — designed for Nigerian students preparing for entrance examinations.</p><CbtIdentityGate onReady={handleIdentityReady} /><div className="cbt-hero-actions"><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin('practice', selectedSubject, effectivePracticeQuestionCount)}><BookOpen size={17} /> {starting ? 'Starting…' : 'Start free practice'}</button><button className="cbt-secondary-button" disabled={starting || !studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount)} onClick={() => void begin('mock', 'Use of English', ([40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40))}><Clock3 size={17} /> {starting ? 'Starting…' : 'Try a timed mock'}</button><a className="student-certificates-shortcut" href="#student-certificates-access"><Award size={19} /><span><strong>My Certificates & Achievements</strong><small>Save your name, view awards and download certificates</small></span><ArrowRight size={17} /></a></div>{startError && <p className="cbt-disclaimer" role="alert">{startError}</p>}<div className="cbt-trust-row"><span><ShieldCheck size={16} /> Free starter practice</span><span><CheckCircle2 size={16} /> Instant results</span></div></div>
           <div className="cbt-hero-visual"><div className="cbt-visual-orbit" /><div className="cbt-preview-panel"><div className="cbt-preview-top"><span>EDUKEN CBT</span><span className="cbt-live-pill">PRACTICE</span></div><div className="cbt-preview-title">Your next step<br /><b>starts here.</b></div><div className="cbt-preview-metrics"><div><BookOpen size={18} /><b>Subject practice</b><small>Learn topic by topic</small></div><div><Target size={18} /><b>Timed mock tests</b><small>Build exam confidence</small></div></div><div className="cbt-preview-footer"><span><CheckCircle2 size={15} /> Answer explanations</span><span>Built for mobile</span></div></div><div className="cbt-floating-note"><GraduationCap size={19} /><span><b>Stay consistent</b><small>One practice at a time</small></span></div></div>
         </section>
         <WoundsToWingsReader />
-        <section className="cbt-subject-section" id="subjects"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">CHOOSE YOUR SUBJECT</span><h2>Start where you need it most.</h2></div><p>Choose a subject to practise, or take a mixed mock to check your current understanding.</p></div>{questionLoadError && <p className="cbt-disclaimer" role="status">The published question bank is currently unavailable. The small local starter set does not meet the 40-question minimum, so practice and mocks are temporarily disabled until enough reviewed questions are available.</p>}{publishedQuestions !== null && !questionLoadError && questionPool.length === 0 && <p className="cbt-disclaimer" role="status">No questions have been published yet. Your admin can add and approve questions in the CBT Question Bank.</p>}<div className="cbt-practice-count"><label htmlFor="cbt-practice-count">Questions per subject practice</label><select id="cbt-practice-count" className="cbt-count-select" value={[40, 50].includes(practiceQuestionCount) ? practiceQuestionCount : 40} onChange={event => setPracticeQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={50}>50 questions — {estimatedDuration(50)}</option></select></div><div className="cbt-subject-picker"><div className="cbt-subject-picker-copy"><label htmlFor="cbt-subject-select">Choose a subject to practise</label><p>{SUBJECTS.find(subject => subject.name === selectedSubject)?.detail || "Choose a subject to begin focused practice."}</p></div><select id="cbt-subject-select" className="cbt-count-select cbt-subject-select" value={selectedSubject} onChange={event => setSelectedSubject(event.target.value)}>{SUBJECTS.map(subject => <option key={subject.name} value={subject.name}>{subject.label || subject.name}</option>)}</select><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin("practice", selectedSubject, practiceQuestionCount)}><BookOpen size={16} /> {starting ? "Starting…" : "Practise selected subject"} <ArrowRight size={15} /></button></div><div className="cbt-daily-practice cbt-mock-banner"><div><span className="cbt-eyebrow">A QUICK DAILY ROUTINE</span><h3>Daily Free Practice</h3><p>Build consistency with a short set of reviewed questions. This is separate from your regular 40- or 50-question subject practice.</p><label className="cbt-count-label" htmlFor="cbt-daily-practice-count">Questions in today's practice</label><select id="cbt-daily-practice-count" className="cbt-count-select" value={dailyPracticeQuestionCount} onChange={event => setDailyPracticeQuestionCount(Number(event.target.value))}><option value={10}>10 questions — {estimatedDuration(10)}</option><option value={15}>15 questions — {estimatedDuration(15)}</option><option value={20}>20 questions — {estimatedDuration(20)}</option></select></div><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartDailyPractice} onClick={() => void begin('practice', selectedSubject, dailyPracticeQuestionCount, 'daily')}>Start Daily Free Practice <ArrowRight size={16} /></button></div><div className="cbt-mock-banner"><div><span className="cbt-eyebrow">READY FOR A CHALLENGE?</span><h3>Build your mixed mock.</h3><p>Use of English is included automatically. Select exactly three additional subjects.</p><div className="cbt-mock-subjects cbt-mock-subject-selects" aria-label="Choose three additional subjects">{[0, 1, 2].map(index => <label className="cbt-mock-subject-field" key={index} htmlFor={`cbt-mock-subject-${index + 1}`}><span>Subject {index + 1}</span><select id={`cbt-mock-subject-${index + 1}`} className="cbt-count-select" value={mockSubjects[index] || ''} onChange={event => setMockSubjects(previous => previous.map((value, position) => position === index ? event.target.value : value))}><option value="" disabled>Select a subject</option>{SUBJECTS.filter(subject => subject.name !== 'Use of English').map(subject => <option key={subject.name} value={subject.name} disabled={mockSubjects.some((selected, position) => position !== index && selected === subject.name)}>{subject.name}</option>)}</select></label>)}</div><label className="cbt-count-label" htmlFor="cbt-mock-count">Questions per mock</label><select id="cbt-mock-count" className="cbt-count-select" value={[40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40} onChange={event => setMockQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={60}>60 questions — {estimatedDuration(60)}</option><option value={100}>100 questions — {estimatedDuration(100)}</option><option value={180}>180 questions — {estimatedDuration(180)} · Full UTME mock</option></select></div><button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>Start mixed mock <ArrowRight size={16} /></button></div></section>
+        <section className="cbt-subject-section" id="subjects"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">CHOOSE YOUR SUBJECT</span><h2>Start where you need it most.</h2></div><p>Choose a subject to practise, or take a mixed mock to check your current understanding.</p></div>{questionLoadError && <p className="cbt-disclaimer" role="status">The published question bank is currently unavailable. The small local starter set does not meet the 40-question minimum, so practice and mocks are temporarily disabled until enough reviewed questions are available.</p>}{publishedQuestions !== null && !questionLoadError && questionPool.length === 0 && <p className="cbt-disclaimer" role="status">No questions have been published yet. Your admin can add and approve questions in the CBT Question Bank.</p>}{hasVerifiedQuestionCounts && availablePracticeCount < 40 ? <p className="cbt-disclaimer" role="status">{selectedSubject} currently has {availablePracticeCount} published questions. At least 40 are required before subject practice can start.</p> : null}{questionCountLoadError ? <p className="cbt-disclaimer" role="status">Exact subject counts are temporarily unavailable. You can still try the usual practice sizes; the server will confirm availability when you start.</p> : null}<div className="cbt-practice-count"><label htmlFor="cbt-practice-count">Questions per subject practice</label><select id="cbt-practice-count" className="cbt-count-select" data-counts-ready={hasVerifiedQuestionCounts ? 'true' : 'false'} value={effectivePracticeQuestionCount || ''} onChange={event => setPracticeQuestionCount(Number(event.target.value))}>{practiceCountOptions.length ? practiceCountOptions.map(count => <option key={count} value={count}>{count} questions — {estimatedDuration(count)}</option>) : <option value="" disabled>Not enough published questions</option>}</select></div><div className="cbt-subject-picker"><div className="cbt-subject-picker-copy"><label htmlFor="cbt-subject-select">Choose a subject to practise</label><p>{SUBJECTS.find(subject => subject.name === selectedSubject)?.detail || "Choose a subject to begin focused practice."}</p></div><select id="cbt-subject-select" className="cbt-count-select cbt-subject-select" value={selectedSubject} onChange={event => setSelectedSubject(event.target.value)}>{SUBJECTS.map(subject => <option key={subject.name} value={subject.name}>{subject.label || subject.name}</option>)}</select><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin("practice", selectedSubject, effectivePracticeQuestionCount)}><BookOpen size={16} /> {starting ? "Starting…" : "Practise selected subject"} <ArrowRight size={15} /></button></div><div className="cbt-daily-practice cbt-mock-banner"><div><span className="cbt-eyebrow">A QUICK DAILY ROUTINE</span><h3>Daily Free Practice</h3><p>Build consistency with a short set of reviewed questions. This is separate from your regular 40- or 50-question subject practice.</p><label className="cbt-count-label" htmlFor="cbt-daily-practice-count">Questions in today's practice</label><select id="cbt-daily-practice-count" className="cbt-count-select" value={dailyPracticeQuestionCount} onChange={event => setDailyPracticeQuestionCount(Number(event.target.value))}><option value={10}>10 questions — {estimatedDuration(10)}</option><option value={15}>15 questions — {estimatedDuration(15)}</option><option value={20}>20 questions — {estimatedDuration(20)}</option></select></div><button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartDailyPractice} onClick={() => void begin('practice', selectedSubject, dailyPracticeQuestionCount, 'daily')}>Start Daily Free Practice <ArrowRight size={16} /></button></div><div className="cbt-mock-banner"><div><span className="cbt-eyebrow">READY FOR A CHALLENGE?</span><h3>Build your mixed mock.</h3><p>Use of English is included automatically. Select exactly three additional subjects.</p><div className="cbt-mock-subjects cbt-mock-subject-selects" aria-label="Choose three additional subjects">{[0, 1, 2].map(index => <label className="cbt-mock-subject-field" key={index} htmlFor={`cbt-mock-subject-${index + 1}`}><span>Subject {index + 1}</span><select id={`cbt-mock-subject-${index + 1}`} className="cbt-count-select" value={mockSubjects[index] || ''} onChange={event => setMockSubjects(previous => previous.map((value, position) => position === index ? event.target.value : value))}><option value="" disabled>Select a subject</option>{SUBJECTS.filter(subject => subject.name !== 'Use of English').map(subject => <option key={subject.name} value={subject.name} disabled={mockSubjects.some((selected, position) => position !== index && selected === subject.name)}>{subject.name}</option>)}</select></label>)}</div><label className="cbt-count-label" htmlFor="cbt-mock-count">Questions per mock</label><select id="cbt-mock-count" className="cbt-count-select" value={[40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40} onChange={event => setMockQuestionCount(Number(event.target.value))}><option value={40}>40 questions — {estimatedDuration(40)}</option><option value={60}>60 questions — {estimatedDuration(60)}</option><option value={100}>100 questions — {estimatedDuration(100)}</option><option value={180}>180 questions — {estimatedDuration(180)} · Full UTME mock</option></select></div><button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>Start mixed mock <ArrowRight size={16} /></button></div></section>
         <StudentArena />
         <section className="cbt-how-section" id="how-it-works"><div className="cbt-section-heading"><div><span className="cbt-eyebrow">A SIMPLE ROUTINE</span><h2>Practise. Review. Improve.</h2></div></div><div className="cbt-steps"><article><span>01</span><h3>Sign in and set your username</h3><p>Sign in with Google once, then choose one free, unique username that EDUKEN reuses automatically across your CBT activities.</p></article><article><span>02</span><h3>Choose your practice</h3><p>Focus on a subject or build a mixed mock using your selected subjects.</p></article><article><span>03</span><h3>Practise and improve</h3><p>Answer questions, review your results and track progress under your username.</p></article></div><div className="cbt-disclaimer"><ShieldCheck size={18} /><p>EDUKEN CBT is an independent practice resource and is not affiliated with or endorsed by JAMB. Questions shown from the question bank are published only after admin review. If the service is unavailable in preview, original starter samples may be shown; this is not a complete past-question bank or a prediction of the official examination.</p></div></section>
         {!started && (

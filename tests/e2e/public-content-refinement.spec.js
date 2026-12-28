@@ -94,6 +94,18 @@ test('robots and sitemap are served as their own public files', async ({ request
   const sitemapBody = await sitemap.text();
   expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/opportunities</loc>');
   expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/faqs</loc>');
+  expect(sitemapBody).toContain('<loc>https://eduken-consult.timmyjoe385.workers.dev/guides-resources</loc>');
+});
+
+
+
+test('Guides & Resources has its own searchable page identity', async ({ page }) => {
+  await page.goto('/guides-resources');
+  await expect(page).toHaveTitle('Guides & Resources | EDUKEN CONSULT');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/guides-resources$/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Guides & Resources | EDUKEN CONSULT');
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', 'Guides & Resources | EDUKEN CONSULT');
 });
 
 test('FAQ sitemap route renders its own published questions instead of the homepage', async ({ page }) => {

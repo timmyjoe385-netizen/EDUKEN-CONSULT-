@@ -118,46 +118,6 @@ try {
     throw new Error(`Trailing-slash calculator route errors: ${JSON.stringify({ pageErrors, failedAssets })}`);
   }
 
-  // Verify the real deployed Academy storefront against the isolated preview API.
-  pageErrors.length = 0;
-  consoleErrors.length = 0;
-  failedAssets.length = 0;
-  const academyTarget = new URL('/ebooks', baseUrl);
-  academyTarget.searchParams.set('preview-smoke', process.env.GITHUB_SHA || String(Date.now()));
-  const academyResponse = await page.goto(academyTarget.toString(), { waitUntil: 'domcontentloaded', timeout: 60000 });
-  if (!academyResponse || !academyResponse.ok()) {
-    throw new Error(`Academy storefront preview returned HTTP ${academyResponse?.status() ?? 'no response'}.`);
-  }
-  await page.getByText('Premium Plan', { exact: true }).waitFor({ state: 'visible', timeout: 45000 });
-  await page.getByRole('button', { name: 'Start your 3-day free trial' }).waitFor({ state: 'visible', timeout: 15000 });
-  // Preview catalogue is intentionally empty; this confirms the live API returned
-  // an empty catalogue rather than silently rendering its network-error state.
-  await page.getByText('No ebooks have been published yet. Please check back soon.', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
-  if (await page.getByRole('alert').count()) {
-    throw new Error('Academy storefront displayed an API error while loading its catalogue.');
-  }
-  for (const price of ['₦1,000', '₦2,500', '₦4,500', '₦7,500']) {
-    if (!(await page.getByText(price, { exact: true }).count())) {
-      throw new Error(`Academy storefront is missing approved Premium price ${price}.`);
-    }
-  }
-  if (!(await page.getByText('Paid checkout is being connected', { exact: true }).count())) {
-    throw new Error('Preview should keep paid checkout gated while the live payment setup is not enabled.');
-  }
-  const academyRendered = await page.evaluate(() => ({
-    title: document.title,
-    premiumCardVisible: [...document.querySelectorAll('b,strong')].some(node => node.textContent?.trim() === 'Premium Plan'),
-    trialButtonVisible: [...document.querySelectorAll('button')].some(node => node.textContent?.trim() === 'Start your 3-day free trial'),
-    pricesVisible: ['₦1,000', '₦2,500', '₦4,500', '₦7,500'].every(value => (document.body?.innerText || '').includes(value)),
-    viewportWidth: window.innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-  }));
-  if (pageErrors.length) throw new Error(`Academy browser runtime errors: ${pageErrors.join(' | ')}`);
-  if (failedAssets.length) throw new Error(`Academy JS/CSS assets failed: ${JSON.stringify(failedAssets)}`);
-  if (!academyRendered.premiumCardVisible || !academyRendered.trialButtonVisible || !academyRendered.pricesVisible) {
-    throw new Error(`The Academy Premium card or trial CTA did not render: ${JSON.stringify(academyRendered)}`);
-  }
-
   await mkdir('test-results', { recursive: true });
   await page.screenshot({ path: 'test-results/deployed-preview-mobile-success.png', fullPage: true });
   console.log('Deployed preview rendered the approved EDUKEN CONSULT welcome hero and lazy-loaded Aggregate Calculator in mobile Chromium.');

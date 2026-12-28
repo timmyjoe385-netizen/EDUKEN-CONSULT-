@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import RichContent, { cleanArticleText } from './components/RichContent';
 import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
+import './homepage-visual-redesign.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
@@ -46,7 +47,6 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
-
 const FaqsPage = lazy(() => import('./FaqsPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
@@ -252,6 +252,11 @@ function App() {
   };
   const [deleteTarget, setDeleteTarget] = useState<{ item: Item; table: string } | null>(null);
   const [deletingAdmin, setDeletingAdmin] = useState(false);
+  const [adminTrashItems, setAdminTrashItems] = useState<Item[]>([]);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
+  const [selectedTrashIds, setSelectedTrashIds] = useState<string[]>([]);
+  const [selectedAdminContentIds, setSelectedAdminContentIds] = useState<string[]>([]);
   const [savingAdminMode, setSavingAdminMode] = useState<'draft' | 'publish' | 'preserve' | null>(null);
   const [analyticsSummary, setAnalyticsSummary] = useState<any>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -281,11 +286,11 @@ function App() {
       '/education-news': { title: 'Educational News & Updates | EDUKEN CONSULT', description: 'Stay informed with educational news and important student-focused announcements.' },
       '/jamb-news': { title: 'JAMB & UTME Updates | EDUKEN CONSULT', description: 'Follow JAMB, UTME, examination and registration updates for candidates.' },
       '/newsroom': { title: 'EDUKEN Newsroom — Education Updates | EDUKEN CONSULT', description: 'Read education updates, admission notices and student-focused news published by EDUKEN CONSULT.' },
-      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
       '/services': { title: 'JAMB & Educational Services | EDUKEN CONSULT', description: 'Explore JAMB registration support, document services and educational guidance from EDUKEN CONSULT.' },
       '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
       '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
+      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
     };
     const subjectPageMeta = CBT_SUBJECT_PAGES.find((item) => path === `/cbt/${item.slug}`);
     const meta = subjectPageMeta ? { title: subjectPageMeta.seoTitle, description: subjectPageMeta.seoDescription } : pages[path] || pages['/'];
@@ -397,7 +402,6 @@ function App() {
         <a href="/" onClick={() => setMenu(false)}><Home size={19} /><span><strong>Home</strong><small>Return to the EDUKEN homepage.</small></span></a>
         <a href="/my-eduken" onClick={() => setMenu(false)}><Users size={19} /><span><strong>My EDUKEN</strong><small>Your student workspace and account.</small></span></a>
         <a href="/cbt" onClick={() => setMenu(false)}><Monitor size={19} /><span><strong>CBT Practice</strong><small>Practise and prepare for examinations.</small></span></a>
-        <a href="/ebooks" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Ebooks & Learning Resources</strong><small>Browse exam-preparation ebooks.</small></span></a>
         <a href="/aggregate-calculator" onClick={() => setMenu(false)}><Calculator size={19} /><span><strong>Aggregate Calculator</strong><small>Estimate your admission aggregate.</small></span></a>
         <a href="/services" onClick={() => setMenu(false)}><GraduationCap size={19} /><span><strong>JAMB Services</strong><small>Registration and document support.</small></span></a>
         <details className="mobile-service-details">
@@ -413,7 +417,6 @@ function App() {
         <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
-        <a href="/guides-resources" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Guides &amp; Resources</strong><small>Practical student guides, tools and learning resources.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
@@ -433,12 +436,10 @@ function App() {
         <a href="/">Home</a>
         <a href="/my-eduken">My EDUKEN</a>
         <a href="/cbt">CBT Practice</a>
-        <a href="/ebooks">Ebooks</a>
         <a href="/aggregate-calculator">Aggregate Calculator</a>
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
         <a href="/newsroom">Newsroom</a>
-        <a href="/guides-resources">Guides &amp; Resources</a>
         <div className="desktop-services-menu">
           <button type="button" className="desktop-services-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
             JAMB Services <ChevronDown size={14} />
@@ -694,8 +695,7 @@ function App() {
     let active = true;
     // Admin entry stays off the public homepage and navigation.
     // Owners can always open /admin directly, including after signing out.
-
-  if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
+    if (window.location.pathname.replace(/\/+$/, '') === '/admin') {
       setLoginOpen(true);
     }
     const params = new URLSearchParams(window.location.search);
@@ -1488,16 +1488,32 @@ function App() {
                 : table === 'admissions'
                   ? window.location.origin + '/admissions'
                   : window.location.origin + '/newsroom';
+          const opportunityCategory = String(payload.category || '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const opportunityHeading = /scholarship|grant|bursar|funding/i.test(opportunityCategory)
+            ? '🎓 SCHOLARSHIP OPPORTUNITY'
+            : /internship|siwes|industrial training/i.test(opportunityCategory)
+              ? '💼 INTERNSHIP OPPORTUNITY'
+              : /fellowship/i.test(opportunityCategory)
+                ? '🌍 FELLOWSHIP OPPORTUNITY'
+                : /training|course|skillsbuild/i.test(opportunityCategory)
+                  ? '📚 TRAINING OPPORTUNITY'
+                  : /job|employment|vacanc|career/i.test(opportunityCategory)
+                    ? '💼 JOB OPPORTUNITY'
+                    : /competition|contest|challenge/i.test(opportunityCategory)
+                      ? '🏆 COMPETITION'
+                      : /admission|post.?utme|ijmb|jupeb|pre.?degree/i.test(opportunityCategory)
+                        ? '🎓 ADMISSION OPPORTUNITY'
+                        : '📢 OPPORTUNITY UPDATE';
           const heading = table === 'opportunities'
-            ? '📢 OPPORTUNITY UPDATE'
+            ? opportunityHeading
             : table === 'admissions'
               ? '🎓 ADMISSION UPDATE'
               : '📰 EDUKEN UPDATE';
           setShareDraft([
             heading,
             '',
-            title,
-            ...(summary ? [summary, ''] : ['']),
+            '*'+title+'*',
+            ...(summary ? ['ABOUT THIS OPPORTUNITY', summary, ''] : ['']),
             'Read the full details here 👇',
             link,
             '',
@@ -1511,6 +1527,102 @@ function App() {
       showToast(error instanceof Error ? 'Could not save this item: ' + error.message : 'Could not save this item. Please try again.');
     } finally {
       setSavingAdminMode(null);
+    }
+  };
+
+  const loadTrash = async () => {
+    setTrashLoading(true);
+    try {
+      const response = await api.get('/api/admin/trash');
+      setAdminTrashItems(response.data.items || []);
+    } catch {
+      showToast('Trash could not be loaded. Please try again.');
+    } finally {
+      setTrashLoading(false);
+    }
+  };
+
+  const restoreTrashItem = async (item: Item) => {
+    if (!item?.id || !item.content_type || trashBusyId) return;
+    setTrashBusyId(item.id);
+    try {
+      await api.put('/api/admin/trash/' + item.content_type + '/' + item.id, {});
+      await loadTrash();
+      await loadAdmin(item.content_type);
+      await loadContent();
+      showToast(item.is_published ? 'Published item restored to the public website.' : 'Draft restored to your content manager.');
+    } catch {
+      showToast('Could not restore this item.');
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const bulkRestoreTrashItems = async () => {
+    const selected = adminTrashItems.filter(item => selectedTrashIds.includes(item.content_type + ':' + item.id));
+    if (!selected.length || trashBusyId) return;
+    setTrashBusyId('bulk');
+    try {
+      for (const item of selected) await api.put('/api/admin/trash/' + item.content_type + '/' + item.id, {});
+      setSelectedTrashIds([]);
+      await loadTrash();
+      await loadContent();
+      showToast(selected.length + ' item(s) restored.');
+    } catch {
+      showToast('Some items could not be restored. Refresh Trash to check the remaining items.');
+      await loadTrash();
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const bulkPermanentlyDeleteTrashItems = async () => {
+    const selected = adminTrashItems.filter(item => selectedTrashIds.includes(item.content_type + ':' + item.id));
+    if (!selected.length || trashBusyId || !window.confirm('Permanently delete ' + selected.length + ' selected item(s)? This cannot be undone.')) return;
+    setTrashBusyId('bulk');
+    try {
+      for (const item of selected) await api.delete('/api/admin/trash/' + item.content_type + '/' + item.id);
+      setSelectedTrashIds([]);
+      await loadTrash();
+      showToast(selected.length + ' item(s) permanently deleted.');
+    } catch {
+      showToast('Some items could not be permanently deleted. Refresh Trash to check the remaining items.');
+      await loadTrash();
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const permanentlyDeleteTrashItem = async (item: Item) => {
+    if (!item?.id || !item.content_type || trashBusyId) return;
+    if (!window.confirm('Permanently delete this item? This cannot be undone.')) return;
+    setTrashBusyId(item.id);
+    try {
+      await api.delete('/api/admin/trash/' + item.content_type + '/' + item.id);
+      await loadTrash();
+      showToast('Item permanently deleted.');
+    } catch {
+      showToast('Could not permanently delete this item.');
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const bulkMoveAdminContentToTrash = async () => {
+    const selected = adminItems.filter(item => selectedAdminContentIds.includes(item.id));
+    if (!selected.length || deletingAdmin || !window.confirm('Move ' + selected.length + ' selected item(s) to Trash? Published items will immediately disappear from the public website and can be restored later.')) return;
+    setDeletingAdmin(true);
+    try {
+      for (const item of selected) await api.delete('/api/admin/content/' + adminTab + '/' + item.id);
+      setSelectedAdminContentIds([]);
+      await loadAdmin(adminTab);
+      await loadContent();
+      showToast(selected.length + ' item(s) moved to Trash.');
+    } catch {
+      showToast('Some items could not be moved. Refresh this content list and check Trash.');
+      await loadAdmin(adminTab);
+    } finally {
+      setDeletingAdmin(false);
     }
   };
 
@@ -1941,11 +2053,13 @@ function App() {
     // Invalidate any slower request from the section we just left.
     adminLoadSequence.current += 1;
     setAdminTab(tab);
+    setSelectedAdminContentIds([]);
     setAdminNavOpen(false);
     setForm({});
     if (tab === 'analytics') loadAnalytics();
     else if (tab === 'system-settings') loadSystemSettings();
     else if (tab === 'system-health') loadSystemHealth();
+    else if (tab === 'trash') loadTrash();
     else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'academy-ebooks' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
   };
 
@@ -1987,11 +2101,11 @@ function App() {
         {deleteTarget && (
           <div className="admin-confirm-backdrop">
             <section className="admin-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-delete-title" aria-describedby="admin-delete-description">
-              <h2 id="admin-delete-title">Delete this item?</h2>
-              <p id="admin-delete-description">This will permanently delete <strong>{deleteTarget.item.title || deleteTarget.item.school || deleteTarget.item.question || deleteTarget.item.name || deleteTarget.item.id}</strong>. This action cannot be undone.</p>
+              <h2 id="admin-delete-title">Move this item to Trash?</h2>
+              <p id="admin-delete-description"><strong>{deleteTarget.item.title || deleteTarget.item.school || deleteTarget.item.question || deleteTarget.item.name || deleteTarget.item.id}</strong> will be hidden from the public website if published. You can restore it later from Trash.</p>
               <div className="admin-confirm-actions">
                 <button type="button" className="secondary" disabled={deletingAdmin} onClick={() => setDeleteTarget(null)}>Cancel</button>
-                <button type="button" className="danger" disabled={deletingAdmin} onClick={() => deleteAdmin(deleteTarget.item, deleteTarget.table)}>{deletingAdmin ? 'Deleting…' : 'Delete permanently'}</button>
+                <button type="button" className="danger" disabled={deletingAdmin} onClick={() => deleteAdmin(deleteTarget.item, deleteTarget.table)}>{deletingAdmin ? 'Moving…' : 'Move to Trash'}</button>
               </div>
             </section>
           </div>
@@ -2034,7 +2148,7 @@ function App() {
               <LayoutDashboard size={17} /><span>Overview</span>
             </button>
             {[
-              { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs'] },
+              { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs', 'trash'] },
               { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
               { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions', 'academy-ebooks'] },
               { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
@@ -2044,7 +2158,7 @@ function App() {
                 {group.items.map(tab => (
                   <button className={adminTab === tab ? 'active' : ''} key={tab} onClick={() => selectAdminTab(tab)}>
                     <span className="admin-nav-dot" aria-hidden="true" />
-                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
+                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
                   </button>
                 ))}
               </div>
@@ -2057,9 +2171,9 @@ function App() {
             <div className="admin-title">
               <div>
                 <span className="kicker">EDUKEN CONSULT</span>
-                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
+                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'trash' ? 'Trash / Recycle Bin' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
-              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
+              {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && adminTab !== 'trash' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {adminTab === 'services' && (
                     <button
@@ -2112,6 +2226,43 @@ function App() {
               </section>
             ) : adminTab === 'quick-drafts' ? (
               <Suspense fallback={<SectionLoading />}><QuickDraftInbox onNavigate={selectAdminTab} /></Suspense>
+            ) : adminTab === 'trash' ? (
+              <section className="analytics-panel" aria-label="Trashed content">
+                <div className="analytics-toolbar">
+                  <div><span className="tag">ADMIN ONLY · RECOVERABLE CONTENT</span><p>Items here are hidden from the public website. Restore returns each item to its previous draft or published state.</p></div>
+                  <button className="secondary" type="button" onClick={() => void loadTrash()} disabled={trashLoading}>{trashLoading ? 'Refreshing…' : '↻ Refresh'}</button>
+                </div>
+                {adminTrashItems.length ? (
+                  <div className="analytics-toolbar">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <input type="checkbox" checked={selectedTrashIds.length === adminTrashItems.length && adminTrashItems.length > 0} onChange={event => setSelectedTrashIds(event.target.checked ? adminTrashItems.map(item => item.content_type + ':' + item.id) : [])} />
+                      Select all ({adminTrashItems.length})
+                    </label>
+                    <span>{selectedTrashIds.length} selected</span>
+                    <button className="secondary" type="button" disabled={!selectedTrashIds.length || trashBusyId !== null} onClick={() => void bulkRestoreTrashItems()}>Restore selected</button>
+                    <button className="danger" type="button" disabled={!selectedTrashIds.length || trashBusyId !== null} onClick={() => void bulkPermanentlyDeleteTrashItems()}>Delete selected forever</button>
+                  </div>
+                ) : null}
+                {trashLoading ? <div className="admin-empty">Loading Trash…</div> : adminTrashItems.length ? (
+                  <div className="system-settings-list">
+                    {adminTrashItems.map(item => (
+                      <article className="system-setting-row" key={item.content_type + ':' + item.id}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <input type="checkbox" checked={selectedTrashIds.includes(item.content_type + ':' + item.id)} onChange={event => setSelectedTrashIds(current => event.target.checked ? [...current, item.content_type + ':' + item.id] : current.filter(key => key !== item.content_type + ':' + item.id))} aria-label={'Select ' + (item.title || item.name || item.id)} />
+                        </label>
+                        <span className="system-setting-copy">
+                          <b>{item.title || item.school || item.question || item.name || item.id}</b>
+                          <small>{String(item.content_type).toUpperCase()} · {item.is_published ? 'Was published' : 'Draft'} · Moved to Trash: {item.deleted_at ? formatNigeriaDate(item.deleted_at) : '—'}</small>
+                        </span>
+                        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button className="secondary" type="button" disabled={trashBusyId === item.id} onClick={() => void restoreTrashItem(item)}>{trashBusyId === item.id ? 'Working…' : 'Restore'}</button>
+                          <button className="danger" type="button" disabled={trashBusyId === item.id} onClick={() => void permanentlyDeleteTrashItem(item)}>Delete forever</button>
+                        </span>
+                      </article>
+                    ))}
+                  </div>
+                ) : <div className="admin-empty">Trash is empty. Deleted content will appear here.</div>}
+              </section>
             ) : adminTab === 'cbt-monitoring' ? (
               <Suspense fallback={<SectionLoading />}><CbtMonitoringAdmin /></Suspense>
             ) : adminTab === 'weekly-recognition' ? (
@@ -2305,9 +2456,23 @@ function App() {
             ) : (
               <div className="admin-grid">
                 <div className="admin-list">
+                  {['opportunities', 'admissions', 'updates', 'faqs', 'services'].includes(adminTab) && adminItems.length > 0 ? (
+                    <div className="analytics-toolbar">
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input type="checkbox" checked={selectedAdminContentIds.length === adminItems.length && adminItems.length > 0} onChange={event => setSelectedAdminContentIds(event.target.checked ? adminItems.map(item => item.id) : [])} />
+                        Select all ({adminItems.length})
+                      </label>
+                      <span>{selectedAdminContentIds.length} selected</span>
+                      <button className="danger" type="button" disabled={!selectedAdminContentIds.length || deletingAdmin} onClick={() => void bulkMoveAdminContentToTrash()}>{deletingAdmin ? 'Moving…' : 'Move selected to Trash'}</button>
+                    </div>
+                  ) : null}
                   {adminItems.map(item => (
                     <article className="admin-item" key={item.id}>
                       <div>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                          <input type="checkbox" checked={selectedAdminContentIds.includes(item.id)} onChange={event => setSelectedAdminContentIds(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} aria-label={'Select ' + (item.title || item.name || item.id)} />
+                          <span className="tag">Select</span>
+                        </label>
                         {adminTab === 'opportunities' ? (
                           <div className="admin-item-meta">
                             <span className="tag">{item.category || 'Opportunity'}</span>
@@ -2319,6 +2484,11 @@ function App() {
                                 ? 'Draft'
                                 : 'Published'}
                             </span>
+                            {isExpiredOpportunity(item) && (
+                              <span className="tag admin-expired-status" aria-label="Expired opportunity">
+                                Expired — hidden from public list
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="tag">
@@ -2822,7 +2992,6 @@ function App() {
               <b>Explore</b>
               <a href="/#opportunities">Opportunities</a>
               <a href="/newsroom">Newsroom</a>
-        <a href="/guides-resources">Guides &amp; Resources</a>
             </div>
             <div>
               <b>Connect</b>
@@ -2981,16 +3150,6 @@ function App() {
     );
   }
 
-  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
-    return (
-      <div className="site guides-resources-route">
-        {sharedPublicNavigation}
-        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
-        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
-      </div>
-    );
-  }
-
   if (window.location.pathname.replace(/\/+$/, '') === '/newsroom') {
     return (
       <div className="site newsroom-route">
@@ -3048,13 +3207,18 @@ function App() {
     }
   }
 
-  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') {
-    return <AcademyLibrary />;
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
   }
 
-  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') {
-    return <EbookStore />;
-  }
+  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') return <AcademyLibrary />;
+  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') return <EbookStore />;
 
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
@@ -3363,7 +3527,6 @@ function App() {
               { title: 'Student Assistant', description: 'Get step-by-step help using EDUKEN CONSULT.', href: '#student-guide', icon: Sparkles, tone: 'green' },
               { title: 'Skills & Training', description: 'Find learning programmes and skills opportunities.', href: '/opportunities', icon: Laptop, tone: 'green' },
               { title: 'More Services', description: 'Explore other approved EDUKEN services.', href: '/services', icon: Plus, tone: 'mint' },
-              { title: 'Guides & Resources', description: 'Find practical student guides, useful tools and learning resources.', href: '/guides-resources', icon: BookOpen, tone: 'mint' },
             ].map(card => {
               const Icon = card.icon;
               return (

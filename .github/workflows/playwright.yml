@@ -1,6 +1,15 @@
 name: EDUKEN Playwright browser checks
 
 on:
+  push:
+    branches: [feat/academy-mainline-reconciliation-v2]
+    paths:
+      - ".github/workflows/playwright.yml"
+      - "src/**"
+      - "tests/e2e/**"
+      - "playwright.config.*"
+      - "package.json"
+      - "package-lock.json"
   pull_request:
     # Also validate stacked feature PRs whose base is the wallet branch.
     branches: [main, feat/customer-wallet-system-20261016, feat/automatic-google-discovery]
@@ -35,11 +44,10 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Supabase Edge Functions
-        run: |
-          deno check --node-modules-dir=auto supabase/functions/eduken-api/index.ts
-          deno check --node-modules-dir=auto supabase/functions/eduken-centres/index.ts
-          deno check --node-modules-dir=auto supabase/functions/eduken-cbt-reports/index.ts
+      - name: Type-check Supabase Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/eduken-api/index.ts
+      - name: Type-check read-only CBT question count Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/cbt-question-counts/index.ts
       - name: Install Chromium for Playwright
         run: npx playwright install chromium
       - name: Test API input validation
@@ -64,16 +72,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://playwright-isolated.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_playwright_test
-          VITE_ENABLE_TEST_WRITES: 'true'
           VITE_ENABLE_CBT_TEST_WRITES: 'true'
         run: npm run test:e2e
-      - name: Run email alert write-safety checks in read-only mode
-        env:
-          VITE_SUPABASE_URL: https://playwright-isolated.invalid
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_playwright_test
-          VITE_ENABLE_TEST_WRITES: 'false'
-          VITE_ENABLE_CBT_TEST_WRITES: 'false'
-        run: npx playwright test tests/e2e/public.spec.js --grep "preview safety mode blocks email alert subscriptions|opening an email verification link|opening an email unsubscribe link"
       - name: Upload browser report and failure evidence
         if: always()
         uses: actions/upload-artifact@v7

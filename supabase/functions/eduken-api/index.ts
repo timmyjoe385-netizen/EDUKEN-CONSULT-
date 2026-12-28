@@ -251,11 +251,11 @@ const toService = (x: any) => ({ ...x });
 
 async function publicContent() {
   const [a, b, c, d, e] = await Promise.all([
-    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
   ]);
   const err = [a,b,c,d,e].find(x => x.error)?.error;
   if (err) throw err;
@@ -518,16 +518,16 @@ async function notifyEditorialSubscribers(table: "admissions" | "updates", item:
 
 async function adminList(table: string) {
   if (!CONTENT_TABLES.has(table)) throw new Error("Unknown content type.");
-  const { data, error } = await db.from(table).select("*").order("created_at", { ascending: false }).limit(100);
+  const { data, error } = await db.from(table).select("*").is("deleted_at", null).order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return data ?? [];
 }
 
 async function aiAnswer(question: string) {
   const [o, a, u] = await Promise.all([
-    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).limit(40),
-    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).limit(30),
-    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).limit(30),
+    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(40),
+    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
+    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
   ]);
   const context = JSON.stringify({ opportunities: o.data ?? [], admissions: a.data ?? [], updates: u.data ?? [] });
   const key = Deno.env.get("OPENAI_API_KEY");
@@ -1040,7 +1040,10 @@ Deno.serve(async (req) => {
     if (path === "/api/flutterwave/payments/webhook" && req.method === "POST") {
       const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
       const webhookHash = Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH");
-      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash || webhookHash.trim().length < 32) {
+      if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
+        return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
+      }
+      if (webhookHash.trim().length < 32) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
       const rawBody = await req.text();
@@ -1083,14 +1086,6 @@ Deno.serve(async (req) => {
         amount: existingPayment.amount, currency: existingPayment.currency, reference,
       })) {
         return json({ error: "Provider payment details do not match the stored payment." }, 409);
-      }
-      if (["academy_ebook_purchase", "academy_membership"].includes(existingPayment.payment_type)) {
-        const { data: settlement, error: settlementError } = await db.rpc("settle_academy_payment", {
-          p_payment_id: existingPayment.id,
-          p_reference: reference,
-        });
-        if (settlementError) throw settlementError;
-        return json({ ok: true, paid: true, academy: settlement });
       }
       if (existingPayment.payment_type === "wallet_deposit") {
         const { data: walletSettlement, error: walletSettlementError } = await db.rpc("settle_customer_wallet_deposit", {
@@ -1460,7 +1455,13 @@ Deno.serve(async (req) => {
             escapeEmailHtml(verificationUrl.toString()) + "\">Confirm email alerts</a></p><p>If you did not request this, ignore this message.</p><p><a href=\"" +
             escapeEmailHtml(unsubscribeUrl.toString()) + "\">Unsubscribe</a></p>"
         );
-      } catch {
+      } catch (error) {
+        // The provider helper exposes only a constrained HTTP status and allow-listed
+        // error code/reason. Log that safe diagnostic, never the recipient or token.
+        console.error(
+          "Email alert confirmation delivery failed.",
+          error instanceof Error ? error.message : "Unknown provider error.",
+        );
         await db.from("email_alert_subscriptions")
           .update({ verification_token_hash: null, verification_expires_at: null, updated_at: new Date().toISOString() })
           .eq("id", subscriptionId);
@@ -2230,7 +2231,7 @@ Deno.serve(async (req) => {
       }
       const tokenHash = await sha256Hex(checkoutToken);
       const { data: request, error: requestError } = await db.from("service_requests")
-        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item)")
+        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item,deleted_at)")
         .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).maybeSingle();
       if (requestError) throw requestError;
       if (!request) return json({ error: "Checkout session is invalid or expired. Contact EDUKEN CONSULT with your request reference." }, 404);
@@ -2241,7 +2242,7 @@ Deno.serve(async (req) => {
         return json({ error: "The saved service quantity is invalid. Please contact EDUKEN CONSULT.", code: "INVALID_SERVICE_QUANTITY" }, 409);
       }
       const trustedAmount = Number(service?.price) * quantity;
-      if (!service || !service.is_published || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
+      if (!service || !service.is_published || service.deleted_at || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
         return json({ error: "This service does not have a confirmed online price. Please contact EDUKEN CONSULT for a quote." }, 409);
       }
       const { data: paidPayment, error: paidLookupError } = await db.from("payments")
@@ -3642,7 +3643,7 @@ Deno.serve(async (req) => {
       const token = String(body.attemptToken || "").trim();
       if (!/^[a-f0-9]{64}$/i.test(token)) return json({ error: "Attempt token is invalid." }, 400);
       const { data: attempt, error: readError } = await db.from("cbt_attempt_sessions")
-        .select("id,user_id,mode,activity_type,subject,started_at,question_snapshot,answers,status,expires_at,score,total,submitted_at")
+        .select("id,user_id,mode,subject,started_at,question_snapshot,answers,status,expires_at,score,total,submitted_at")
         .eq("attempt_token_hash", await sha256Hex(token))
         .maybeSingle();
       if (readError) throw readError;
@@ -4132,6 +4133,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+
     if (path === "/api/cbt/arena/summary" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.rpc("cbt_student_arena_summary", { p_user_id: user.id });
@@ -4157,6 +4159,35 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    const adminTrash = path.match(/^\/api\/admin\/trash(?:\/([^/]+)\/([^/]+))?$/);
+    if (adminTrash) {
+      await requireAdmin(req);
+      const table = adminTrash[1];
+      const id = adminTrash[2];
+      if (req.method === "GET" && !table) {
+        const results = await Promise.all([...CONTENT_TABLES].map(async (contentTable) => {
+          const { data, error } = await db.from(contentTable).select("*").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(200);
+          if (error) throw error;
+          return (data || []).map((item: any) => ({ ...item, content_type: contentTable }));
+        }));
+        return json({ items: results.flat().sort((a: any, b: any) => String(b.deleted_at).localeCompare(String(a.deleted_at))) });
+      }
+      if (!table || !id || !CONTENT_TABLES.has(table)) return json({ error: "Invalid trash item." }, 400);
+      if (req.method === "PUT") {
+        const { data, error } = await db.from(table).update({ deleted_at: null }).eq("id", id).not("deleted_at", "is", null).select("id,is_published").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Trashed item not found." }, 404);
+        return json({ ok: true, restored: true, is_published: Boolean(data.is_published) });
+      }
+      if (req.method === "DELETE") {
+        const { data, error } = await db.from(table).delete().eq("id", id).not("deleted_at", "is", null).select("id").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Trashed item not found." }, 404);
+        return json({ ok: true, permanently_deleted: true });
+      }
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     const adminContent = path.match(/^\/api\/admin\/content\/([^/]+)(?:\/([^/]+))?$/);
     if (adminContent) {
       await requireAdmin(req);
@@ -4179,7 +4210,7 @@ Deno.serve(async (req) => {
           if (!normalizedPrice.valid) {
             return json({ error: "Service price must be a non-negative whole number, or be left blank for To be confirmed." }, 400);
           }
-          if (normalizedPrice.provided) b.price = normalizedPrice.value;
+          if (normalizedPrice.provided && normalizedPrice.value !== undefined) b.price = normalizedPrice.value;
         }
         if (table === "opportunities") {
           const verification = validateOpportunityVerification(b);
@@ -4293,9 +4324,10 @@ Deno.serve(async (req) => {
         return json({ ok: true, ...(warnings.length ? { warnings } : {}) });
       }
       if (req.method === "DELETE" && id) {
-        const { error } = await db.from(table).delete().eq("id", id);
+        const { data, error } = await db.from(table).update({ deleted_at: new Date().toISOString() }).eq("id", id).is("deleted_at", null).select("id").maybeSingle();
         if (error) throw error;
-        return json({ ok: true });
+        if (!data) return json({ error: "Content item not found or already in Trash." }, 404);
+        return json({ ok: true, moved_to_trash: true });
       }
     }
 

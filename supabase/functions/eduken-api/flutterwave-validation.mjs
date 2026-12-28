@@ -46,9 +46,7 @@ export function getFlutterwaveCheckoutUrl(result) {
   }
 }
 
-// Flutterwave v3 sends the configured secret hash in verif-hash.
-// Flutterwave v4 sends a base64 HMAC-SHA256 of the exact raw body in
-// flutterwave-signature. Prefer v4 whenever that header is present.
+// Flutterwave's v3 webhook uses the configured secret hash in the verif-hash header.
 export async function isValidFlutterwaveWebhookSignature(headers, rawBody, configuredHash) {
   if (!configuredHash || typeof configuredHash !== "string" || configuredHash.length < 32) return false;
   const v4Signature = headers?.get?.("flutterwave-signature") || "";
