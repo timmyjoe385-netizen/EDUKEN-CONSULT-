@@ -1,0 +1,127 @@
+# Biology question-bank editorial audit — first-pass register
+
+Date: 28 December 2026  
+Scope: 189 published Biology rows in `public.cbt_questions`. This is a read-only editorial assessment. It is not a final scientific sign-off and does not authorize production edits.
+
+## Executive findings
+
+- Published questions: **189** (target: 200; 11 additional questions needed after editorial approval).
+- Existing difficulty labels: **80 Easy, 109 Medium, 0 Hard, 0 Very Hard**.
+- The agreed target for a 200-question subject bank is **0 Easy / 50 Medium / 110 Hard / 40 Very Hard**.
+- No exact normalized duplicate stems were found in the earlier structural preflight. The editorial screen identified repeated skills and near-duplicate concepts, which are different from exact text duplicates.
+- The 189-row first-pass screen found many sound foundational questions, but a high proportion rely on direct recall and weak/implausible distractors. Do not mechanically relabel these as Hard/Very Hard.
+- No confirmed wrong answer key was identified in the first-pass sample. A full key-by-key validation remains necessary.
+
+## Topic-label inventory
+
+The current labels are fragmented. This table records the exact live topic labels and counts; it is not yet a final normalized syllabus taxonomy.
+
+| Current topic label | Rows | Easy | Medium | Hard | Very Hard |
+|---|---:|---:|---:|---:|---:|
+| Alveolar gas exchange | 1 | 0 | 1 | 0 | 0 |
+| Amniotic egg adaptation in reptiles | 1 | 0 | 1 | 0 | 0 |
+| Animal physiology | 1 | 0 | 1 | 0 | 0 |
+| Cell biology | 16 | 7 | 9 | 0 | 0 |
+| Cell division | 1 | 1 | 0 | 0 | 0 |
+| Classification | 3 | 3 | 0 | 0 | 0 |
+| Coordination | 1 | 1 | 0 | 0 | 0 |
+| Digestion | 1 | 0 | 1 | 0 | 0 |
+| Dihybrid phenotypic ratio | 1 | 0 | 1 | 0 | 0 |
+| Disease | 1 | 1 | 0 | 0 | 0 |
+| Ecology | 30 | 16 | 14 | 0 | 0 |
+| Enzyme active site | 1 | 0 | 1 | 0 | 0 |
+| Epiphytes | 1 | 0 | 1 | 0 | 0 |
+| Evolution | 6 | 0 | 6 | 0 | 0 |
+| Excretion | 6 | 2 | 4 | 0 | 0 |
+| Fossil record as evidence of evolution | 1 | 0 | 1 | 0 | 0 |
+| Genetics | 24 | 9 | 15 | 0 | 0 |
+| Genetics and evolution | 1 | 0 | 1 | 0 | 0 |
+| Homeostasis | 1 | 0 | 1 | 0 | 0 |
+| Homologous chromosome separation in meiosis I | 1 | 0 | 1 | 0 | 0 |
+| Human development | 1 | 1 | 0 | 0 | 0 |
+| Human physiology | 28 | 16 | 12 | 0 | 0 |
+| Human reproduction | 1 | 0 | 1 | 0 | 0 |
+| Immunity | 2 | 0 | 2 | 0 | 0 |
+| Mammalian reproduction | 1 | 0 | 1 | 0 | 0 |
+| Mammalian structure | 1 | 0 | 1 | 0 | 0 |
+| Microbiology | 6 | 3 | 3 | 0 | 0 |
+| Nitrogen cycle | 1 | 0 | 1 | 0 | 0 |
+| Nutrition | 6 | 2 | 4 | 0 | 0 |
+| Nutrition and enzymes | 1 | 0 | 1 | 0 | 0 |
+| Phagocytosis by white blood cells | 1 | 0 | 1 | 0 | 0 |
+| Plant biology | 9 | 6 | 3 | 0 | 0 |
+| Plant nutrition | 1 | 0 | 1 | 0 | 0 |
+| Plant physiology | 12 | 6 | 6 | 0 | 0 |
+| Plant tissues | 2 | 0 | 2 | 0 | 0 |
+| Plant transport | 1 | 0 | 1 | 0 | 0 |
+| Radicle development in seed germination | 1 | 0 | 1 | 0 | 0 |
+| Reproduction | 7 | 2 | 5 | 0 | 0 |
+| Reproduction in animals | 1 | 0 | 1 | 0 | 0 |
+| Reproduction in plants | 1 | 1 | 0 | 0 | 0 |
+| Selective reabsorption in proximal convoluted tubule | 1 | 0 | 1 | 0 | 0 |
+| Sperm acrosome enzymes | 1 | 0 | 1 | 0 | 0 |
+| Transport in animals | 2 | 2 | 0 | 0 | 0 |
+| Transport in plants | 1 | 1 | 0 | 0 | 0 |
+| Vestigial structures as evidence for evolution | 1 | 0 | 1 | 0 | 0 |
+| **Total** | **189** | **80** | **109** | **0** | **0** |
+
+## Provisional mapping to official JAMB IBASS sections
+
+The official IBASS Biology syllabus is structured into five broad sections: A. Variety of Organisms; B. Form and Functions; C. Ecology; D. Heredity and Variations; E. Evolution. The objective map below is an editorial crosswalk, not an assertion that every objective is covered.
+
+| IBASS section / objective cluster | Current bank evidence | Assessment |
+|---|---|---|
+| A. Variety of Organisms — characteristics, cell structure, levels of organization, classification and diversity | Cell biology (16), classification (3), microbiology (6), plant/animal structure labels | Present but narrow. Check life-history and diversity coverage across listed organisms. |
+| B. Form and Functions — nutrition, transport, respiration, excretion, coordination, homeostasis, reproduction | Human physiology (28), plant physiology (12), plant biology (9), plant transport (1), nutrition (6), excretion (6), reproduction labels | Strongest apparent coverage by volume, but fragmented labels and repeated one-fact recall. Need mechanisms, data interpretation and integrated-system questions. |
+| C. Ecology — abiotic/biotic distribution factors; interactions; food chains/webs/trophic levels; carbon, water and nitrogen cycles; habitats; Nigerian biomes; population ecology; soil; humans and environment | Ecology (30), nitrogen cycle (1), epiphytes (1), adaptation-related items and succession | Incomplete/uneven. Topic-label search found no direct Nigerian-biome or biotechnology terms; soil and habitat labels are sparse. Check objective-level content manually, not just keyword presence. |
+| D. Heredity and Variations — variation in population, heredity, biotechnology | Genetics (24), dihybrid phenotypic ratio (1), genetics/evolution (1) | Genetics is present, but no clear biotechnology label; variation and applied inheritance need objective-level confirmation. |
+| E. Evolution — theories and evidence | Evolution (6), fossil record (1), vestigial structures (1), reptile adaptation (1) | Present but thin. Verify theory comparison and evidence diversity. |
+
+## Specific overlap / near-duplicate clusters flagged
+
+These are review candidates, not automatic deletions:
+
+- Natural selection principle: `66f351a0-695b-4b57-a205-780bf96f9376`, `5422ac75-07b5-455b-b12b-c4f667d5e020`.
+- Mutualism definition: `8b6e7c66-49c4-4e9a-b72c-b3debf2c450c`, `24440ca5-0aa9-46f8-a472-85afcc8f4730`.
+- Primary consumer / food-chain recognition: `f1cf4182-94be-4da7-886c-5d27a914c153`, `83d1972f-d0d8-4686-a583-e50eaf86a9a0`.
+- Tt × Tt probability for tt: `64c084bb-17d0-4cb2-8afb-1a5b7841e80a`, `013d7807-4460-46f2-a5d5-bce7854882c6`.
+- Heterozygous definition: `bb02fad1-62d6-4e03-867c-53f442e75a44`, `67363f7d-bf40-4e1f-b0a3-1612aaaef1f9`.
+- ADH / collecting duct concept: `a57a3392-454d-4445-942f-d488d5f6fbe2`, `6b809b20-602e-4f48-8648-32a6d007071a`.
+- Alveolar gas exchange: `e0b17682-902c-4756-a653-ce7ee7b1c37d`, `fb17f9a8-6d35-4268-a8f6-7a1a72e907d0`.
+- Kidney filtration / nephron: `8bf9724d-669f-409d-b68f-21ca7bb49163`, `f48f8f0b-80aa-4742-89ec-26d5eeb85db0` plus other nephron items.
+- Xylem water/mineral transport: `a022805d-393f-46f6-9a29-fc2e7081c2a3`, `f5624f31-4619-47c7-bd99-7d2c9e5ea823`, `bcbbe624-3a44-4076-b3b2-b39a358d89fe`.
+- Stomata / guard cells / transpiration: `c13b5d90-2438-49df-982a-5162179509d4`, `23f102c1-63b9-48f9-baff-6a737044ee54`, `24ad515a-6c08-4888-9dbf-73265d99ef73`.
+- Photolysis / water splitting: `de0a1b10-fb10-4ea9-ad85-a03524974eee`, `8adbf031-8f6d-4b13-8f78-f463a6c2724f`.
+- Pepsin / protein digestion: `cb504ca9-065f-4eac-9778-61e1db755c6a`, `5bd6b03c-dc13-48ce-b851-d173bbc2fdbd`.
+- Vaccination / immune memory: `17aede1b-04ea-4e70-ab9a-850d4b59d8d3`, `42bbac8b-c1b0-407a-9d59-18031a326a47`.
+
+## First-pass disposition policy
+
+- **Retain as foundation:** accurate, clear, syllabus-relevant items that test essential prerequisite knowledge. Do not count them as Hard/Very Hard.
+- **Upgrade:** sound concept but weak distractors, trivial stem or single-fact recall; rewrite into data, scenario, diagram, experiment or multi-step application while preserving the tested objective.
+- **Replace:** out-of-syllabus, materially duplicated skill with no added value, scientifically defective, ambiguous, or impossible to repair without replacing the item.
+- **Expert verification:** any key or explanation whose correctness depends on a disputed nuance, convention, or specialist knowledge.
+
+The question-level disposition for all 189 items is **not yet finalized**. This register records the full topic inventory and concrete review clusters without inventing individual verdicts for unseen or unverified items.
+
+## High-priority content gaps to fill after question-level validation
+
+1. Local Nigerian biomes: rainforest, southern/northern Guinea savanna, Sudan savanna, desert, Obudu/Jos/Mambilla highlands; compare climate, vegetation and adaptations.
+2. Habitat and abiotic fieldwork: salinity, turbidity, pH, soil factors; instruments such as Secchi disc, thermometer and rain gauge.
+3. Population ecology: density calculations, overcrowding, competition, niche differentiation, population-size factors and succession.
+4. Soil: texture, porosity, capillarity, humus, soil organisms, fertility loss/renewal and conservation.
+5. Biotechnology: applications and implications as specified by IBASS.
+6. Variation and heredity: continuous/discontinuous variation, inheritance problems and interpretation of genetic evidence.
+7. Carbon and water cycles, human environmental impacts, and integrated food-web analysis.
+
+## Next QA gate
+
+Before any production change:
+1. Verify all 189 answer keys and explanations against authoritative Biology references.
+2. Complete a row-level retain / upgrade / replace / expert-verify decision with a reason.
+3. Map each retained/revised item to a precise IBASS objective.
+4. Redesign weak items and write replacements to close syllabus gaps.
+5. Recheck originality, option quality, answer-position balance and the 0/25/55/20 distribution.
+6. Obtain editorial sign-off; only then prepare a separately reviewed import proposal.
+
+**Safety boundary:** this report is documentation only. No production rows, labels, status values, or published questions have been modified.
