@@ -3327,9 +3327,24 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
+      const hasWoundsToWingsRows = body.rows.some((row: any) =>
+        String(row?.topic || "").trim().toLowerCase() === "wounds to wings"
+      );
+      if (hasWoundsToWingsRows && new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Wounds to Wings validation and import are disabled outside the isolated CBT test project." }, 403);
+      }
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
       const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
-      if (!distribution.valid) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
+      const isWoundsToWingsBatch = prepared.valid.length > 0 && prepared.valid.every(item =>
+        String(item.question.subject || "").trim().toLowerCase() === "use of english" &&
+        String(item.question.topic || "").trim().toLowerCase() === "wounds to wings"
+      );
+      if (!distribution.valid) return json({
+        error: isWoundsToWingsBatch
+          ? "Wounds to Wings Use of English imports must follow the approved 0% Easy / 25% Medium / 55% Hard / 20% Very Hard distribution."
+          : "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.",
+        errors: distribution.errors, invalidRows: prepared.errors.length,
+      }, 400);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
       for (let i = 0; i < fingerprints.length; i += 100) {
@@ -3352,6 +3367,23 @@ Deno.serve(async (req) => {
         seenInBatch.add(fingerprint);
         return true;
       });
+      // A dry run performs validation and read-only duplicate checks only. It
+      // returns before creating an import batch or writing question records.
+      if (body.dryRun === true) {
+        const duplicates = errors.filter(item => String(item.type).startsWith("duplicate")).length;
+        const invalid = errors.filter(item => item.type === "invalid").length;
+        return json({
+          dryRun: true,
+          filename: String(body.filename || "").trim().slice(0, 200),
+          totalRows: prepared.totalRows,
+          validRows: prepared.valid.length,
+          eligibleRows: candidates.length,
+          duplicates,
+          invalid,
+          errors,
+          writesPerformed: false,
+        });
+      }
       const { data: batch, error: batchError } = await db.from("cbt_question_imports").insert({
         filename: String(body.filename || "").trim().slice(0, 200),
         source_label: String(body.sourceLabel || "").trim().slice(0, 200),
@@ -3391,6 +3423,9 @@ Deno.serve(async (req) => {
 
     if (path === "/api/admin/cbt/book/wounds-to-wings/upload" && req.method === "POST") {
       await requireAdmin(req);
+      if (new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Wounds to Wings PDF upload is disabled outside the isolated CBT test project." }, 403);
+      }
       const contentType = req.headers.get("content-type") || "";
       if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
         return json({ error: "Upload the PDF using the file picker." }, 415);
@@ -3411,7 +3446,7 @@ Deno.serve(async (req) => {
         return json({ error: "The selected file does not have a valid PDF signature." }, 415);
       }
       const { error } = await db.storage.from("student-library").upload("wounds-to-wings-2027.pdf", file, {
-        contentType: "application/pdf", cacheControl: "3600", upsert: true,
+        contentType: "application/pdf", cacheControl: "300", upsert: true,
       });
       if (error) throw error;
       return json({ uploaded: true, filename: "wounds-to-wings-2027.pdf", size: file.size });
@@ -3428,14 +3463,14 @@ Deno.serve(async (req) => {
       const storage = db.storage.from("student-library");
       // Prefer the canonical upload name, but also support the PDF already placed
       // in the private bucket through the Supabase Dashboard.
-      const candidatePaths = ["Wounds-to-Wings-PDF_comp (1).pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_FastWeb.pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_Optimized (1).pdf", "wounds-to-wings-2027.pdf", "Wounds to Wings PDF.pdf"];
+      const candidatePaths = ["wounds-to-wings-2027.pdf", "Wounds-to-Wings-PDF_comp (1).pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_FastWeb.pdf", "Wounds to Wings Enhanced.pdf./Wounds_to_Wings_Enhanced_Optimized (1).pdf", "Wounds to Wings PDF.pdf"];
       let reader: any = null;
       let download: any = null;
       let lastError: any = null;
       for (const objectPath of candidatePaths) {
         const [{ data: readerData, error: readerError }, { data: downloadData, error: downloadError }] = await Promise.all([
-          storage.createSignedUrl(objectPath, 86400),
-          storage.createSignedUrl(objectPath, 86400, { download: true }),
+          storage.createSignedUrl(objectPath, 14400),
+          storage.createSignedUrl(objectPath, 14400, { download: true }),
         ]);
         lastError = readerError || downloadError;
         if (!lastError && readerData?.signedUrl && downloadData?.signedUrl) {
@@ -3448,7 +3483,7 @@ Deno.serve(async (req) => {
       if (!reader || !download) {
         return json({ error: "The Wounds to Wings PDF could not be found in the private student library." }, 404);
       }
-      return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 86400 });
+      return json({ url: reader.signedUrl, downloadUrl: download.signedUrl, expiresIn: 14400 });
     }
 
     if (path === "/api/cbt/start" && req.method === "POST") {
@@ -3465,6 +3500,7 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
       const subject = String(body.subject || "").trim().slice(0, 120);
+      const topic = String(body.topic || "").trim().slice(0, 200);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
@@ -3499,11 +3535,13 @@ Deno.serve(async (req) => {
       };
       let rows: any[] = [];
       if (mode === "practice") {
-        const { data, error } = await db.from("cbt_questions")
+        let practiceQuery = db.from("cbt_questions")
           .select("id,exam_type,subject,topic,subtopic,question_text,options,correct_option,explanation,difficulty")
-          .eq("status", "published").eq("subject", subject).limit(500);
+          .eq("status", "published").eq("subject", subject);
+        if (topic) practiceQuery = practiceQuery.eq("topic", topic);
+        const { data, error } = await practiceQuery.limit(500);
         if (error) throw error;
-        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows).questions;
+        rows = selectDifficultyBalancedQuestions(data ?? [], requestedQuestionCount, shuffleRows, subject.toLowerCase() === "use of english" && topic.toLowerCase() === "wounds to wings").questions;
       } else {
         const fullBlueprint = requestedQuestionCount === 180;
         const counts = new Map<string, number>();
@@ -3539,7 +3577,7 @@ Deno.serve(async (req) => {
         }
         rows = shuffleRows(subjectResults.flatMap(item => item.selected));
       }
-      if (!rows.length) return json({ error: "No published questions are available for this selection yet." }, 409);
+      if (!rows.length) return json({ error: topic ? `No published questions are available for ${topic} yet. Please check back after the reviewed set is published.` : "No published questions are available for this selection yet." }, 409);
       if (rows.length < requestedQuestionCount) {
         return json({
           error: `This selection currently has only ${rows.length} published questions; ${requestedQuestionCount} are required. Please choose a smaller set or publish more reviewed questions.`,

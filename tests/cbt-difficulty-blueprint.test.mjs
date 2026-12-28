@@ -23,6 +23,33 @@ test("selection follows the exact 5/20/55/20 mix when every level is available",
   assert.equal(result.fallbackUsed, false);
 });
 
+test("Wounds to Wings topic practice uses its approved 0/25/55/20 mix", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ medium: 25, hard: 55, very_hard: 20 })) {
+    for (let i = 0; i < count; i++) {
+      rows.push({ id: level + "-" + i, subject: "Use of English", topic: "Wounds to Wings", difficulty: level });
+    }
+  }
+  const result = selectDifficultyBalancedQuestions(rows, 40, shuffle, true);
+  assert.equal(result.questions.length, 40);
+  assert.deepEqual(result.targets, { easy: 0, medium: 10, hard: 22, very_hard: 8 });
+  assert.deepEqual(result.actual, { easy: 0, medium: 10, hard: 22, very_hard: 8 });
+  assert.equal(result.fallbackUsed, false);
+});
+
+test("mixed-mock selection keeps the global blueprint even when its English pool is only Wounds to Wings", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ medium: 25, hard: 55, very_hard: 20 })) {
+    for (let i = 0; i < count; i++) {
+      rows.push({ id: level + "-" + i, subject: "Use of English", topic: "Wounds to Wings", difficulty: level });
+    }
+  }
+  const result = selectDifficultyBalancedQuestions(rows, 40, shuffle);
+  assert.deepEqual(result.targets, { easy: 2, medium: 8, hard: 22, very_hard: 8 });
+  assert.deepEqual(result.actual, { easy: 0, medium: 8, hard: 24, very_hard: 8 });
+  assert.equal(result.fallbackUsed, true);
+});
+
 test("legacy banks without very-hard questions remain usable using spare Hard questions", () => {
   const rows = [];
   for (const [level, count] of Object.entries({ easy: 10, medium: 30, hard: 100 })) {

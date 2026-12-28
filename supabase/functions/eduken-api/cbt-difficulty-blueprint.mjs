@@ -1,7 +1,7 @@
 const DIFFICULTY_ORDER = ["easy", "medium", "hard", "very_hard"];
 const FALLBACK_PRIORITY = ["hard", "medium", "very_hard", "easy"];
 const DIFFICULTY_WEIGHTS = { easy: 5, medium: 20, hard: 55, very_hard: 20 };
-const WOUNDS_TO_WINGS_IMPORT_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
+const WOUNDS_TO_WINGS_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
 
 export function getDifficultyTargets(total) {
   if (!Number.isInteger(total) || total < 0) throw new TypeError("Question total must be a non-negative integer.");
@@ -21,9 +21,15 @@ export function getDifficultyTargets(total) {
  * If a level is under-stocked, its deficit is filled from unused Hard, then Medium,
  * Very Hard and Easy questions. No question is selected more than once.
  */
-export function selectDifficultyBalancedQuestions(available, total, shuffle = items => [...items]) {
+export function selectDifficultyBalancedQuestions(available, total, shuffle = items => [...items], useWoundsToWingsMix = false) {
   if (!Array.isArray(available)) throw new TypeError("Available questions must be an array.");
-  const targets = getDifficultyTargets(total);
+  const isWoundsToWingsPool = useWoundsToWingsMix && available.length > 0 && available.every(row =>
+    String(row?.subject || "").trim().toLowerCase() === "use of english" &&
+    String(row?.topic || "").trim().toLowerCase() === "wounds to wings"
+  );
+  const targets = isWoundsToWingsPool
+    ? getTargetsFromWeights(total, WOUNDS_TO_WINGS_WEIGHTS)
+    : getDifficultyTargets(total);
   const pools = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, shuffle(available.filter(row => row?.difficulty === level))]));
   const selected = [];
   const selectedIds = new Set();
@@ -100,11 +106,11 @@ export function validateDifficultyDistributionBySubject(rows) {
       else errors.push({ code: "invalid_difficulty_in_batch", subject, row: item.row, difficulty: item.difficulty });
     }
     // This book-specific mix is owner-approved and deliberately scoped to its
-    // Use of English topic. It does not change the global mock-selection blueprint.
+    // Use of English topic. It does not change the global blueprint for other topics.
     const isWoundsToWingsBatch = subject.toLowerCase() === "use of english" &&
       items.length > 0 && items.every(item => item.topic === "wounds to wings");
     const expected = isWoundsToWingsBatch
-      ? getTargetsFromWeights(items.length, WOUNDS_TO_WINGS_IMPORT_WEIGHTS)
+      ? getTargetsFromWeights(items.length, WOUNDS_TO_WINGS_WEIGHTS)
       : getDifficultyTargets(items.length);
     for (const level of DIFFICULTY_ORDER) {
       if (actual[level] !== expected[level]) {
