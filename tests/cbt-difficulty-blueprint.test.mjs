@@ -52,6 +52,24 @@ test("bulk import difficulty distribution is enforced independently for each sub
   assert.equal(validateDifficultyDistributionBySubject(rows).valid, true);
 });
 
+test("Wounds to Wings Use of English imports use the approved topic-specific 0/25/55/20 mix", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ medium: 25, hard: 55, very_hard: 20 })) {
+    for (let i = 0; i < count; i++) rows.push({ subject: "Use of English", topic: "Wounds to Wings", difficulty: level });
+  }
+  assert.equal(validateDifficultyDistributionBySubject(rows).valid, true);
+  // The exception is for import validation only; normal CBT mock selection stays 5/20/55/20.
+  assert.deepEqual(getDifficultyTargets(100), { easy: 5, medium: 20, hard: 55, very_hard: 20 });
+});
+
+test("the Wounds to Wings import mix does not apply to unrelated Use of English topics", () => {
+  const rows = [];
+  for (const [level, count] of Object.entries({ medium: 25, hard: 55, very_hard: 20 })) {
+    for (let i = 0; i < count; i++) rows.push({ subject: "Use of English", topic: "General English", difficulty: level });
+  }
+  assert.equal(validateDifficultyDistributionBySubject(rows).valid, false);
+});
+
 test("bulk import rejects a batch that is still dominated by easy and medium questions", () => {
   const rows = [];
   for (const [level, count] of Object.entries({ easy: 15, medium: 20, hard: 10, very_hard: 5 })) {

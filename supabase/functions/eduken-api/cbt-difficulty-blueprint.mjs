@@ -1,6 +1,7 @@
 const DIFFICULTY_ORDER = ["easy", "medium", "hard", "very_hard"];
 const FALLBACK_PRIORITY = ["hard", "medium", "very_hard", "easy"];
 const DIFFICULTY_WEIGHTS = { easy: 5, medium: 20, hard: 55, very_hard: 20 };
+const WOUNDS_TO_WINGS_IMPORT_WEIGHTS = { easy: 0, medium: 25, hard: 55, very_hard: 20 };
 
 export function getDifficultyTargets(total) {
   if (!Number.isInteger(total) || total < 0) throw new TypeError("Question total must be a non-negative integer.");
@@ -66,6 +67,18 @@ export function selectDifficultyBalancedQuestions(available, total, shuffle = it
 }
 
 
+function getTargetsFromWeights(total, weights) {
+  const targets = Object.fromEntries(DIFFICULTY_ORDER.map(level => [level, Math.floor(total * weights[level] / 100)]));
+  let remaining = total - Object.values(targets).reduce((sum, count) => sum + count, 0);
+  const priority = [...DIFFICULTY_ORDER].sort((a, b) => {
+    const remainderA = total * weights[a] % 100;
+    const remainderB = total * weights[b] % 100;
+    return remainderB - remainderA || DIFFICULTY_ORDER.indexOf(a) - DIFFICULTY_ORDER.indexOf(b);
+  });
+  for (let i = 0; i < remaining; i++) targets[priority[i]]++;
+  return targets;
+}
+
 export function validateDifficultyDistributionBySubject(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return { valid: false, errors: [{ code: "empty_batch", message: "Provide at least one question." }] };
@@ -73,10 +86,11 @@ export function validateDifficultyDistributionBySubject(rows) {
   const groups = new Map();
   rows.forEach((row, index) => {
     const subject = String(row?.subject || "").trim();
+    const topic = String(row?.topic || "").trim().toLowerCase();
     const difficulty = String(row?.difficulty || "").trim().toLowerCase();
     if (!subject) return;
     if (!groups.has(subject)) groups.set(subject, []);
-    groups.get(subject).push({ difficulty, row: index + 2 });
+    groups.get(subject).push({ difficulty, topic, row: index + 2 });
   });
   const errors = [];
   for (const [subject, items] of groups) {
@@ -85,7 +99,13 @@ export function validateDifficultyDistributionBySubject(rows) {
       if (Object.hasOwn(actual, item.difficulty)) actual[item.difficulty]++;
       else errors.push({ code: "invalid_difficulty_in_batch", subject, row: item.row, difficulty: item.difficulty });
     }
-    const expected = getDifficultyTargets(items.length);
+    // This book-specific mix is owner-approved and deliberately scoped to its
+    // Use of English topic. It does not change the global mock-selection blueprint.
+    const isWoundsToWingsBatch = subject.toLowerCase() === "use of english" &&
+      items.length > 0 && items.every(item => item.topic === "wounds to wings");
+    const expected = isWoundsToWingsBatch
+      ? getTargetsFromWeights(items.length, WOUNDS_TO_WINGS_IMPORT_WEIGHTS)
+      : getDifficultyTargets(items.length);
     for (const level of DIFFICULTY_ORDER) {
       if (actual[level] !== expected[level]) {
         errors.push({
