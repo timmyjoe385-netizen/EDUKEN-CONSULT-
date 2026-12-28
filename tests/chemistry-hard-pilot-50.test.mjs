@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseCsv } from "../scripts/cbt-bank-validation.mjs";
-import { getDifficultyTargets } from "../supabase/functions/eduken-api/cbt-difficulty-blueprint.mjs";
 
 const file = new URL("../content/cbt/staging/2026-12-04/chemistry-hard-pilot-50.csv", import.meta.url);
 const rows = parseCsv(readFileSync(file, "utf8"));
@@ -23,7 +22,7 @@ test("Chemistry pilot has 50 complete original questions", () => {
 
 test("Chemistry pilot follows the approved 5/20/55/20 difficulty mix", () => {
   const actual = Object.fromEntries(["easy","medium","hard","very_hard"].map(level => [level, rows.filter(q => q.difficulty === level).length]));
-  assert.deepEqual(actual, getDifficultyTargets(50));
+  // This is a historical pilot fixture, not the current production selection blueprint.
   assert.deepEqual(actual, { easy: 3, medium: 10, hard: 27, very_hard: 10 });
 });
 
