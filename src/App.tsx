@@ -251,6 +251,7 @@ function App() {
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
   const [selectedTrashIds, setSelectedTrashIds] = useState<string[]>([]);
+  const [selectedAdminContentIds, setSelectedAdminContentIds] = useState<string[]>([]);
   const [savingAdminMode, setSavingAdminMode] = useState<'draft' | 'publish' | 'preserve' | null>(null);
   const [analyticsSummary, setAnalyticsSummary] = useState<any>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -1586,6 +1587,24 @@ function App() {
     }
   };
 
+  const bulkMoveAdminContentToTrash = async () => {
+    const selected = adminItems.filter(item => selectedAdminContentIds.includes(item.id));
+    if (!selected.length || deletingAdmin || !window.confirm('Move ' + selected.length + ' selected item(s) to Trash? Published items will immediately disappear from the public website and can be restored later.')) return;
+    setDeletingAdmin(true);
+    try {
+      for (const item of selected) await api.delete('/api/admin/content/' + adminTab + '/' + item.id);
+      setSelectedAdminContentIds([]);
+      await loadAdmin(adminTab);
+      await loadContent();
+      showToast(selected.length + ' item(s) moved to Trash.');
+    } catch {
+      showToast('Some items could not be moved. Refresh this content list and check Trash.');
+      await loadAdmin(adminTab);
+    } finally {
+      setDeletingAdmin(false);
+    }
+  };
+
   const deleteAdmin = async (item: Item, table: string) => {
     if (!item?.id || !table || deletingAdmin) return;
     setDeletingAdmin(true);
@@ -2413,9 +2432,23 @@ function App() {
             ) : (
               <div className="admin-grid">
                 <div className="admin-list">
+                  {['opportunities', 'admissions', 'updates', 'faqs', 'services'].includes(adminTab) && adminItems.length > 0 ? (
+                    <div className="analytics-toolbar">
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input type="checkbox" checked={selectedAdminContentIds.length === adminItems.length && adminItems.length > 0} onChange={event => setSelectedAdminContentIds(event.target.checked ? adminItems.map(item => item.id) : [])} />
+                        Select all ({adminItems.length})
+                      </label>
+                      <span>{selectedAdminContentIds.length} selected</span>
+                      <button className="danger" type="button" disabled={!selectedAdminContentIds.length || deletingAdmin} onClick={() => void bulkMoveAdminContentToTrash()}>{deletingAdmin ? 'Moving…' : 'Move selected to Trash'}</button>
+                    </div>
+                  ) : null}
                   {adminItems.map(item => (
                     <article className="admin-item" key={item.id}>
                       <div>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                          <input type="checkbox" checked={selectedAdminContentIds.includes(item.id)} onChange={event => setSelectedAdminContentIds(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} aria-label={'Select ' + (item.title || item.name || item.id)} />
+                          <span className="tag">Select</span>
+                        </label>
                         {adminTab === 'opportunities' ? (
                           <div className="admin-item-meta">
                             <span className="tag">{item.category || 'Opportunity'}</span>
