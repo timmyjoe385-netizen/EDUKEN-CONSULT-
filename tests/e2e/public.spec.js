@@ -2600,3 +2600,23 @@ test('Academy ebook library downloads and claims remain server-authorized and pr
   expect(migration).toContain("values ('eduken-ebooks', 'eduken-ebooks', false, 20971520");
   expect(migration).toContain('unique (user_id, membership_period_id)');
 });
+
+
+test('Guides & Resources directory loads and links to existing EDUKEN destinations', async ({ page }) => {
+  const response = await page.goto('/guides-resources', { waitUntil: 'domcontentloaded' });
+  expect(response, 'Guides & Resources should return a document response').not.toBeNull();
+  expect(response.status(), 'Guides & Resources should return HTTP 200').toBe(200);
+  await expect(page).toHaveTitle(/Guides & Resources/i);
+  await expect(page.getByRole('heading', { level: 1, name: 'Guides & Resources' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admissions & JAMB' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Admission updates and guidance/ })).toHaveAttribute('href', '/admissions');
+  await expect(page.getByRole('link', { name: /JAMB and UTME preparation/ })).toHaveAttribute('href', '/cbt');
+  await expect(page.getByRole('link', { name: /EDUKEN Academy and CBT/ })).toHaveAttribute('href', '/my-eduken');
+  await expect(page.getByRole('link', { name: /Ebook Library/ })).toHaveAttribute('href', '/ebooks');
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveAttribute('href', '/scholarships');
+  await expect(page.getByRole('link', { name: /Jobs and internships/ })).toHaveAttribute('href', '/jobs-internships');
+  await expect(page.getByRole('link', { name: /Frequently asked questions/ })).toHaveAttribute('href', '/faqs');
+  await page.getByRole('textbox', { name: 'Search guides and resources' }).fill('aggregate');
+  await expect(page.getByRole('link', { name: /Admission aggregate calculator/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Scholarships and grants/ })).toHaveCount(0);
+});
