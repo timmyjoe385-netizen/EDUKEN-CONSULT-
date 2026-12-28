@@ -2,6 +2,7 @@ import { formatNigeriaDate } from './lib/date-format';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
 import StudentCentrePanel from './StudentCentrePanel';
+import StudentFlashcards from './StudentFlashcards';
 
 type Attempt = {
   mode: string;
@@ -205,6 +206,7 @@ export default function StudentProgress() {
               );
             })}
           </div>
+          <StudentFlashcards mistakes={mistakes} />
           <section className="student-mistake-notebook" aria-labelledby="student-mistake-notebook-title">
             <div className="student-progress-recent-heading">
               <strong id="student-mistake-notebook-title">Mistake Notebook</strong>
