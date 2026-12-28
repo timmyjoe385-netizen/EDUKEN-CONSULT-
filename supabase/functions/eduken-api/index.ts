@@ -12,6 +12,7 @@ import { normalizeContentDeadline } from "./content-deadline-validation.mjs";
 import { runContentSaveSideEffects } from "./content-save-side-effects.mjs";
 import { parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
+import { parseCbtQuestionCount } from "./cbt-question-count-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
@@ -1041,13 +1042,17 @@ Deno.serve(async (req) => {
       if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
-      const providedHash = req.headers.get("verif-hash") || "";
-      if (!isValidFlutterwaveWebhookSignature(providedHash, webhookHash)) {
+      if (webhookHash.trim().length < 32) {
+        return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
+      }
+      const rawBody = await req.text();
+      if (rawBody.length > 1024 * 1024) return json({ error: "Webhook payload too large." }, 413);
+      if (!await isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)) {
         return json({ error: "Invalid payment provider signature." }, 401);
       }
       let event: any;
-      try { event = await req.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
-      const eventName = String(event?.event || "").trim().toLowerCase();
+      try { event = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook payload." }, 400); }
+      const eventName = String(event?.event || event?.type || "").trim().toLowerCase();
       if (!["charge.completed", "charge.success"].includes(eventName)) return json({ ok: true, ignored: true });
       const transactionId = event?.data?.id;
       if (!(typeof transactionId === "string" || (typeof transactionId === "number" && Number.isFinite(transactionId)))) {
@@ -3495,20 +3500,17 @@ Deno.serve(async (req) => {
       if (!parsed.valid) return json({ error: parsed.error }, 400);
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
+      const activityType = String(body.activityType || "standard");
       const subject = String(body.subject || "").trim().slice(0, 120);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
+      if (!["standard", "daily"].includes(activityType) || (mode === "mock" && activityType !== "standard")) {
+        return json({ error: "Practice activity type is invalid." }, 400);
+      }
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
-      // Enforce the same minimum shown in the student selectors on the server.
-      // Subject practice supports 20–50; mixed mocks support 20–180.
-      const defaultQuestionCount = 40;
-      const maxQuestionCount = mode === "mock" ? 180 : 50;
-      const requestedQuestionCount = body.questionCount === undefined
-        ? defaultQuestionCount
-        : Number(body.questionCount);
-      if (!Number.isInteger(requestedQuestionCount) || requestedQuestionCount < 20 || requestedQuestionCount > maxQuestionCount) {
-        return json({ error: `Question count must be a whole number from 20 to ${maxQuestionCount} for ${mode} mode.` }, 400);
-      }
+      const countValidation = parseCbtQuestionCount(body.questionCount, mode, activityType);
+      if (!countValidation.valid) return json({ error: countValidation.error }, 400);
+      const requestedQuestionCount = countValidation.value;
 
       const rawCombination = Array.isArray(body.subjectCombination) ? body.subjectCombination.map(value => String(value).trim()) : [];
       let chosenSubjects: string[] = [];
@@ -3605,6 +3607,7 @@ Deno.serve(async (req) => {
         attempt_token_hash: await sha256Hex(token),
         user_id: user?.id ?? null,
         mode,
+        activity_type: activityType,
         subject: mode === "mock" ? "Mixed mock" : subject,
         question_snapshot: snapshot,
         total: snapshot.length,
