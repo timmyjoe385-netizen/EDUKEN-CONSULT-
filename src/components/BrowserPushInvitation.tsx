@@ -29,6 +29,7 @@ export default function BrowserPushInvitation() {
 
   useEffect(() => {
     let active = true;
+    let removePushListeners: (() => void) | null = null;
     if (!user?.id || !auth.isGoogleSignedIn()) {
       setVisible(false);
       setReady(false);
@@ -84,7 +85,7 @@ export default function BrowserPushInvitation() {
           }
         }
 
-        return () => {
+        removePushListeners = () => {
           OneSignal.Notifications.removeEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
           OneSignal.Notifications.removeEventListener('permissionChange', onPermissionChange);
           OneSignal.User.PushSubscription.removeEventListener('change', onSubscriptionChange);
@@ -96,7 +97,10 @@ export default function BrowserPushInvitation() {
         }
       });
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+      removePushListeners?.();
+    };
   }, [user?.id]);
 
   const allowNotifications = async () => {
