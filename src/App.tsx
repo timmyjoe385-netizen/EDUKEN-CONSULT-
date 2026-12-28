@@ -1483,16 +1483,32 @@ function App() {
                 : table === 'admissions'
                   ? window.location.origin + '/admissions'
                   : window.location.origin + '/newsroom';
+          const opportunityCategory = String(payload.category || '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+          const opportunityHeading = /scholarship|grant|bursar|funding/i.test(opportunityCategory)
+            ? '🎓 SCHOLARSHIP OPPORTUNITY'
+            : /internship|siwes|industrial training/i.test(opportunityCategory)
+              ? '💼 INTERNSHIP OPPORTUNITY'
+              : /fellowship/i.test(opportunityCategory)
+                ? '🌍 FELLOWSHIP OPPORTUNITY'
+                : /training|course|skillsbuild/i.test(opportunityCategory)
+                  ? '📚 TRAINING OPPORTUNITY'
+                  : /job|employment|vacanc|career/i.test(opportunityCategory)
+                    ? '💼 JOB OPPORTUNITY'
+                    : /competition|contest|challenge/i.test(opportunityCategory)
+                      ? '🏆 COMPETITION'
+                      : /admission|post.?utme|ijmb|jupeb|pre.?degree/i.test(opportunityCategory)
+                        ? '🎓 ADMISSION OPPORTUNITY'
+                        : '📢 OPPORTUNITY UPDATE';
           const heading = table === 'opportunities'
-            ? '📢 OPPORTUNITY UPDATE'
+            ? opportunityHeading
             : table === 'admissions'
               ? '🎓 ADMISSION UPDATE'
               : '📰 EDUKEN UPDATE';
           setShareDraft([
             heading,
             '',
-            title,
-            ...(summary ? [summary, ''] : ['']),
+            '*'+title+'*',
+            ...(summary ? ['ABOUT THIS OPPORTUNITY', summary, ''] : ['']),
             'Read the full details here 👇',
             link,
             '',
