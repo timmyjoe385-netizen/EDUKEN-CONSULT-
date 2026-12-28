@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, GraduationCap, Home, Library, Menu, Monitor, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Crown, GraduationCap, Home, Library, Menu, Monitor, X } from 'lucide-react';
 import './academy-navigation.css';
 
 const ebookCategories = [
@@ -27,6 +27,7 @@ export default function AcademyNavigation() {
       <nav className="academy-nav-desktop" aria-label="Academy navigation">
         <a href="/cbt"><Monitor size={16}/> CBT Dashboard</a>
         <a href="/my-eduken"><GraduationCap size={16}/> My Learning</a>
+        <a href="/my-library#premium-membership"><Crown size={16}/> Premium</a>
         <details className="academy-ebook-menu">
           <summary><BookOpen size={16}/> Ebook Library <ChevronDown size={15}/></summary>
           <div className="academy-ebook-dropdown">{ebookCategories.map(([label, href]) => <a key={label} href={href}>{label}</a>)}</div>
@@ -37,6 +38,7 @@ export default function AcademyNavigation() {
       {open && <nav className="academy-nav-mobile" aria-label="Mobile Academy navigation">
         <a href="/cbt" onClick={() => setOpen(false)}>CBT Dashboard</a>
         <a href="/my-eduken" onClick={() => setOpen(false)}>My Learning & Results</a>
+        <a href="/my-library#premium-membership" onClick={() => setOpen(false)}>Premium Membership & Benefits</a>
         <details>
           <summary><Library size={16}/> Ebook Library <ChevronDown size={15}/></summary>
           {ebookCategories.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
