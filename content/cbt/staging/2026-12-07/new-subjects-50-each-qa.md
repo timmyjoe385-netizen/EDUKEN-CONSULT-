@@ -1,3 +1,11 @@
+## Current release-gate correction — 18 December 2026
+
+The historical CSV split below (3 Easy, 10 Medium, 27 Hard, 10 Very Hard per subject) is accurate for this staged file, but it is **no longer the current import target**. EDUKEN master issue #317 now requires 0 Easy, 13 Medium, 27 Hard and 10 Very Hard for a 50-question subject batch.
+
+This 150-row CRS/Commerce/Principles of Accounts batch is therefore **not import-ready** under the current rule. The existing syllabus coverage remediation document remains in force: do not change these rows automatically. A subject specialist must replace or revise the nine easy items, address the documented syllabus gaps, independently verify answers/explanations, and rerun the structural and duplicate checks. The batch remains draft-only and unimported.
+
+---
+
 # EDUKEN CBT — 50-question new-subject staging batch
 
 Status: **Draft for editorial review only — not imported or published.**

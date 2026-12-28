@@ -1,3 +1,11 @@
+## Current release-gate correction — 18 December 2026
+
+The historical QA results below remain a record of the checks performed on 22 November, but the former 15% / 50% / 35% difficulty target and `easy / moderate / challenging` labels are superseded by EDUKEN master issue #317. The current 50-question import target is **0 Easy, 13 Medium, 27 Hard, 10 Very Hard**, using `medium`, `hard` and `very_hard` labels.
+
+**Current status: NOT READY for import.** The 150-row batch still contains 24 Easy, 75 Moderate and 51 Challenging items, and the labels do not match the current import schema. The CSVs were not changed by this documentation correction. Subject-specialist revision and a fresh full validation are required before even an isolated draft import.
+
+---
+
 # EDUKEN CBT — next 150 question batch QA report
 
 Date: 2026-11-22
