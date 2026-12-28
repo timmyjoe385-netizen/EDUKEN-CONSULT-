@@ -148,3 +148,48 @@ A fresh SELECT-only extraction of all 189 published Biology rows was reviewed at
 ### Source standard
 
 Use the current official JAMB IBASS Biology syllabus as the controlling scope reference: https://ibass.jamb.gov.ng/e-syllabus and the official Biology syllabus PDF: https://ibass.jamb.gov.ng/static/media/Biology.0075e70afd357d7a39ae.pdf. For scientific validation, cross-check each item against established Biology texts or university-level open textbooks; the syllabus alone does not validate an answer key.
+
+
+## Question-level disposition register — tranche 1 (28 of 189)
+
+This tranche is based on a fresh SELECT-only extraction of the first 28 rows returned in topic/ID order. Decisions are provisional editorial dispositions, not scientific sign-off. “Upgrade” means retain the learning objective but strengthen the stem/options; “retain foundation” means keep as prerequisite coverage, not count it as a Hard/Very Hard item. All keys remain subject to specialist verification.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| e0b17682 | Alveolar gas exchange | Medium | Retain foundation | Sound structure-function link and coherent explanation; add a scenario/data interpretation variant elsewhere rather than duplicate this basic objective. |
+| 7a4d37dd | Amniotic egg adaptation | Medium | Retain foundation | Clear land-reproduction adaptation; distractors are broadly relevant enough for a foundation item. |
+| fa3cd6aa | Animal physiology — adaptation | Medium | Upgrade | Correct core idea, but the stem is a one-step recall prompt and three distractors are unrelated; use a swimming/drag comparison or adaptation context. |
+| 29649aeb | Cell biology — mitosis | Medium | Upgrade | Standard stage identification; options are all relevant stages, but the item needs a chromosome/event description or diagram-based reasoning to justify Medium/Hard. |
+| 395aa0e8 | Cell biology — centrioles | Medium | Upgrade | Correct core concept, but unrelated distractors make elimination easy; use spindle-formation or cell-division evidence. |
+| 43e6d57d | Cell biology — plasmolysis | Medium | Retain foundation | Accurate process description and relevant terminology; retain as a prerequisite, with a practical observation item added at higher difficulty. |
+| 4df0dd06 | Cell biology — lysosomes | Medium | Upgrade | Simple organelle-function recall with unrelated distractors; use a cell-cleanup scenario and closer organelle alternatives. |
+| 567a3b01 | Cell biology — nucleus | Easy | Retain foundation | Valid introductory knowledge check; not suitable for the new bank's 0% Easy target without upgrading its cognitive demand. |
+| 6c200f61 | Cell biology — diffusion | Easy | Upgrade | Definition prompt; add a concentration-gradient or experimental interpretation and tighten distractors. |
+| 722ea2a6 | Cell biology — smooth ER | Medium | Upgrade | Single-function recall with unrelated alternatives; test lipid synthesis in a cell or tissue context. |
+| 91739a2a | Cell biology — cell wall | Easy | Retain foundation | Clear foundational plant-cell fact; preserve only if foundation coverage is intentionally needed, otherwise replace with applied cell-wall comparison. |
+| 966b8d00 | Cell biology — cell membrane | Medium | Upgrade | General definition; strengthen with a selective-transport scenario or experimental evidence. |
+| 99adabf3 | Cell biology — chloroplasts | Easy | Retain foundation | Accurate foundational organelle identification; keep as prerequisite content, not as a higher-difficulty item. |
+| a814e7f4 | Cell biology — mitochondrion | Easy | Retain foundation | Accurate foundational respiration fact; higher-level item should assess aerobic respiration evidence or ATP production. |
+| bbf9ffc9 | Cell biology — catalase | Medium | Upgrade | Sound enzyme-function concept; use a practical hydrogen-peroxide experiment and interpret the effect of temperature/pH. |
+| beededf3 | Cell biology — nucleolus | Medium | Upgrade | Correct but narrow structure-function recall; improve distractor plausibility and ask about ribosome assembly. |
+| c843bbed | Cell biology — cell division | Easy | Retain foundation | Clear basic mitosis outcome; not a Hard/Very Hard item. |
+| f7b35ec8 | Cell biology — ribosomes | Easy | Retain foundation | Correct foundational protein-synthesis fact; retain only as baseline coverage. |
+| fe44ec23 | Cell biology — osmosis | Medium | Upgrade | Correct water-potential principle, but alternatives are conspicuously weak; use a plant-cell or tissue experiment with measured outcomes. |
+| 74c0ec45 | Cell division — mitosis | Easy | Upgrade | Stage recall overlaps the metaphase item in this tranche; distinguish the objectives through chromosome movement/diagram interpretation or consolidate. |
+| 1e7e0814 | Classification — taxonomy | Easy | Retain foundation | Correct hierarchy knowledge; strengthen elsewhere with classification of a specimen or taxonomic comparison. |
+| 4764681e | Classification — vertebrates | Easy | Retain foundation | Relevant group characteristics; add a life-cycle/specimen comparison for higher demand. |
+| fae6d347 | Classification — vertebrates | Easy | Retain foundation | Defining mammalian feature is valid; consider combining with comparative classification in a higher-level item. |
+| e5bed99d | Coordination — hormones | Easy | Upgrade | Direct hormone recall; use a blood-glucose response or feedback scenario with plausible endocrine distractors. |
+| a218a8c5 | Digestion — bile salts | Medium | Retain foundation | Correct mechanism and explanation; retain as foundation, with a fat-digestion experiment for higher cognitive demand. |
+| 2f72a654 | Genetics — dihybrid ratio | Medium | Upgrade | Correct under stated assumptions; add genotype/phenotype data or require inference rather than recalling the ratio. |
+| 6c0beffc | Disease — malaria transmission | Easy | Retain foundation | Accurate public-health knowledge; could be upgraded through vector-control or transmission-data interpretation. |
+| 012d4acb | Ecology — secondary succession | Medium | Retain foundation | Clear ecological distinction and adequate explanation; use a post-disturbance sequence/data item for higher demand. |
+| 19d1bae1 | Ecology — plant adaptation | Easy | Upgrade | Simple recall with obvious alternatives; place in a dry-habitat scenario and compare water-loss adaptations. |
+| 1ab3c44f | Ecology — energy flow | Medium | Upgrade | Ten-percent rule is useful, but currently asks direct recall; provide trophic-level energy values and require calculation. |
+
+### Tranche 1 summary
+
+- **28 items screened** in this tranche; the next tranche must continue from the remaining rows without repeating these IDs.
+- Provisional dispositions: **14 retain foundation / 14 upgrade**; **0 marked replace** in this tranche.
+- No key changes or production writes were made. No item is certified for publication by this editorial screen.
+- A full row-level register still requires the remaining 161 items, followed by independent specialist verification and the separate difficulty/answer-position redesign.
