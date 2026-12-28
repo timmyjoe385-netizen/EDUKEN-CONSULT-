@@ -37,9 +37,9 @@ jobs:
 
   deploy-preview:
     if: github.event_name == 'pull_request'
-    # Every PR deploys to the same isolated Worker. Serialize deployments so
-    # concurrent asset-manifest updates cannot leave a Worker pointing at a
-    # missing or stale hashed chunk.
+    # Serialize preview deployments. Most PRs use commit-isolated Workers.
+    # PR #384 uses the stable preview Worker because its OneSignal app restricts
+    # push registration to the exact configured preview origin.
     concurrency:
       group: eduken-cloudflare-preview
       cancel-in-progress: false
@@ -63,11 +63,21 @@ jobs:
           VITE_SUPABASE_URL: https://wpktzogarfqrgkirzdpy.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_1M8EMlYF_U0hpVvtWurNSg_pO_ZwUSB
           VITE_ENABLE_TEST_WRITES: 'true'
-      - name: Set commit-isolated preview Worker name
+      - name: Select preview Worker name
         id: preview
-        run: echo "worker_name=${GITHUB_SHA::8}-eduken-consult" >> "$GITHUB_OUTPUT"
-      - name: Deploy commit-isolated preview Worker
-        run: npx wrangler deploy --env preview --name "${{ steps.preview.outputs.worker_name }}"
+        run: |
+          if [[ "${{ github.event.pull_request.number }}" == "384" ]]; then
+            echo "worker_name=eduken-consult-preview" >> "$GITHUB_OUTPUT"
+          else
+            echo "worker_name=${GITHUB_SHA::8}-eduken-consult" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy preview Worker
+        run: |
+          if [[ "${{ github.event.pull_request.number }}" == "384" ]]; then
+            npx wrangler deploy --env preview
+          else
+            npx wrangler deploy --env preview --name "${{ steps.preview.outputs.worker_name }}"
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 6c2433e899d3005cdf82b8eaa98de61f
