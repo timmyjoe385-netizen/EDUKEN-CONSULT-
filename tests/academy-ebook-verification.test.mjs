@@ -64,6 +64,12 @@ assert.match(library, /One eligible complimentary ebook per active paid period/)
 assert.match(library, /Permanent access to every ebook you claim or purchase/);
 assert.doesNotMatch(library, /₦1,500 for 30 days/);
 assert.match(libraryCss, /academy-library-premium-upgrade/);
+
+assert.match(library, /100-question practice tests/);
+assert.match(library, /Two full 180-question mock exams each month/);
+assert.match(library, /Standard performance analysis and subject feedback for every student/);
+assert.match(libraryCss, /academy-library-free-summary/);
+
 assert.match(libraryCss, /\.ebook-premium-options button\.selected/);
 
 console.log("EDUKEN Academy Premium library regression checks passed.");
