@@ -2032,6 +2032,7 @@ function App() {
     // Invalidate any slower request from the section we just left.
     adminLoadSequence.current += 1;
     setAdminTab(tab);
+    setSelectedAdminContentIds([]);
     setAdminNavOpen(false);
     setForm({});
     if (tab === 'analytics') loadAnalytics();
