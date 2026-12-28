@@ -224,11 +224,11 @@ const toService = (x: any) => ({ ...x });
 
 async function publicContent() {
   const [a, b, c, d, e] = await Promise.all([
-    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
+    db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).is("deleted_at", null).order("created_at", { ascending: false }).limit(100),
   ]);
   const err = [a,b,c,d,e].find(x => x.error)?.error;
   if (err) throw err;
@@ -491,16 +491,16 @@ async function notifyEditorialSubscribers(table: "admissions" | "updates", item:
 
 async function adminList(table: string) {
   if (!CONTENT_TABLES.has(table)) throw new Error("Unknown content type.");
-  const { data, error } = await db.from(table).select("*").order("created_at", { ascending: false }).limit(100);
+  const { data, error } = await db.from(table).select("*").is("deleted_at", null).order("created_at", { ascending: false }).limit(100);
   if (error) throw error;
   return data ?? [];
 }
 
 async function aiAnswer(question: string) {
   const [o, a, u] = await Promise.all([
-    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).limit(40),
-    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).limit(30),
-    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).limit(30),
+    db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(40),
+    db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
+    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
   ]);
   const context = JSON.stringify({ opportunities: o.data ?? [], admissions: a.data ?? [], updates: u.data ?? [] });
   const key = Deno.env.get("OPENAI_API_KEY");
@@ -2194,7 +2194,7 @@ Deno.serve(async (req) => {
       }
       const tokenHash = await sha256Hex(checkoutToken);
       const { data: request, error: requestError } = await db.from("service_requests")
-        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item)")
+        .select("id,user_id,service_id,reference_number,email,status,quantity,checkout_token_hash,services(name,price,is_published,is_available,is_catalog_item,deleted_at)")
         .eq("id", serviceRequestId).eq("checkout_token_hash", tokenHash).maybeSingle();
       if (requestError) throw requestError;
       if (!request) return json({ error: "Checkout session is invalid or expired. Contact EDUKEN CONSULT with your request reference." }, 404);
@@ -2205,7 +2205,7 @@ Deno.serve(async (req) => {
         return json({ error: "The saved service quantity is invalid. Please contact EDUKEN CONSULT.", code: "INVALID_SERVICE_QUANTITY" }, 409);
       }
       const trustedAmount = Number(service?.price) * quantity;
-      if (!service || !service.is_published || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
+      if (!service || !service.is_published || service.deleted_at || service.is_available === false || !Number.isFinite(trustedAmount) || trustedAmount <= 0) {
         return json({ error: "This service does not have a confirmed online price. Please contact EDUKEN CONSULT for a quote." }, 409);
       }
       const { data: paidPayment, error: paidLookupError } = await db.from("payments")
@@ -4066,6 +4066,35 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    const adminTrash = path.match(/^\/api\/admin\/trash(?:\/([^/]+)\/([^/]+))?$/);
+    if (adminTrash) {
+      await requireAdmin(req);
+      const table = adminTrash[1];
+      const id = adminTrash[2];
+      if (req.method === "GET" && !table) {
+        const results = await Promise.all([...CONTENT_TABLES].map(async (contentTable) => {
+          const { data, error } = await db.from(contentTable).select("*").not("deleted_at", "is", null).order("deleted_at", { ascending: false }).limit(200);
+          if (error) throw error;
+          return (data || []).map((item: any) => ({ ...item, content_type: contentTable }));
+        }));
+        return json({ items: results.flat().sort((a: any, b: any) => String(b.deleted_at).localeCompare(String(a.deleted_at))) });
+      }
+      if (!table || !id || !CONTENT_TABLES.has(table)) return json({ error: "Invalid trash item." }, 400);
+      if (req.method === "PUT") {
+        const { data, error } = await db.from(table).update({ deleted_at: null }).eq("id", id).not("deleted_at", "is", null).select("id,is_published").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Trashed item not found." }, 404);
+        return json({ ok: true, restored: true, is_published: Boolean(data.is_published) });
+      }
+      if (req.method === "DELETE") {
+        const { data, error } = await db.from(table).delete().eq("id", id).not("deleted_at", "is", null).select("id").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "Trashed item not found." }, 404);
+        return json({ ok: true, permanently_deleted: true });
+      }
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     const adminContent = path.match(/^\/api\/admin\/content\/([^/]+)(?:\/([^/]+))?$/);
     if (adminContent) {
       await requireAdmin(req);
@@ -4202,9 +4231,10 @@ Deno.serve(async (req) => {
         return json({ ok: true, ...(warnings.length ? { warnings } : {}) });
       }
       if (req.method === "DELETE" && id) {
-        const { error } = await db.from(table).delete().eq("id", id);
+        const { data, error } = await db.from(table).update({ deleted_at: new Date().toISOString() }).eq("id", id).is("deleted_at", null).select("id").maybeSingle();
         if (error) throw error;
-        return json({ ok: true });
+        if (!data) return json({ error: "Content item not found or already in Trash." }, 404);
+        return json({ ok: true, moved_to_trash: true });
       }
     }
 
