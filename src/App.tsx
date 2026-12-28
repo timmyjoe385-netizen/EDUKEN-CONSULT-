@@ -247,6 +247,9 @@ function App() {
   };
   const [deleteTarget, setDeleteTarget] = useState<{ item: Item; table: string } | null>(null);
   const [deletingAdmin, setDeletingAdmin] = useState(false);
+  const [adminTrashItems, setAdminTrashItems] = useState<Item[]>([]);
+  const [trashLoading, setTrashLoading] = useState(false);
+  const [trashBusyId, setTrashBusyId] = useState<string | null>(null);
   const [savingAdminMode, setSavingAdminMode] = useState<'draft' | 'publish' | 'preserve' | null>(null);
   const [analyticsSummary, setAnalyticsSummary] = useState<any>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
@@ -1504,6 +1507,49 @@ function App() {
     }
   };
 
+  const loadTrash = async () => {
+    setTrashLoading(true);
+    try {
+      const response = await api.get('/api/admin/trash');
+      setAdminTrashItems(response.data.items || []);
+    } catch {
+      showToast('Trash could not be loaded. Please try again.');
+    } finally {
+      setTrashLoading(false);
+    }
+  };
+
+  const restoreTrashItem = async (item: Item) => {
+    if (!item?.id || !item.content_type || trashBusyId) return;
+    setTrashBusyId(item.id);
+    try {
+      await api.put('/api/admin/trash/' + item.content_type + '/' + item.id, {});
+      await loadTrash();
+      await loadAdmin(item.content_type);
+      await loadContent();
+      showToast(item.is_published ? 'Published item restored to the public website.' : 'Draft restored to your content manager.');
+    } catch {
+      showToast('Could not restore this item.');
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
+  const permanentlyDeleteTrashItem = async (item: Item) => {
+    if (!item?.id || !item.content_type || trashBusyId) return;
+    if (!window.confirm('Permanently delete this item? This cannot be undone.')) return;
+    setTrashBusyId(item.id);
+    try {
+      await api.delete('/api/admin/trash/' + item.content_type + '/' + item.id);
+      await loadTrash();
+      showToast('Item permanently deleted.');
+    } catch {
+      showToast('Could not permanently delete this item.');
+    } finally {
+      setTrashBusyId(null);
+    }
+  };
+
   const deleteAdmin = async (item: Item, table: string) => {
     if (!item?.id || !table || deletingAdmin) return;
     setDeletingAdmin(true);
@@ -1936,6 +1982,7 @@ function App() {
     if (tab === 'analytics') loadAnalytics();
     else if (tab === 'system-settings') loadSystemSettings();
     else if (tab === 'system-health') loadSystemHealth();
+    else if (tab === 'trash') loadTrash();
     else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
   };
 
@@ -1977,11 +2024,11 @@ function App() {
         {deleteTarget && (
           <div className="admin-confirm-backdrop">
             <section className="admin-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-delete-title" aria-describedby="admin-delete-description">
-              <h2 id="admin-delete-title">Delete this item?</h2>
-              <p id="admin-delete-description">This will permanently delete <strong>{deleteTarget.item.title || deleteTarget.item.school || deleteTarget.item.question || deleteTarget.item.name || deleteTarget.item.id}</strong>. This action cannot be undone.</p>
+              <h2 id="admin-delete-title">Move this item to Trash?</h2>
+              <p id="admin-delete-description"><strong>{deleteTarget.item.title || deleteTarget.item.school || deleteTarget.item.question || deleteTarget.item.name || deleteTarget.item.id}</strong> will be hidden from the public website if published. You can restore it later from Trash.</p>
               <div className="admin-confirm-actions">
                 <button type="button" className="secondary" disabled={deletingAdmin} onClick={() => setDeleteTarget(null)}>Cancel</button>
-                <button type="button" className="danger" disabled={deletingAdmin} onClick={() => deleteAdmin(deleteTarget.item, deleteTarget.table)}>{deletingAdmin ? 'Deleting…' : 'Delete permanently'}</button>
+                <button type="button" className="danger" disabled={deletingAdmin} onClick={() => deleteAdmin(deleteTarget.item, deleteTarget.table)}>{deletingAdmin ? 'Moving…' : 'Move to Trash'}</button>
               </div>
             </section>
           </div>
@@ -2024,7 +2071,7 @@ function App() {
               <LayoutDashboard size={17} /><span>Overview</span>
             </button>
             {[
-              { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs'] },
+              { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs', 'trash'] },
               { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
               { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions'] },
               { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
@@ -2047,7 +2094,7 @@ function App() {
             <div className="admin-title">
               <div>
                 <span className="kicker">EDUKEN CONSULT</span>
-                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
+                <h1>{adminTab === 'overview' ? 'Dashboard Overview' : adminTab === 'quick-drafts' ? 'Quick Draft Inbox' : adminTab === 'analytics' ? 'Analytics & Insights' : adminTab === 'system-settings' ? 'Manage System' : adminTab === 'system-health' ? 'System Health' : adminTab === 'cbt-questions' ? 'CBT Question Bank' : adminTab === 'cbt-monitoring' ? 'CBT Monitoring' : adminTab === 'weekly-recognition' ? 'Weekly CBT Recognition' : adminTab === 'trash' ? 'Trash / Recycle Bin' : adminTab === 'payments' ? 'Payment records' : adminTab[0].toUpperCase() + adminTab.slice(1) + ' Manager'}</h1>
               </div>
               {adminTab !== 'quick-drafts' && adminTab !== 'consultations' && adminTab !== 'service-requests' && adminTab !== 'payments' && adminTab !== 'analytics' && adminTab !== 'system-settings' && adminTab !== 'system-health' && adminTab !== 'cbt-monitoring' && adminTab !== 'weekly-recognition' && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -2100,6 +2147,29 @@ function App() {
               </section>
             ) : adminTab === 'quick-drafts' ? (
               <Suspense fallback={<SectionLoading />}><QuickDraftInbox onNavigate={selectAdminTab} /></Suspense>
+            ) : adminTab === 'trash' ? (
+              <section className="analytics-panel" aria-label="Trashed content">
+                <div className="analytics-toolbar">
+                  <div><span className="tag">ADMIN ONLY · RECOVERABLE CONTENT</span><p>Items here are hidden from the public website. Restore returns each item to its previous draft or published state.</p></div>
+                  <button className="secondary" type="button" onClick={() => void loadTrash()} disabled={trashLoading}>{trashLoading ? 'Refreshing…' : '↻ Refresh'}</button>
+                </div>
+                {trashLoading ? <div className="admin-empty">Loading Trash…</div> : adminTrashItems.length ? (
+                  <div className="system-settings-list">
+                    {adminTrashItems.map(item => (
+                      <article className="system-setting-row" key={item.content_type + ':' + item.id}>
+                        <span className="system-setting-copy">
+                          <b>{item.title || item.school || item.question || item.name || item.id}</b>
+                          <small>{String(item.content_type).toUpperCase()} · {item.is_published ? 'Was published' : 'Draft'} · Moved to Trash: {item.deleted_at ? formatNigeriaDate(item.deleted_at) : '—'}</small>
+                        </span>
+                        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button className="secondary" type="button" disabled={trashBusyId === item.id} onClick={() => void restoreTrashItem(item)}>{trashBusyId === item.id ? 'Working…' : 'Restore'}</button>
+                          <button className="danger" type="button" disabled={trashBusyId === item.id} onClick={() => void permanentlyDeleteTrashItem(item)}>Delete forever</button>
+                        </span>
+                      </article>
+                    ))}
+                  </div>
+                ) : <div className="admin-empty">Trash is empty. Deleted content will appear here.</div>}
+              </section>
             ) : adminTab === 'cbt-monitoring' ? (
               <Suspense fallback={<SectionLoading />}><CbtMonitoringAdmin /></Suspense>
             ) : adminTab === 'weekly-recognition' ? (
