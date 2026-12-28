@@ -500,7 +500,7 @@ async function aiAnswer(question: string) {
   const [o, a, u] = await Promise.all([
     db.from("opportunities").select("title,category,description,organization,location,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(40),
     db.from("admissions").select("title,school,programme,category,description,deadline,application_url,official_source,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
-    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).limit(30),
+    db.from("updates").select("title,category,content,source,source_url,created_at").eq("is_published", true).is("deleted_at", null).limit(30),
   ]);
   const context = JSON.stringify({ opportunities: o.data ?? [], admissions: a.data ?? [], updates: u.data ?? [] });
   const key = Deno.env.get("OPENAI_API_KEY");
