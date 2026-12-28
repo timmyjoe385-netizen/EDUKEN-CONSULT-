@@ -417,6 +417,22 @@ Deno.serve(async (req: Request) => {
       return json({ ebooks: data || [] });
     }
 
+    if (req.method === "POST" && path === "/admin/ebooks/review-url") {
+      await requireAdmin(req);
+      const body = await req.json();
+      const id = String(body?.ebook_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Choose a valid ebook." }, 400);
+      const { data: ebook, error: ebookError } = await db.from("ebook_products")
+        .select("id,title,storage_path").eq("id", id).maybeSingle();
+      if (ebookError) throw ebookError;
+      if (!ebook || !String(ebook.storage_path || "").startsWith("catalog/") || !String(ebook.storage_path || "").endsWith(".pdf")) {
+        return json({ error: "The private PDF for this ebook could not be found." }, 404);
+      }
+      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(ebook.storage_path, 120);
+      if (signedError) throw signedError;
+      return json({ preview_url: signed.signedUrl, expires_in: 120, title: ebook.title });
+    }
+
     if (req.method === "POST" && path === "/admin/ebooks/upload-url") {
       const admin = await requireAdmin(req);
       const body = await req.json();
