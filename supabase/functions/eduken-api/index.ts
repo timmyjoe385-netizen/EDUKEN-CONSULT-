@@ -4069,7 +4069,7 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/attempts" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_attempts")
-        .select("mode,subject,score,total,submitted_at,duration_seconds")
+        .select("mode,activity_type,subject,score,total,submitted_at,duration_seconds")
         .eq("user_id", user.id)
         .order("submitted_at", { ascending: false })
         .limit(20);
