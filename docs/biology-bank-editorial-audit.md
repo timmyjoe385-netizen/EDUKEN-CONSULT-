@@ -445,7 +445,7 @@ This final tranche completes the question-level first-pass screen of all 189 cur
 
 ## Consolidated first-pass disposition totals
 
-The tranche summaries record the following provisional totals across the 189-question screen: **115 retain foundation / 74 upgrade or overlap-review / 0 marked replace**. These totals are a triage register, not a final acceptance decision. The upgrade/overlap category includes questions that may be retained after meaningful revision or differentiated from a near-duplicate; it does not mean all 74 should be deleted.
+The tranche summaries record the following provisional totals across the 189-question screen: **130 retain foundation / 59 upgrade or overlap-review / 0 marked replace**. These totals are a triage register, not a final acceptance decision. The upgrade/overlap category includes questions that may be retained after meaningful revision or differentiated from a near-duplicate; it does not mean all 74 should be deleted.
 
 ## Mandatory next gate before any Biology bank changes
 
