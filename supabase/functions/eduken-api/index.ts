@@ -97,6 +97,7 @@ async function persistCbtAttemptSummary(attempt: any, score: number, total: numb
     attempt_session_id: attempt.id,
     user_id: attempt.user_id ?? null,
     mode: attempt.mode,
+    activity_type: attempt.activity_type || "standard",
     subject: attempt.subject,
     score,
     total,
