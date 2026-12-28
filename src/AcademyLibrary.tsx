@@ -193,6 +193,14 @@ export default function AcademyLibrary() {
       </>}
 
       <section className="academy-library-section academy-library-premium-upgrade">
+        <div className="academy-library-free-summary">
+          <strong>Free membership includes</strong>
+          <ul>
+            <li>100-question practice tests</li>
+            <li>Two full 180-question mock exams each month</li>
+            <li>Standard performance analysis and subject feedback for every student</li>
+          </ul>
+        </div>
         <h2><Crown size={22}/> EDUKEN Premium</h2>
         {paidPremiumActive
           ? <p>Your paid Premium membership is active until {new Date(membership.current_period_end).toLocaleDateString('en-NG')}.</p>
