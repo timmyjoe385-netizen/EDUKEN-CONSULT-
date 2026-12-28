@@ -103,7 +103,7 @@ export default function OpportunitiesPage({ opportunities, loading }: { opportun
           <h3>{item.title}</h3><p>{item.description||item.content||'Open the official provider details to review this opportunity.'}</p>
           {item.eligibility?<p><b>Eligibility:</b> {item.eligibility}</p>:null}
           {item.benefits?<p><b>Benefits:</b> {item.benefits}</p>:null}
-          <div className="opp-foot"><span>Deadline: {item.deadline||'See official details'}</span>{item.application_url||item.link||item.sourceUrl?<a href={item.application_url||item.link||item.sourceUrl} target="_blank" rel="noreferrer">Official details <ArrowRight size={14}/></a>:<span>Confirm application details with provider</span>}</div>
+          <div className="opp-foot"><span>Deadline: {item.deadline||'See official details'}</span>{item.application_url||item.link?<a href={item.application_url||item.link} target="_blank" rel="noreferrer" aria-label={`Apply now: ${item.title}`}>Apply Now <ArrowRight size={14}/></a>:<span>Application link unavailable — check official details</span>}</div>
         </article>)}
       </div>
     </section>
