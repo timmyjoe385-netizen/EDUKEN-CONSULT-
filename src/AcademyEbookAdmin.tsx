@@ -108,9 +108,9 @@ export default function AcademyEbookAdmin() {
       if (!result?.preview_url) throw new Error('A secure PDF review link could not be created.');
       setPreviewLinks(current => ({
         ...current,
-        [ebook.id]: { url: result.preview_url, expiresAt: Date.now() + Number(result.expires_in || 120) * 1000 },
+        [ebook.id]: { url: result.preview_url, expiresAt: Date.now() + Number(result.expires_in || 1200) * 1000 },
       }));
-      setMessage('A private PDF review link is ready. It expires in two minutes.');
+      setMessage('A private PDF review link is ready. It expires in 20 minutes.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The private PDF could not be opened for review.');
     } finally { setPreviewBusyId(''); }
