@@ -452,6 +452,27 @@ const workerRequest = async (path: string): Promise<any> => {
   return { data };
 };
 
+const workerPost = async (path: string, body: any): Promise<any> => {
+  const session = await validSession();
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
+  const response = await fetch(path, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body ?? {}),
+    cache: 'no-store',
+  });
+  const text = await response.text();
+  let data: any = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return { data };
+};
+
+export const workerApi = {
+  post: workerPost,
+};
+
 export const analyticsApi = {
   summary: (days = 30) => workerRequest('/api/analytics/summary?days=' + encodeURIComponent(String(days))),
 };
