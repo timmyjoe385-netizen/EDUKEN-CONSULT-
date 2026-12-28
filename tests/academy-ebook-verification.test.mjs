@@ -35,3 +35,21 @@ assert.match(admin, /verification_status !== 'verified'/);
 assert.match(api, /verifyEbook:.*\/admin\/ebooks\/verify/);
 
 console.log("EDUKEN ebook verification gate regression checks passed.");
+
+const library = readFileSync("src/AcademyLibrary.tsx", "utf8");
+const libraryCss = readFileSync("src/academy-library.css", "utf8");
+
+assert.match(library, /months: 1 as const, label: '1 month', price: 1000/);
+assert.match(library, /months: 3 as const, label: '3 months', price: 2500/);
+assert.match(library, /months: 6 as const, label: '6 months', price: 4500/);
+assert.match(library, /months: 12 as const, label: '12 months', price: 7500/);
+assert.match(library, /academyApi\.claimTrial\(\)/);
+assert.match(library, /duration_months: premiumDuration/);
+assert.match(library, /The trial does not include the complimentary ebook claim/);
+assert.match(library, /One eligible complimentary ebook per active paid period/);
+assert.match(library, /Permanent access to every ebook you claim or purchase/);
+assert.doesNotMatch(library, /₦1,500 for 30 days/);
+assert.match(libraryCss, /academy-library-premium-upgrade/);
+assert.match(libraryCss, /\.ebook-premium-options button\.selected/);
+
+console.log("EDUKEN Academy Premium library regression checks passed.");
