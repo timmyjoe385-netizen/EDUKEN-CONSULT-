@@ -416,3 +416,44 @@ This tranche adds 30 further unique questions from the published Biology bank. A
 - Provisional dispositions: **21 retain foundation / 9 upgrade or overlap-review**; none marked replace.
 - Repeated concepts remain concentrated in xylem transport, guard-cell control, photolysis/oxygen release, phloem translocation and placental exchange. Differentiate these by tested learning objective rather than changing correct keys or mechanically deleting questions.
 - No production records, answer keys, option ordering or difficulty labels were changed. Independent subject-specialist verification remains mandatory.
+
+
+## Question-level disposition register — final tranche (11 additional items; 189 of 189 screened)
+
+This final tranche completes the question-level first-pass screen of all 189 currently published Biology questions. The dispositions below are editorial triage only and are not expert sign-off or permission to alter production data.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| 76841068 | Reproduction — pollen tube | Medium | Retain foundation | Correct pollen-tube growth direction towards the ovule; retain as a clear sequence/anatomy item. |
+| 7815e526 | Reproduction — flowering-plant fertilisation | Medium | Retain foundation | Correct fusion of male gamete and egg cell; retain as foundational process knowledge. |
+| fbb5221d | Reproduction — ovule development | Medium | Retain foundation | Correct post-fertilisation development of ovule into seed; retain, and pair with ovary-to-fruit development if desired. |
+| c98c8a65 | Animal reproduction — incomplete metamorphosis | Medium | Retain foundation | Correct egg–nymph–adult sequence for grasshopper; retain as a distinct insect-development item. |
+| 40fd2ff2 | Plant reproduction — self-pollination | Easy | Retain foundation | Correct definition includes transfer within the same flower or between flowers on the same plant; retain as foundational terminology. |
+| ebca6a8f | Excretion — selective reabsorption | Medium | Retain foundation | Correct proximal convoluted tubule location and explanation; retain as a useful nephron-process item. |
+| a07b9564 | Human reproduction — sperm acrosome | Medium | Retain foundation | Correct role of acrosomal enzymes in penetrating egg coverings; retain as a distinct fertilisation mechanism item. |
+| 3eaff81c | Transport in animals — heart anatomy | Easy | Retain foundation | Correct four-chamber structure; retain as basic cardiovascular anatomy. |
+| b4b01618 | Transport in animals — red blood cells | Easy | Upgrade | Correct oxygen-transport function, but distractors are implausible; improve with haemoglobin, biconcave shape or gas-transport context. |
+| bcbbe624 | Transport in plants — xylem | Easy | Upgrade / overlap review | Repeats root-to-shoot water/mineral transport already tested by a022805d and f5624f31; differentiate through vessel adaptation, cohesion-tension or water-potential reasoning. |
+| e3bc8d75 | Evolution — vestigial structures | Medium | Retain foundation | Correct interpretation of reduced whale pelvic bones as remnants of ancestral structures; retain as an evidence-of-evolution item. |
+
+### Final tranche summary
+
+- 11 additional unique items screened; the first-pass register now covers **all 189 of 189** published Biology questions.
+- Provisional dispositions in this tranche: **9 retain foundation / 2 upgrade or overlap-review**; none marked replace.
+- The complete first-pass screen did not identify a confirmed incorrect answer key. This does not establish scientific correctness: every stem, option set, key and explanation still requires independent Biology specialist verification before import or release.
+- No production records, answer keys, option order or difficulty labels were changed.
+
+## Consolidated first-pass disposition totals
+
+The tranche summaries record the following provisional totals across the 189-question screen: **115 retain foundation / 74 upgrade or overlap-review / 0 marked replace**. These totals are a triage register, not a final acceptance decision. The upgrade/overlap category includes questions that may be retained after meaningful revision or differentiated from a near-duplicate; it does not mean all 74 should be deleted.
+
+## Mandatory next gate before any Biology bank changes
+
+1. Independent Biology subject-specialist review of all 189 stems, four options, stored keys and explanations.
+2. Verify each question against the current JAMB IBASS Biology objectives, not topic-label keywords alone.
+3. Resolve near-duplicate clusters by learning objective; preserve distinct valid skills.
+4. Rewrite weak distractors and convert suitable recall items into data, experiment, diagram and multi-step application questions.
+5. Draft the 11 additional questions only after the gap map and specialist review are complete.
+6. Rebalance difficulty to the approved 0% Easy / 25% Medium / 55% Hard / 20% Very Hard target for a 200-question subject bank. Do not simply relabel existing easy/medium questions.
+7. Rebalance correct-option positions only after answer-key verification, by reordering options and remapping keys without changing the correct scientific answer.
+8. Run structural, duplicate, syllabus, key-consistency and difficulty preflight on a separate staging batch; obtain explicit approval before any production import.
