@@ -26,7 +26,7 @@ assert.notEqual(reviewUrlStart, -1, "admin-only PDF review URL route must exist"
 assert.notEqual(uploadUrlStart, -1, "secure upload URL route must remain available");
 const reviewUrlRoute = handler.slice(reviewUrlStart, uploadUrlStart);
 assert.match(reviewUrlRoute, /await requireAdmin\(req\)/);
-assert.match(reviewUrlRoute, /createSignedUrl\(ebook\.storage_path, 120\)/);
+assert.match(reviewUrlRoute, /createSignedUrl\\(ebook\\.storage_path, 1200\\)/);
 assert.match(reviewUrlRoute, /preview_url: signed\.signedUrl/);
 assert.match(admin, /previewPdf/);
 assert.match(admin, /Generate private PDF review link/);
