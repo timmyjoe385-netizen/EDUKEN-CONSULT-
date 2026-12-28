@@ -201,13 +201,15 @@ const ANALYTICS_EVENTS = new Set([
 ]);
 const ANALYTICS_ADMIN_EMAILS = new Set(["timmyjoe385@gmail.com", "edukenconsult00@gmail.com"]);
 
-async function isAnalyticsAdmin(request) {
+async function isAnalyticsAdmin(request, env) {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return false;
   try {
-    const response = await fetch("https://pphxltbkwygqjtjgkhxu.supabase.co/auth/v1/user", {
+    const authUrl = String(env.SUPABASE_AUTH_URL || "https://pphxltbkwygqjtjgkhxu.supabase.co").replace(/\/+$/, "");
+    const publishableKey = String(env.SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY);
+    const response = await fetch(authUrl + "/auth/v1/user", {
       headers: {
-        apikey: SUPABASE_PUBLISHABLE_KEY,
+        apikey: publishableKey,
         Authorization: "Bearer " + token,
       },
     });
@@ -249,16 +251,17 @@ async function recordAnalyticsEvent(request, env) {
   // Enforce route sanitization server-side; never trust the browser to remove
   // OAuth credentials, arbitrary query strings, or unrecognised URL fragments.
   const rawPath = clean(body.path || "/", 240);
-  const hasSafeShape = rawPath === "/" || (rawPath.startsWith("/#") && /^[a-zA-Z0-9/_-]{1,180}$/.test(rawPath.slice(2)));
-  let path = "/";
-  if (hasSafeShape) {
-    const hash = rawPath.startsWith("/#") ? rawPath.slice(2) : "";
-    const safeSections = new Set(["opportunities", "admissions", "updates", "faqs", "services", "contact", "about"]);
-    if (!hash) path = "/";
-    else if (safeSections.has(hash)) path = "/#" + hash;
+  const [rawRoute, rawHash] = rawPath.split("#", 2);
+  const routePath = (rawRoute || "/").split("?", 1)[0] || "/";
+  const safePagePaths = new Set(["/", "/admissions", "/opportunities", "/scholarships", "/jobs-internships", "/school-updates", "/education-news", "/jamb-news", "/newsroom", "/services", "/cbt", "/aggregate-calculator", "/faqs"]);
+  const safeSections = new Set(["opportunities", "admissions", "updates", "faqs", "services", "contact", "about"]);
+  let path = safePagePaths.has(routePath) ? routePath : "/";
+  const hash = String(rawHash || "").split("?", 1)[0];
+  if (hash && /^[a-zA-Z0-9/_-]{1,180}$/.test(hash)) {
+    if (safeSections.has(hash)) path = (safePagePaths.has(routePath) ? routePath : "/") + "#" + hash;
     else if (hash.startsWith("opportunity/")) {
       const slug = hash.slice("opportunity/".length);
-      if (/^[a-zA-Z0-9_-]{1,160}$/.test(slug)) path = "/#opportunity/" + slug;
+      if (/^[a-zA-Z0-9_-]{1,160}$/.test(slug)) path = (safePagePaths.has(routePath) ? routePath : "/") + "#opportunity/" + slug;
     }
   }
   const pageTitle = clean(body.pageTitle, 120);
@@ -289,7 +292,7 @@ async function recordAnalyticsEvent(request, env) {
 
 async function analyticsSummary(request, env) {
   if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  if (!(await isAnalyticsAdmin(request))) return json({ error: "Administrator access required." }, 403);
+  if (!(await isAnalyticsAdmin(request, env))) return json({ error: "Administrator access required." }, 403);
   if (!env.ANALYTICS_DB) return json({ error: "Analytics storage is not configured." }, 503);
   const url = new URL(request.url);
   const parsedDays = Number(url.searchParams.get("days") || 30);

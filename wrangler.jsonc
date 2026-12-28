@@ -36,6 +36,10 @@
     "preview": {
       "name": "eduken-consult-preview",
       "workers_dev": true,
+      "vars": {
+        "SUPABASE_AUTH_URL": "https://wpktzogarfqrgkirzdpy.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_1M8EMlYF_U0hpVvtWurNSg_pO_ZwUSB"
+      },
       "assets": {
         "directory": "./dist",
         "binding": "ASSETS",
