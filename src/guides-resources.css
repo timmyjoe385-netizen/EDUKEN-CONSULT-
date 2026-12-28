@@ -1,0 +1,93 @@
+.guides-resources-page{width:min(1120px,calc(100% - 36px));margin:0 auto;padding:42px 0 64px;color:var(--text,#17231d)}
+.guides-resources-hero{padding:clamp(28px,6vw,64px);border-radius:24px;background:linear-gradient(135deg,#123c2c,#1d5a40);color:#fff}
+.guides-resources-hero .kicker{color:#c9ead7;font-size:.76rem;font-weight:800;letter-spacing:.12em}
+.guides-resources-hero h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.08;margin:14px 0}
+.guides-resources-hero>p{max-width:720px;color:#e3f0e8;line-height:1.7}
+.guides-resources-search{display:flex;align-items:center;gap:12px;max-width:680px;margin-top:26px;padding:0 16px;background:#fff;color:#24382e;border-radius:12px;min-height:54px}
+.guides-resources-search input{width:100%;border:0;outline:0;background:transparent;color:#17231d;font:inherit;min-width:0}
+.guides-resources-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+.guides-resource-group{border:1px solid var(--border,#dce5df);border-radius:18px;padding:22px;background:var(--surface,#fff);min-width:0}
+.guides-resource-heading{display:flex;gap:13px;align-items:flex-start;margin-bottom:16px}
+.guides-resource-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:#e8f4ed;color:#17583b}
+.guides-resource-heading h2{font-size:1.12rem;margin:2px 0 5px}
+.guides-resource-heading p{font-size:.9rem;line-height:1.5;color:var(--muted,#64736a);margin:0}
+.guides-resource-links{display:grid;gap:9px}
+.guides-resource-link{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 14px;border-radius:12px;background:var(--surface-muted,#f5f8f6);color:inherit;text-decoration:none}
+.guides-resource-link:hover{background:#eaf3ed}
+.guides-resource-link span{display:grid;gap:4px;min-width:0}
+.guides-resource-link strong{font-size:.94rem}
+.guides-resource-link small{font-size:.82rem;line-height:1.45;color:var(--muted,#64736a)}
+.guides-resource-link>svg{flex:0 0 auto;color:#26734c}
+.guides-resources-note{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;margin-top:20px;padding:18px 20px;border:1px solid var(--border,#dce5df);border-radius:16px}
+.guides-resources-note>svg{color:#26734c}
+.guides-resources-note p{margin:0;font-size:.9rem;line-height:1.6}
+.guides-resources-note a{display:inline-flex;align-items:center;gap:7px;color:#17613d;font-weight:700;text-decoration:none;white-space:nowrap}
+.guides-resources-empty{grid-column:1/-1;padding:24px;text-align:center;color:var(--muted,#64736a)}
+@media(max-width:700px){.guides-resources-page{width:min(100% - 24px,1120px);padding:24px 0 42px}.guides-resources-groups{grid-template-columns:1fr;gap:12px}.guides-resource-group{padding:17px}.guides-resources-note{grid-template-columns:auto 1fr}.guides-resources-note a{grid-column:2;white-space:normal}.guides-resources-hero{border-radius:18px}}
+
+/* Keep Guides & Resources comfortable on narrow Android screens. */
+.guides-resources-page,
+.guides-resources-hero,
+.guides-resource-group,
+.guides-resource-link,
+.guides-resources-note {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.guides-resources-hero h1,
+.guides-resources-hero > p,
+.guides-resource-heading h2,
+.guides-resource-heading p,
+.guides-resource-link strong,
+.guides-resource-link small,
+.guides-resources-note p {
+  overflow-wrap: anywhere;
+}
+.guides-resources-search {
+  box-sizing: border-box;
+  width: 100%;
+}
+.guides-resources-search input {
+  min-height: 48px;
+}
+.guides-resource-link {
+  min-height: 68px;
+}
+.guides-resource-link:focus-visible,
+.guides-resources-search:focus-within,
+.guides-resources-note a:focus-visible {
+  outline: 3px solid #8dc6a1;
+  outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .guides-resources-page {
+    width: calc(100% - 20px);
+    padding-top: 18px;
+  }
+  .guides-resources-hero {
+    padding: 24px 18px;
+  }
+  .guides-resources-hero .kicker {
+    font-size: 10px;
+    letter-spacing: .08em;
+  }
+  .guides-resources-search {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .guides-resource-group {
+    padding: 15px;
+  }
+  .guides-resource-heading {
+    gap: 10px;
+  }
+  .guides-resource-link {
+    gap: 9px;
+    padding: 12px;
+  }
+  .guides-resources-note {
+    padding: 15px;
+    gap: 10px;
+  }
+}

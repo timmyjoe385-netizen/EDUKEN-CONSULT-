@@ -151,9 +151,9 @@ test('mobile Dashboard and footer service links point to existing destinations',
   await mockPublicContent(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.mobile-bottom-nav a.mobile-bottom-nav__item').filter({ hasText: 'Dashboard' })).toHaveAttribute('href', '/my-eduken');
-  for (const label of ['Consultation', 'Admission Guidance', 'Mentorship']) {
-    await expect(page.locator('footer').getByRole('link', { name: label })).toHaveAttribute('href', '#general-services');
-  }
+  await expect(page.locator('footer').getByRole('link', { name: 'General Services' })).toHaveAttribute('href', '#general-services');
+  await expect(page.locator('footer').getByRole('link', { name: 'Consultation' })).toHaveAttribute('href', '#contact');
+  await expect(page.locator('footer').getByRole('link', { name: 'My EDUKEN' })).toHaveAttribute('href', '/my-eduken');
 });
 
 test('newsroom verification and source labels wrap without overlap at desktop widths', async ({ page }) => {
