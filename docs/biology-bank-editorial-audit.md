@@ -371,3 +371,48 @@ This tranche covers the next 30 unique IDs not already recorded in the prior tra
 - Provisional dispositions: **23 retain foundation / 7 upgrade or overlap-review**; none marked replace.
 - Overlap flags: pepsin/protein digestion, alveolar gas exchange, vaccination/immune memory, and diaphragm mechanics. These are candidates for differentiation or consolidation, not automatic deletions.
 - No production records, answer keys, option order or difficulty labels were changed. Independent specialist verification remains mandatory.
+
+
+## Question-level disposition register — tranche 6 (30 additional items; 176 of 189 screened)
+
+This tranche adds 30 further unique questions from the published Biology bank. All dispositions are provisional and must be checked by a Biology subject specialist before any change or release.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| 1799421a | Plant biology — nitrogen deficiency | Medium | Retain foundation | Correct mobile-nutrient symptom: nitrogen deficiency commonly causes chlorosis in older leaves. Keep as an applied deficiency item. |
+| 2dadc6c9 | Plant biology — phloem | Easy | Retain foundation | Correct food-transport tissue; retain as basic plant transport coverage. |
+| 5060c989 | Plant biology — anther | Easy | Retain foundation | Correct pollen-producing flower structure; retain as foundational reproduction anatomy. |
+| a022805d | Plant biology — xylem | Easy | Upgrade / overlap review | Repeats the same root-to-shoot water/mineral transport fact as f5624f31; replace with a transpiration-stream or xylem-structure application. |
+| a55c27ff | Plant biology — transpiration | Easy | Retain foundation | Correct definition; retain as basic terminology, but pair with rate-factor application. |
+| c13b5d90 | Plant biology — guard cells | Medium | Retain foundation | Correct control of stomatal opening; retain, while differentiating it from 23f102c1 on the same function. |
+| de0a1b10 | Plant biology — photolysis | Medium | Upgrade / overlap review | Same water-splitting fact as 8adbf031 and dfef5c1a; keep one direct item and make another test electron/proton roles or the source of released oxygen. |
+| df3e9e42 | Plant biology — photosynthesis gas | Easy | Retain foundation | Correct carbon-dioxide uptake; retain as a basic photosynthesis item. |
+| f5624f31 | Plant biology — xylem | Easy | Upgrade / overlap review | Near-identical to a022805d; consolidate or differentiate through xylem vessel adaptation or water-potential gradients. |
+| 4856ce7f | Plant nutrition — magnesium | Medium | Retain foundation | Correct magnesium role in chlorophyll; retain as a mineral-nutrition item. |
+| 23f102c1 | Plant physiology — guard cells | Easy | Upgrade / overlap review | Repeats the stomatal-regulation fact in c13b5d90; turn into a guard-cell turgor or environmental-response question. |
+| 24ad515a | Plant physiology — transpiration rate | Medium | Retain foundation | Correct effect of air movement under suitable conditions; retain as an applied factor question. |
+| 325faabf | Plant physiology — root hairs | Easy | Retain foundation | Correct absorptive role and surface-area rationale; retain as foundational plant anatomy. |
+| 5e1f98f1 | Plant physiology — Calvin cycle inputs | Easy | Upgrade | Correct ATP and NADPH, but distractors are weak; ask students to connect light reactions with carbon fixation and the use of each product. |
+| 8a1e9787 | Plant physiology — phosphorus | Medium | Retain foundation | Correct presence in ATP and nucleic acids; retain as a sound mineral-nutrition item. |
+| 8adbf031 | Plant physiology — photolysis | Medium | Upgrade / overlap review | Duplicates de0a1b10 on the substance split; differentiate by products and role of photolysis in the light-dependent reactions. |
+| aaffe74d | Plant physiology — root cap | Medium | Retain foundation | Correct protective function of root cap; retain as distinct from root-hair absorption. |
+| d82b81ca | Plant physiology — osmosis in roots | Medium | Retain foundation | Correct water-potential explanation; retain as a sound application of osmosis. |
+| dfef5c1a | Plant physiology — oxygen release | Easy | Upgrade / overlap review | Repeats the photolysis outcome in de0a1b10 and 8adbf031; use a light-dependent reaction sequence or isotopic-water inference instead. |
+| e430bc0d | Plant physiology — chlorophyll | Easy | Retain foundation | Correct light-absorption role; retain as prerequisite knowledge, not a high-difficulty item. |
+| f74ed54f | Plant physiology — stomatal water loss | Easy | Retain foundation | Correct major route for leaf transpiration; retain, but distinguish from the guard-cell regulation items. |
+| fda9a393 | Plant physiology — thylakoid membranes | Medium | Retain foundation | Correct site of photosystems and light-dependent reactions; retain as a useful chloroplast-structure item. |
+| 4b5fb848 | Plant tissues — meristem | Medium | Retain foundation | Correct active cell division property; retain as plant growth tissue coverage. |
+| c1eca33b | Plant tissues — collenchyma | Medium | Retain foundation | Correct flexible support function; retain as distinct from lignified sclerenchyma/xylem support. |
+| e17a16f8 | Plant transport — phloem | Medium | Upgrade / overlap review | Repeats 2dadc6c9 on sugar transport; differentiate through source-sink translocation or pressure-flow mechanism. |
+| fca9c5ac | Seed germination — radicle | Medium | Retain foundation | Correct embryonic root development; retain as basic seed structure and germination coverage. |
+| 005237c4 | Human reproduction — ovulation | Medium | Retain foundation | Correct LH surge trigger; retain as a distinct hormonal control item from FSH-driven follicle development. |
+| 125fc567 | Reproduction — placenta | Medium | Upgrade / overlap review | Overlaps a8a41f34 on placental nutrient/gas exchange; differentiate by placental barrier, waste transfer or maternal-foetal blood separation. |
+| 590efc60 | Human reproduction — fertilisation | Easy | Retain foundation | Correct usual site in the oviduct; retain as foundational reproductive biology. |
+| 75cb9c37 | Reproduction — pollination | Easy | Retain foundation | Correct definition; retain as foundational plant reproduction vocabulary. |
+
+### Tranche 6 summary
+
+- 30 additional unique items screened; the cumulative question-level register now covers **176 of 189** published Biology questions.
+- Provisional dispositions: **21 retain foundation / 9 upgrade or overlap-review**; none marked replace.
+- Repeated concepts remain concentrated in xylem transport, guard-cell control, photolysis/oxygen release, phloem translocation and placental exchange. Differentiate these by tested learning objective rather than changing correct keys or mechanically deleting questions.
+- No production records, answer keys, option ordering or difficulty labels were changed. Independent subject-specialist verification remains mandatory.
