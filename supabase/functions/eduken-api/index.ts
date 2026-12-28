@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseJsonObjectBody } from "./json-body-validation.mjs";
+import { validateContentImageUpload, isAllowedContentImageUrl, getContentImageStoragePath } from "./content-image-validation.mjs";
 import { isAllowedServiceRequestStatus, isPublishedService, validateServiceRequestBody } from "./service-request-validation.mjs";
 import { validateConsultationBody } from "./consultation-validation.mjs";
 import { isOpportunityVerified, validateOpportunityVerification } from "./opportunity-verification-validation.mjs";
@@ -224,9 +225,9 @@ const toService = (x: any) => ({ ...x });
 
 async function publicContent() {
   const [a, b, c, d, e] = await Promise.all([
-    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
-    db.from("updates").select("id, title, slug, category, content, source, source_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("opportunities").select("id, title, slug, category, description, organization, location, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent, content, eligibility, benefits, how_to_apply").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("admissions").select("id, title, slug, school, programme, category, description, deadline, application_url, official_source, image_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
+    db.from("updates").select("id, title, slug, category, content, source, source_url, image_url, is_published, created_at, updated_at, verified, featured, urgent").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
     db.from("faqs").select("id, question, answer, category, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
     db.from("services").select("id, name, category, description, requirements, price, is_available, is_catalog_item, is_published, created_at, updated_at").eq("is_published", true).order("created_at", { ascending: false }).limit(100),
   ]);
@@ -253,6 +254,8 @@ function mapAdminInput(table: string, raw: Record<string, unknown>) {
   delete x.id;
   delete x.created_at;
   delete x.updated_at;
+  if (x.imageUrl !== undefined && x.image_url === undefined) x.image_url = x.imageUrl;
+  delete x.imageUrl;
 
   const toPublishedBoolean = (value: unknown) => {
     if (typeof value === "boolean") return value;
@@ -4066,6 +4069,24 @@ Deno.serve(async (req) => {
       return json({ items: data ?? [] });
     }
 
+    if (path === "/api/admin/content-images/upload-url" && req.method === "POST") {
+      await requireAdmin(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const input = parsed.value as Record<string, unknown>;
+      const validation = validateContentImageUpload({ filename: input.filename, mimeType: input.mimeType, fileSizeBytes: input.fileSizeBytes });
+      if (!validation.valid) return json({ error: validation.error }, 400);
+      const storagePath = "posts/" + crypto.randomUUID() + "." + validation.extension;
+      const bucket = "eduken-content-images";
+      const { data: signed, error } = await db.storage.from(bucket).createSignedUploadUrl(storagePath, { upsert: false });
+      if (error || !signed?.signedUrl || !signed?.token) {
+        console.error("Could not create EDUKEN content image upload URL.", error?.message);
+        return json({ error: "Image upload is temporarily unavailable. Please try again later." }, 503);
+      }
+      const { data: object } = db.storage.from(bucket).getPublicUrl(storagePath);
+      return json({ uploadUrl: signed.signedUrl, uploadToken: signed.token, storagePath, publicUrl: object.publicUrl, expiresInSeconds: 7200 }, 201);
+    }
+
     const adminContent = path.match(/^\/api\/admin\/content\/([^/]+)(?:\/([^/]+))?$/);
     if (adminContent) {
       await requireAdmin(req);
@@ -4076,6 +4097,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if (["opportunities", "admissions", "updates"].includes(table) && !isAllowedContentImageUrl(b.image_url, url)) return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
@@ -4126,6 +4148,7 @@ Deno.serve(async (req) => {
         const parsedBody = parseJsonObjectBody(await req.text());
         if (!parsedBody.valid) return json({ error: parsedBody.error }, 400);
         const b = mapAdminInput(table, parsedBody.value as Record<string, unknown>);
+        if (["opportunities", "admissions", "updates"].includes(table) && !isAllowedContentImageUrl(b.image_url, url)) return json({ error: "Post images must be uploaded through the EDUKEN admin image uploader." }, 400);
         if ((table === "opportunities" || table === "admissions") && Object.prototype.hasOwnProperty.call(b, "deadline")) {
           const normalizedDeadline = normalizeContentDeadline(b.deadline);
           if (normalizedDeadline === undefined) {
@@ -4144,7 +4167,7 @@ Deno.serve(async (req) => {
         let previousEditorialItem: any = null;
         if (table === "admissions" || table === "updates") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published")
+            .select("is_published,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4153,7 +4176,7 @@ Deno.serve(async (req) => {
         }
         if (table === "opportunities") {
           const { data: existing, error: readError } = await db.from(table)
-            .select("is_published,notify_on_publish,verified,official_source,deadline,category")
+            .select("is_published,notify_on_publish,verified,official_source,deadline,category,image_url")
             .eq("id", id)
             .maybeSingle();
           if (readError) throw readError;
@@ -4165,6 +4188,18 @@ Deno.serve(async (req) => {
         const { data, error } = await db.from(table).update(b).eq("id", id).select().maybeSingle();
         if (error) throw error;
         if (!data) return json({ error: "Record not found." }, 404);
+        let imageCleanupWarning: string | null = null;
+        const previousImageUrl = table === "opportunities" ? previousOpportunity?.image_url : previousEditorialItem?.image_url;
+        if (["opportunities", "admissions", "updates"].includes(table) && previousImageUrl && previousImageUrl !== data.image_url) {
+          const oldPath = getContentImageStoragePath(previousImageUrl, url);
+          if (oldPath) {
+            const { error: cleanupError } = await db.storage.from("eduken-content-images").remove([oldPath]);
+            if (cleanupError) {
+              console.error("Could not remove replaced EDUKEN content image.", cleanupError.message);
+              imageCleanupWarning = "The post was saved, but its previous image could not be removed from storage.";
+            }
+          }
+        }
         let warnings: string[] = [];
         if (table === "opportunities") {
           const tasks: { run: () => Promise<unknown>; errorLabel: string; warning: string }[] = [];
@@ -4199,11 +4234,28 @@ Deno.serve(async (req) => {
             warning: "Subscriber notifications could not be completed.",
           }]);
         }
-        return json({ ok: true, ...(warnings.length ? { warnings } : {}) });
+        return json({ ok: true, ...((warnings.length || imageCleanupWarning) ? { warnings: [...warnings, ...(imageCleanupWarning ? [imageCleanupWarning] : [])] } : {}) });
       }
       if (req.method === "DELETE" && id) {
+        let imageUrl: string | null = null;
+        if (["opportunities", "admissions", "updates"].includes(table)) {
+          const { data: existing, error: readError } = await db.from(table).select("image_url").eq("id", id).maybeSingle();
+          if (readError) throw readError;
+          if (!existing) return json({ error: "Record not found." }, 404);
+          imageUrl = existing.image_url || null;
+        }
         const { error } = await db.from(table).delete().eq("id", id);
         if (error) throw error;
+        if (imageUrl) {
+          const storagePath = getContentImageStoragePath(imageUrl, url);
+          if (storagePath) {
+            const { error: cleanupError } = await db.storage.from("eduken-content-images").remove([storagePath]);
+            if (cleanupError) {
+              console.error("Could not remove deleted EDUKEN content image.", cleanupError.message);
+              return json({ ok: true, warnings: ["The post was deleted, but its image could not be removed from storage."] });
+            }
+          }
+        }
         return json({ ok: true });
       }
     }
