@@ -192,7 +192,7 @@ export default function AcademyLibrary() {
         </section>}
       </>}
 
-      <section className="academy-library-section academy-library-premium-upgrade">
+      <section id="premium-membership" className="academy-library-section academy-library-premium-upgrade">
         <div className="academy-library-free-summary">
           <strong>Free membership includes</strong>
           <ul>
