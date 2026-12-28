@@ -74,6 +74,11 @@ export default function BrowserPushInvitation() {
         OneSignal.Notifications.addEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
         OneSignal.Notifications.addEventListener('permissionChange', onPermissionChange);
         OneSignal.User.PushSubscription.addEventListener('change', onSubscriptionChange);
+        removePushListeners = () => {
+          OneSignal.Notifications.removeEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
+          OneSignal.Notifications.removeEventListener('permissionChange', onPermissionChange);
+          OneSignal.User.PushSubscription.removeEventListener('change', onSubscriptionChange);
+        };
 
         if (permission === 'granted') {
           await OneSignal.login(String(user.id));
@@ -84,12 +89,6 @@ export default function BrowserPushInvitation() {
             setMessage('');
           }
         }
-
-        removePushListeners = () => {
-          OneSignal.Notifications.removeEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
-          OneSignal.Notifications.removeEventListener('permissionChange', onPermissionChange);
-          OneSignal.User.PushSubscription.removeEventListener('change', onSubscriptionChange);
-        };
       }).catch(error => {
         if (active) {
           setVisible(false);
