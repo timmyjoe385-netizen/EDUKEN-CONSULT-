@@ -95,6 +95,34 @@ export default function CbtQuestionBankAdmin() {
   };
   useEffect(()=>{ void load(); return () => { requestSequence.current += 1; }; },[filter,page,search]);
   useEffect(()=>{ void loadImportHistory(); },[]);
+  // Preview-only convenience: preload the prepared Wounds to Wings CSV so the
+  // administrator only needs to trigger the explicit no-write validation.
+  useEffect(()=>{
+    if (!usesIsolatedTestBackend) return;
+    let cancelled = false;
+    const preload = async () => {
+      try {
+        const response = await fetch('/cbt/wounds-to-wings-100-question-master.csv', { cache: 'no-store' });
+        if (!response.ok) throw new Error('The prepared Wounds to Wings CSV could not be loaded.');
+        const rows = parseCsv(await response.text());
+        if (rows.length !== 100 || rows.some((row:any) =>
+          String(row.topic || '').trim().toLowerCase() !== 'wounds to wings' ||
+          row.source_type !== 'original' || !row.question_text || !row.explanation
+        )) {
+          throw new Error('The prepared Wounds to Wings file failed its 100-question safety check.');
+        }
+        if (cancelled) return;
+        setFilename('wounds-to-wings-100-question-master.csv');
+        setBatchRows(rows);
+        setShowImport(true);
+        setMessage('100 Wounds to Wings questions are ready. Select “Validate only — no save” to run the no-write check. Nothing has been imported.');
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not preload the Wounds to Wings validation file.');
+      }
+    };
+    void preload();
+    return () => { cancelled = true; };
+  }, []);
   const visible = items;
   const change = (key: keyof Question, value: any) => setForm(current => current ? ({...current,[key]:value}) : current);
   const save = async () => {
