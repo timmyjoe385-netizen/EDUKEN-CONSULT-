@@ -236,3 +236,48 @@ This tranche continues after the first 28 dispositions. It covers the next 28 un
 - Provisional dispositions in this tranche: **17 retain foundation / 11 upgrade or overlap-review**; **0 marked replace**.
 - Repeated concepts now specifically include mutualism definitions, primary-consumer identification, parasitism definition, and nitrogen fixation. These are candidates for differentiated assessment, not automatic deletion.
 - No answer keys, option order, difficulty labels or production records were changed. All 189 items remain subject to independent subject-specialist verification.
+
+
+## Question-level disposition register — tranche 3 (30 additional items; 86 of 189 screened)
+
+This tranche adds the next 30 items not already present in the first two question-level tables. The source extraction was compared against the existing register by question ID before screening. Decisions remain provisional editorial dispositions; they are not specialist sign-off or release approval.
+
+| Question ID (prefix) | Topic / subtopic | Current level | Provisional disposition | Reason / next action |
+|---|---|---:|---|---|
+| ee9f6b12 | Ecology — epiphytes | Medium | Retain foundation | The orchid/tree example correctly distinguishes support from parasitism; retain as a clear ecological relationship example. |
+| 5422ac75 | Evolution — natural selection | Medium | Upgrade / overlap review | Correct core principle, but overlaps the antibiotic-resistance and other natural-selection questions; use population data or a changing-environment scenario. |
+| 602b0887 | Evolution — antibiotic resistance | Medium | Retain foundation | Stronger applied example with plausible misconceptions; retain, and ensure it is not duplicated by another selection item. |
+| 66f351a0 | Evolution — natural selection | Medium | Upgrade / overlap review | Near-duplicate of 5422ac75; consolidate or differentiate the learning objective rather than weighting the same selection outcome twice. |
+| 9bb665f4 | Evolution — adaptation | Medium | Upgrade | Accurate definition, but distractors are conspicuously weak; use a concrete environment and compare inherited adaptations with acquired behaviours. |
+| a445ac0e | Evolution — homologous structures | Medium | Retain foundation | Correct comparative-anatomy concept and explanation; a diagram-based comparison could provide a harder companion item. |
+| e7082386 | Evolution — speciation | Medium | Retain foundation | Clear distinction between reproductive isolation and related evolutionary terms; retain as conceptual coverage. |
+| 13ef0938 | Excretion — nephron / ultrafiltration | Medium | Retain foundation | Correct filtrate pathway into Bowman's capsule; retain, while a labelled nephron or filtration-pressure scenario could raise demand. |
+| 2fe122e1 | Excretion — liver function / deamination | Medium | Upgrade | Core answer is correct, but starch and glycogen are weak distractors; use nitrogenous-waste alternatives and a linked liver-kidney context. |
+| 6b809b20 | Excretion — osmoregulation / ADH | Medium | Retain foundation | Correct hormone-function link; retain as a foundation item and add a urine-concentration or water-balance scenario for higher demand. |
+| 79e3767f | Excretion — kidney | Easy | Upgrade | Basic nephron identification with unrelated distractors; add a labelled kidney/nephron context or replace with a more discriminating structure-function task. |
+| 8bf9724d | Excretion — glomerular filtration | Medium | Retain foundation | Correctly identifies the glomerulus as the filtration site; keep distinct from the nephron-unit question and build a pressure/filtrate interpretation variant. |
+| 8f7fda9e | Excretion — urinary wastes | Easy | Upgrade | Urea is correct, but glucose, starch and oxygen are easily eliminated; compare nitrogenous wastes and their formation/excretion. |
+| 62af11c1 | Evolution — fossil record | Medium | Retain foundation | Accurate evidence-of-evolution item; strengthen a companion item with stratigraphic ordering or fossil comparison. |
+| 013d7807 | Genetics — monohybrid inheritance | Medium | Upgrade / overlap review | Same Tt × Tt recessive-genotype probability as 64c084bb; retain one direct calculation and make the other require a distinct inference or consolidate. |
+| 06e3c6b7 | Genetics — genes | Medium | Upgrade | Correct definition, but three distractors are unrelated; use a DNA/chromosome/gene relationship or a mutation context. |
+| 0c92ac81 | Genetics — mitosis | Medium | Upgrade | Correct outcome, but distractors are absolute and easy to reject; ask students to interpret chromosome behaviour or daughter-cell data. |
+| 27300522 | Genetics — homozygosity | Easy | Retain foundation | Correct foundational terminology; keep only as baseline coverage and ensure the overall bank does not over-rely on definition recall. |
+| 288b1ba6 | Genetics — ABO blood groups | Medium | Retain foundation | Correct genotype for group O; retain, with a separate inheritance/cross-compatibility application item for greater demand. |
+| 4c115642 | Genetics — phenotype | Medium | Retain foundation | Accurate definition including gene-environment interaction; retain as a core concept. |
+| 574795d9 | Genetics — mutation | Easy | Upgrade | Correct basic definition, but distractors are unrelated; use a gene/chromosome mutation example and distinguish mutation from migration or recombination. |
+| 64c084bb | Genetics — monohybrid inheritance | Medium | Upgrade / overlap review | Duplicates the same Tt × Tt recessive probability as 013d7807; differentiate by asking for a phenotype or a different cross outcome. |
+| 6664db55 | Genetics — alleles | Easy | Retain foundation | Correct basic definition; retain as prerequisite vocabulary, not as a higher-difficulty item. |
+| 67363f7d | Genetics — heterozygosity | Easy | Retain foundation | Correct identification of Tt; retain as foundation and avoid multiple near-identical genotype-definition items. |
+| 6d89943a | Genetics — law of segregation | Medium | Retain foundation | Correct Mendelian principle and explanation; retain, with a gamete-formation inference item as a harder companion. |
+| 7136aa90 | Genetics — test cross | Medium | Retain foundation | Correct use of a homozygous recessive tester; retain and consider an offspring-ratio interpretation question. |
+| 78e6a33f | Genetics — incomplete dominance | Medium | Retain foundation | Standard snapdragon example is accurate and contextual; retain, with a genotype/phenotype ratio application variant. |
+| 7b70c94b | Genetics — sex determination | Easy | Retain foundation | Correct standard human chromosome combination; retain as foundational knowledge, while noting it is a simplified typical pattern. |
+| 8bb0f8e9 | Genetics — test cross / monohybrid inheritance | Medium | Retain foundation | Correct Tt × tt outcome; retain as a distinct cross from Tt × Tt and add a Punnett-square or probability interpretation variant. |
+| 8ee7290f | Genetics — meiosis | Medium | Retain foundation | Correct identification of meiosis as the source of haploid gametes; strengthen a companion item with chromosome-number reasoning. |
+
+### Tranche 3 summary
+
+- **30 additional unique items screened**; cumulative register now covers **86 of 189** published Biology questions.
+- Provisional dispositions in this tranche: **19 retain foundation / 11 upgrade or overlap-review**; **0 marked replace**.
+- Repeated-skill concerns include natural-selection outcomes and the Tt × Tt recessive-genotype probability. Kidney/nephron items cover different subskills and should not be removed merely because they share a system.
+- No answer keys, option ordering, difficulty labels or production records were changed. All 189 items remain subject to independent subject-specialist verification.
