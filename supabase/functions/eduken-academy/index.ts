@@ -428,9 +428,9 @@ Deno.serve(async (req: Request) => {
       if (!ebook || !String(ebook.storage_path || "").startsWith("catalog/") || !String(ebook.storage_path || "").endsWith(".pdf")) {
         return json({ error: "The private PDF for this ebook could not be found." }, 404);
       }
-      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(ebook.storage_path, 120);
+      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(ebook.storage_path, 1200);
       if (signedError) throw signedError;
-      return json({ preview_url: signed.signedUrl, expires_in: 120, title: ebook.title });
+      return json({ preview_url: signed.signedUrl, expires_in: 1200, title: ebook.title });
     }
 
     if (req.method === "POST" && path === "/admin/ebooks/upload-url") {
