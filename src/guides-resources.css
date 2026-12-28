@@ -31,3 +31,5 @@
 .guides-resource-link{min-height:68px}
 .guides-resource-link:focus-visible,.guides-resources-search:focus-within,.guides-resources-note a:focus-visible{outline:3px solid #8dc6a1;outline-offset:3px}
 @media(max-width:420px){.guides-resources-page{width:calc(100% - 20px);padding-top:18px}.guides-resources-hero{padding:24px 18px}.guides-resources-hero .kicker{font-size:10px;letter-spacing:.08em}.guides-resources-search{gap:8px;padding-inline:12px}.guides-resource-group{padding:15px}.guides-resource-heading{gap:10px}.guides-resource-link{gap:9px;padding:12px}.guides-resources-note{padding:15px;gap:10px}}
+
+.guides-resource-icon{font-size:21px;line-height:1}.guides-resource-arrow{flex:0 0 auto;color:#26734c;font-size:20px;font-weight:800}
