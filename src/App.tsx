@@ -45,6 +45,7 @@ const PlatformHub = lazy(() => import('./PlatformHub'));
 const AdmissionsPage = lazy(() => import('./AdmissionsPage'));
 const OpportunitiesPage = lazy(() => import('./OpportunitiesPage'));
 const NewsroomPage = lazy(() => import('./NewsroomPage'));
+const GuidesResourcesPage = lazy(() => import('./GuidesResourcesPage'));
 const FaqsPage = lazy(() => import('./FaqsPage'));
 const CertificateVerificationPage = lazy(() => import('./CertificateVerificationPage'));
 const AggregateCalculator = lazy(() => import('./AggregateCalculator'));
@@ -279,6 +280,7 @@ function App() {
       '/education-news': { title: 'Educational News & Updates | EDUKEN CONSULT', description: 'Stay informed with educational news and important student-focused announcements.' },
       '/jamb-news': { title: 'JAMB & UTME Updates | EDUKEN CONSULT', description: 'Follow JAMB, UTME, examination and registration updates for candidates.' },
       '/newsroom': { title: 'EDUKEN Newsroom — Education Updates | EDUKEN CONSULT', description: 'Read education updates, admission notices and student-focused news published by EDUKEN CONSULT.' },
+      '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical student guides, admission tools, learning resources and educational support from EDUKEN CONSULT.' },
       '/services': { title: 'JAMB & Educational Services | EDUKEN CONSULT', description: 'Explore JAMB registration support, document services and educational guidance from EDUKEN CONSULT.' },
       '/cbt': { title: 'EDUKEN CBT Practice — Exam Preparation', description: 'Practise UTME subjects and prepare for examinations with EDUKEN CBT.' },
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
@@ -410,6 +412,7 @@ function App() {
         <a href="/admissions" onClick={() => setMenu(false)}><School size={19} /><span><strong>Admissions</strong><small>Admission guidance and school updates.</small></span></a>
         <a href="/opportunities" onClick={() => setMenu(false)}><BriefcaseBusiness size={19} /><span><strong>Opportunities</strong><small>Scholarships, grants, jobs and internships.</small></span></a>
         <a href="/newsroom" onClick={() => setMenu(false)}><Newspaper size={19} /><span><strong>Educational Updates</strong><small>News and announcements.</small></span></a>
+        <a href="/guides-resources" onClick={() => setMenu(false)}><BookOpen size={19} /><span><strong>Guides &amp; Resources</strong><small>Practical student guides, tools and learning resources.</small></span></a>
         <div className="mobile-nav-group-label">HELP</div>
         <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}><MessageCircle size={19} /><span><strong>Help & Support</strong><small>Contact EDUKEN for assistance.</small></span></a>
         <div className="mobile-nav-group-label">YOUR ACCOUNT</div>
@@ -434,6 +437,7 @@ function App() {
         <a href="/admissions">Admissions</a>
         <a href="/opportunities">Opportunities</a>
         <a href="/newsroom">Newsroom</a>
+        <a href="/guides-resources">Guides &amp; Resources</a>
         <div className="desktop-services-menu">
           <button type="button" className="desktop-services-trigger" aria-label="Browse EDUKEN services" aria-expanded={servicesMenuOpen} aria-controls="eduken-services-menu" onClick={() => setServicesMenuOpen(open => !open)}>
             JAMB Services <ChevronDown size={14} />
@@ -2817,6 +2821,7 @@ function App() {
               <b>Explore</b>
               <a href="/#opportunities">Opportunities</a>
               <a href="/newsroom">Newsroom</a>
+        <a href="/guides-resources">Guides &amp; Resources</a>
             </div>
             <div>
               <b>Connect</b>
@@ -2970,6 +2975,16 @@ function App() {
       <div className="site opportunities-route">
         {sharedPublicNavigation}
         <Suspense fallback={<SectionLoading />}><OpportunitiesPage opportunities={content.opportunities} loading={loading} /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
         <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
       </div>
     );
@@ -3347,6 +3362,7 @@ function App() {
               { title: 'Student Assistant', description: 'Get step-by-step help using EDUKEN CONSULT.', href: '#student-guide', icon: Sparkles, tone: 'green' },
               { title: 'Skills & Training', description: 'Find learning programmes and skills opportunities.', href: '/opportunities', icon: Laptop, tone: 'green' },
               { title: 'More Services', description: 'Explore other approved EDUKEN services.', href: '/services', icon: Plus, tone: 'mint' },
+              { title: 'Guides & Resources', description: 'Find practical student guides, useful tools and learning resources.', href: '/guides-resources', icon: BookOpen, tone: 'mint' },
             ].map(card => {
               const Icon = card.icon;
               return (
