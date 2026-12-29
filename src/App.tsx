@@ -306,6 +306,7 @@ function App() {
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
     canonical.href = canonicalUrl;
+    setMeta('robots', path === '/my-library' ? 'noindex, nofollow' : 'index, follow');
     setMeta('description', meta.description);
     setMeta('og:title', meta.title, true);
     setMeta('og:description', meta.description, true);
