@@ -208,6 +208,8 @@ test('CBT route presents one consolidated mobile menu with Academy destinations'
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('link', { name: 'My Learning & Results' })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Ebook Library' })).toBeVisible();
+  await expect(menu.getByText('Premium benefits')).toBeVisible();
+  await menu.getByText('Premium benefits').click();
   await expect(menu.getByRole('link', { name: 'View Premium plans' })).toBeVisible();
   await expect(menu.getByRole('link', { name: 'Main website' })).toBeVisible();
 });
