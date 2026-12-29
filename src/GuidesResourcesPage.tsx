@@ -27,7 +27,7 @@ const resourceGroups = [
     symbol: '📚',
     description: 'Go directly to existing learning tools and materials.',
     links: [
-      { title: 'EDUKEN Academy and CBT', detail: 'Open the integrated student learning and examination practice area.', href: '/my-eduken' },
+      { title: 'EDUKEN Academy and CBT', detail: 'Open the integrated student learning and examination practice area.', href: '/cbt' },
       { title: 'Ebook Library', detail: 'Browse individual subject ebooks and your personal ebook library.', href: '/ebooks' },
     ],
   },
