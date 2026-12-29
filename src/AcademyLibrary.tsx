@@ -26,6 +26,7 @@ export default function AcademyLibrary() {
   const [message, setMessage] = useState('');
   const [signedIn, setSignedIn] = useState(() => auth.isSignedIn());
   const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
+  const [testCheckoutAvailable, setTestCheckoutAvailable] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
@@ -59,6 +60,14 @@ export default function AcademyLibrary() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   useEffect(() => {
+    let active = true;
+    academyApi.checkoutStatus()
+      .then((result) => { if (active) setTestCheckoutAvailable(result?.test_checkout_available === true); })
+      .catch(() => { if (active) setTestCheckoutAvailable(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get('reference');
     if (params.get('academy_payment') !== '1' || !reference) return;
@@ -89,6 +98,7 @@ export default function AcademyLibrary() {
 
   const available = useMemo(() => catalog.filter(book => !items.some(item => item.ebook_id === book.id)), [catalog, items]);
   const selectedPlan = premiumPlans.find(plan => plan.months === premiumDuration) || premiumPlans[0];
+  const checkoutUiEnabled = isFlutterwaveLiveUiEnabled || testCheckoutAvailable;
 
   const claim = async (ebook: any) => {
     if (busyId) return;
@@ -224,7 +234,7 @@ export default function AcademyLibrary() {
         {!paidPremiumActive && !trialActive && !trialAlreadyClaimed && <button type="button" className="primary" onClick={() => void startTrial()} disabled={!!busyId}>
           {busyId === 'trial' ? 'Activating trial…' : 'Claim your 3-day free trial'}
         </button>}
-        {!paidPremiumActive && !trialActive && isFlutterwaveLiveUiEnabled
+        {!paidPremiumActive && !trialActive && checkoutUiEnabled
           ? <button type="button" className="primary" onClick={() => void startPremiumCheckout()} disabled={!!busyId}>
               {busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
             </button>

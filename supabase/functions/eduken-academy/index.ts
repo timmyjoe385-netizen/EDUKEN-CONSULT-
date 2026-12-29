@@ -77,6 +77,22 @@ Deno.serve(async (req: Request) => {
   try {
     const path = pathOf(req);
 
+    if (req.method === "GET" && path === "/checkout/status") {
+      // Public, non-disclosing readiness check: never return secret values or key fragments.
+      // Preview checkout is available only when both a TEST key and webhook hash are configured.
+      const mode = Deno.env.get("FLUTTERWAVE_MODE");
+      const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
+      const webhookHash = (Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH") || "").trim();
+      const testModeConfigured = String(mode || "").trim().toLowerCase() === "test"
+        && flutterwaveModeEnabled(mode, secret);
+      const webhookConfigured = webhookHash.length >= 32;
+      return json({
+        test_mode_configured: testModeConfigured,
+        webhook_configured: webhookConfigured,
+        test_checkout_available: testModeConfigured && webhookConfigured,
+      });
+    }
+
     if (req.method === "GET" && path === "/health") {
       return json({ ok: true, service: "EDUKEN Academy API", version: 1 });
     }

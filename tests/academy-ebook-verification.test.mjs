@@ -89,3 +89,25 @@ assert.match(cbtPage, /View Premium plans/);
 assert.match(cbtCss, /\.cbt-mobile-menu-toggle/);
 assert.match(cbtCss, /\.cbt-premium-menu/);
 
+
+
+const checkoutStatusStart = handler.indexOf('if (req.method === "GET" && path === "/checkout/status")');
+const healthStart = handler.indexOf('if (req.method === "GET" && path === "/health")', checkoutStatusStart);
+assert.notEqual(checkoutStatusStart, -1, "non-disclosing checkout status route must exist");
+assert.notEqual(healthStart, -1, "checkout status route must finish before health route");
+const checkoutStatusRoute = handler.slice(checkoutStatusStart, healthStart);
+assert.match(checkoutStatusRoute, /test_mode_configured: testModeConfigured/);
+assert.match(checkoutStatusRoute, /webhook_configured: webhookConfigured/);
+assert.match(checkoutStatusRoute, /test_checkout_available: testModeConfigured && webhookConfigured/);
+assert.doesNotMatch(checkoutStatusRoute, /secret\s*:/i, "status response must never expose a secret field");
+assert.doesNotMatch(checkoutStatusRoute, /hash\s*:/i, "status response must never expose a webhook hash field");
+assert.match(api, /checkoutStatus:.*\/checkout\/status/);
+
+const store = readFileSync("src/EbookStore.tsx", "utf8");
+const library = readFileSync("src/AcademyLibrary.tsx", "utf8");
+for (const [name, source] of [["ebook store", store], ["student library", library]]) {
+  assert.match(source, /academyApi\.checkoutStatus\(\)/, name + " must check server-side TEST checkout readiness");
+  assert.match(source, /test_checkout_available === true/, name + " must fail closed unless the server confirms TEST mode and webhook readiness");
+  assert.match(source, /checkoutUiEnabled = isFlutterwaveLiveUiEnabled \|\| testCheckoutAvailable/, name + " must preserve production's explicit build flag");
+}
+console.log("EDUKEN Academy non-disclosing TEST checkout readiness regression checks passed.");

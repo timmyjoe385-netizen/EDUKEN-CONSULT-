@@ -34,6 +34,7 @@ export default function EbookStore() {
   const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
   const [membership, setMembership] = useState<any>(null);
   const [membershipLoading, setMembershipLoading] = useState(false);
+  const [testCheckoutAvailable, setTestCheckoutAvailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -50,6 +51,14 @@ export default function EbookStore() {
     return () => { active = false; };
   }, []);
 
+
+  useEffect(() => {
+    let active = true;
+    academyApi.checkoutStatus()
+      .then((result) => { if (active) setTestCheckoutAvailable(result?.test_checkout_available === true); })
+      .catch(() => { if (active) setTestCheckoutAvailable(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!auth.isSignedIn()) {
@@ -107,6 +116,7 @@ export default function EbookStore() {
   };
 
   const selectedPlan = premiumPlans.find((plan) => plan.months === premiumDuration) || premiumPlans[0];
+  const checkoutUiEnabled = isFlutterwaveLiveUiEnabled || testCheckoutAvailable;
   const trialAlreadyClaimed = Boolean(membership?.trial_started_at);
   const activePaidPremium = membership?.plan === 'premium' && membership?.status === 'active'
     && membership?.current_period_end && new Date(membership.current_period_end).getTime() > Date.now();
@@ -162,10 +172,10 @@ export default function EbookStore() {
           {!activePaidPremium && !activeTrial && !trialAlreadyClaimed && <button className="ebook-trial-button" type="button" onClick={() => void startTrial()} disabled={!!checkoutBusy}>
             {checkoutBusy === 'trial' ? 'Activating trial…' : 'Start your 3-day free trial'}
           </button>}
-          {!activePaidPremium && !activeTrial && isFlutterwaveLiveUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>
+          {!activePaidPremium && !activeTrial && checkoutUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>
             {checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
           </button>}
-          {!isFlutterwaveLiveUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid checkout is being connected</span>}
+          {!checkoutUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid checkout is being connected</span>}
           {trialAlreadyClaimed && !activeTrial && !activePaidPremium && <p className="ebook-membership-status">Your free trial has already been used. Choose a Premium plan when checkout is available.</p>}
         </aside>
       </section>
@@ -191,7 +201,7 @@ export default function EbookStore() {
             <p className="ebook-subject-description">{item.description || 'An EDUKEN exam-preparation question-and-answer collection.'}</p>
             {item.previous_price_ngn != null && <del className="ebook-subject-price">₦{Number(item.previous_price_ngn).toLocaleString()}</del>}
             <strong className="ebook-subject-price">₦{Number(item.price_ngn).toLocaleString()}</strong>
-            {isFlutterwaveLiveUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Secure checkout is being connected</span>}
+            {checkoutUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Secure checkout is being connected</span>}
           </div>
         </article>)}
         {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'No ebooks have been published yet. Please check back soon.' : 'No ebook matches that search. Try another subject.'}</p>}

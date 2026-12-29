@@ -470,6 +470,7 @@ const academyRequest = async (path: string, method = 'GET', body?: any): Promise
 };
 
 export const academyApi = {
+  checkoutStatus: () => academyRequest('/checkout/status'),
   catalog: (subject = 'all') => academyRequest('/catalog?subject=' + encodeURIComponent(subject)),
   membership: () => academyRequest('/membership'),
   claimTrial: () => academyRequest('/membership/claim-trial', 'POST', {}),
