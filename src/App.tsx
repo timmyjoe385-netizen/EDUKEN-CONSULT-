@@ -3223,7 +3223,6 @@ function App() {
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        <AcademyNavigation />
         <CbtPage />
       </div>
     );
