@@ -72,11 +72,13 @@ test('Academy ebook routes expose unique SEO metadata and structured data', asyn
       path: '/ebooks',
       title: 'EDUKEN Ebook Library | EDUKEN Academy',
       description: 'Browse EDUKEN subject ebooks with at least 500 verified questions and answers, secure access and Premium benefits.',
+      robots: 'index, follow',
     },
     {
       path: '/my-library',
       title: 'My Ebook Library | EDUKEN Academy',
       description: 'Sign in to access ebooks purchased or claimed through EDUKEN Academy. Your purchased and claimed ebooks remain available in your private library.',
+      robots: 'noindex, nofollow',
     },
   ];
 
@@ -88,12 +90,20 @@ test('Academy ebook routes expose unique SEO metadata and structured data', asyn
     const canonicalUrl = new URL(item.path, page.url()).toString();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', item.description);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', item.robots);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', item.title);
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
     await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', item.title);
     const pageSchema = await page.locator('#eduken-page-schema').textContent();
     expect(JSON.parse(pageSchema || '{}')).toMatchObject({ '@type': 'WebPage', name: item.title, url: canonicalUrl });
   }
+
+  const robotsTxt = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
+  expect(robotsTxt).toContain('Disallow: /my-library');
+  expect(robotsTxt).not.toContain('Disallow: /my-eduken');
+  const sitemap = readFileSync(new URL('../../public/sitemap.xml', import.meta.url), 'utf8');
+  expect(sitemap).toContain('https://eduken-consult.timmyjoe385.workers.dev/ebooks');
+  expect(sitemap).not.toContain('https://eduken-consult.timmyjoe385.workers.dev/my-library');
 });
 
 test('Guides & Resources Academy link opens the live CBT route', async ({ page }) => {
