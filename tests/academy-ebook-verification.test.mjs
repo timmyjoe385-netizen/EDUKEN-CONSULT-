@@ -97,7 +97,7 @@ assert.notEqual(checkoutStatusStart, -1, "non-disclosing checkout status route m
 assert.notEqual(healthStart, -1, "checkout status route must finish before health route");
 const checkoutStatusRoute = handler.slice(checkoutStatusStart, healthStart);
 assert.match(checkoutStatusRoute, /test_mode_configured: testModeConfigured/);
-assert.match(checkoutStatusRoute, /webhook_configured: webhookConfigured/);
+assert.match(checkoutStatusRoute, /webhook_hash_present: webhookHashPresent/);
 assert.match(checkoutStatusRoute, /test_checkout_available: testModeConfigured && webhookConfigured/);
 assert.doesNotMatch(checkoutStatusRoute, /secret\s*:/i, "status response must never expose a secret field");
 assert.doesNotMatch(checkoutStatusRoute, /hash\s*:/i, "status response must never expose a webhook hash field");
