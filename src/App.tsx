@@ -12,7 +12,6 @@ import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
 import EbookStore from './EbookStore';
 import AcademyLibrary from './AcademyLibrary';
-import AcademyNavigation from './components/AcademyNavigation';
 import GuidesResourcesPage from './GuidesResourcesPage';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
