@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /my-library
 Disallow: /make-payments
 
 Sitemap: https://eduken-consult.timmyjoe385.workers.dev/sitemap.xml
