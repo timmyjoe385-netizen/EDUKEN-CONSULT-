@@ -99,7 +99,7 @@ test('Academy ebook routes expose unique SEO metadata and structured data', asyn
   }
 
   const robotsTxt = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8');
-  expect(robotsTxt).toContain('Disallow: /my-library');
+  expect(robotsTxt).not.toContain('Disallow: /my-library');
   expect(robotsTxt).not.toContain('Disallow: /my-eduken');
   const sitemap = readFileSync(new URL('../../public/sitemap.xml', import.meta.url), 'utf8');
   expect(sitemap).toContain('https://eduken-consult.timmyjoe385.workers.dev/ebooks');
