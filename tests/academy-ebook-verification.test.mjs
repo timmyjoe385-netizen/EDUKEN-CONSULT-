@@ -103,9 +103,9 @@ assert.doesNotMatch(checkoutStatusRoute, /secret\s*:/i, "status response must ne
 assert.doesNotMatch(checkoutStatusRoute, /hash\s*:/i, "status response must never expose a webhook hash field");
 assert.match(api, /checkoutStatus:.*\/checkout\/status/);
 
-const store = readFileSync("src/EbookStore.tsx", "utf8");
-const library = readFileSync("src/AcademyLibrary.tsx", "utf8");
-for (const [name, source] of [["ebook store", store], ["student library", library]]) {
+const checkoutStoreSource = readFileSync("src/EbookStore.tsx", "utf8");
+const checkoutLibrarySource = readFileSync("src/AcademyLibrary.tsx", "utf8");
+for (const [name, source] of [["ebook store", checkoutStoreSource], ["student library", checkoutLibrarySource]]) {
   assert.match(source, /academyApi\.checkoutStatus\(\)/, name + " must check server-side TEST checkout readiness");
   assert.match(source, /test_checkout_available === true/, name + " must fail closed unless the server confirms TEST mode and webhook readiness");
   assert.match(source, /checkoutUiEnabled = isFlutterwaveLiveUiEnabled \|\| testCheckoutAvailable/, name + " must preserve production's explicit build flag");
