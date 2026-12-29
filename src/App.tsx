@@ -290,6 +290,8 @@ function App() {
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
       '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
       '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
+      '/ebooks': { title: 'EDUKEN Ebook Library | EDUKEN Academy', description: 'Browse EDUKEN subject ebooks with at least 500 verified questions and answers, secure access and Premium benefits.' },
+      '/my-library': { title: 'My Ebook Library | EDUKEN Academy', description: 'Sign in to access ebooks purchased or claimed through EDUKEN Academy. Your purchased and claimed ebooks remain available in your private library.' },
     };
     const subjectPageMeta = CBT_SUBJECT_PAGES.find((item) => path === `/cbt/${item.slug}`);
     const meta = subjectPageMeta ? { title: subjectPageMeta.seoTitle, description: subjectPageMeta.seoDescription } : pages[path] || pages['/'];
