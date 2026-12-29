@@ -66,6 +66,41 @@ test('all CBT subject guides expose subject-specific SEO metadata and structured
   }
 });
 
+test('Academy ebook routes expose unique SEO metadata and structured data', async ({ page }) => {
+  const pages = [
+    {
+      path: '/ebooks',
+      title: 'EDUKEN Ebook Library | EDUKEN Academy',
+      description: 'Browse EDUKEN subject ebooks with at least 500 verified questions and answers, secure access and Premium benefits.',
+    },
+    {
+      path: '/my-library',
+      title: 'My Ebook Library | EDUKEN Academy',
+      description: 'Sign in to access ebooks purchased or claimed through EDUKEN Academy. Your purchased and claimed ebooks remain available in your private library.',
+    },
+  ];
+
+  for (const item of pages) {
+    const response = await page.goto(item.path, { waitUntil: 'domcontentloaded' });
+    expect(response, item.path + ' should return a document response').not.toBeNull();
+    expect(response.status(), item.path + ' should return HTTP 200').toBe(200);
+    await expect(page).toHaveTitle(item.title);
+    const canonicalUrl = new URL(item.path, page.url()).toString();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonicalUrl);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', item.description);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', item.title);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonicalUrl);
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', item.title);
+    const pageSchema = await page.locator('#eduken-page-schema').textContent();
+    expect(JSON.parse(pageSchema || '{}')).toMatchObject({ '@type': 'WebPage', name: item.title, url: canonicalUrl });
+  }
+});
+
+test('Guides & Resources Academy link opens the live CBT route', async ({ page }) => {
+  await page.goto('/guides-resources', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('link', { name: 'EDUKEN Academy and CBT' })).toHaveAttribute('href', '/cbt');
+});
+
 test('admin WhatsApp share draft preserves opportunity type in its heading', () => {
   const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
   expect(app).toContain("'🎓 SCHOLARSHIP OPPORTUNITY'");
