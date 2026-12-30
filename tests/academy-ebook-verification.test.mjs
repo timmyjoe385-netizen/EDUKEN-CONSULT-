@@ -99,6 +99,9 @@ const checkoutStatusRoute = handler.slice(checkoutStatusStart, healthStart);
 assert.match(checkoutStatusRoute, /test_mode_configured: testModeConfigured/);
 assert.match(checkoutStatusRoute, /webhook_hash_present: webhookHashPresent/);
 assert.match(checkoutStatusRoute, /test_checkout_available: testModeConfigured && webhookHashPresent/);
+assert.match(checkoutStatusRoute, /live_checkout_available:/);
+assert.match(checkoutStatusRoute, /ACADEMY_LIVE_CHECKOUT_ENABLED/);
+assert.match(api, /VITE_ENABLE_ACADEMY_LIVE_CHECKOUT === 'true'/);
 assert.doesNotMatch(checkoutStatusRoute, /secret\s*:/i, "status response must never expose a secret field");
 assert.doesNotMatch(checkoutStatusRoute, /hash\s*:/i, "status response must never expose a webhook hash field");
 assert.match(api, /checkoutStatus:.*\/checkout\/status/);
@@ -110,4 +113,6 @@ for (const [name, source] of [["ebook store", checkoutStoreSource], ["student li
   assert.match(source, /test_checkout_available === true/, name + " must fail closed unless the server confirms TEST mode and webhook readiness");
   assert.match(source, /checkoutUiEnabled = isFlutterwaveLiveUiEnabled \|\| testCheckoutAvailable/, name + " must preserve production's explicit build flag");
 }
-console.log("EDUKEN Academy non-disclosing TEST checkout readiness regression checks passed.");
+assert.match(checkoutStoreSource, /The EDUKEN Ebook Library is coming soon/);
+assert.match(checkoutStoreSource, /Paid Premium subscriptions are coming soon/);
+console.log("EDUKEN Academy non-disclosing checkout readiness and Coming Soon regression checks passed.");
