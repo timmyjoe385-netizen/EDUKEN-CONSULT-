@@ -3333,13 +3333,29 @@ Deno.serve(async (req) => {
       if (hasWoundsToWingsRows && new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
         return json({ error: "Wounds to Wings validation and import are disabled outside the isolated CBT test project." }, 403);
       }
+      const isBatch41Filename = String(body.filename || "").trim() === "batch-41-mathematics-english.csv";
+      if (isBatch41Filename && body.dryRun !== true) {
+        return json({ error: "Batch 41 is validation-only. Importing this batch is disabled." }, 403);
+      }
+      if (isBatch41Filename && new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Batch 41 validation is restricted to the isolated preview project." }, 403);
+      }
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
       const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
+      const isBatch41Validation = isBatch41Filename && body.dryRun === true &&
+        body.rows.length === 10 &&
+        body.rows.every((row: any) =>
+          ["mathematics", "use of english"].includes(String(row?.subject || "").trim().toLowerCase()) &&
+          String(row?.source_type || "").trim().toLowerCase() === "original"
+        );
+      if (isBatch41Filename && !isBatch41Validation) {
+        return json({ error: "Batch 41 validation requires exactly 10 original questions from Mathematics and Use of English." }, 400);
+      }
       const isWoundsToWingsBatch = prepared.valid.length > 0 && prepared.valid.every(item =>
         String(item.question.subject || "").trim().toLowerCase() === "use of english" &&
         String(item.question.topic || "").trim().toLowerCase() === "wounds to wings"
       );
-      if (!distribution.valid) return json({
+      if (!distribution.valid && !isBatch41Validation) return json({
         error: isWoundsToWingsBatch
           ? "Wounds to Wings Use of English imports must follow the approved 0% Easy / 25% Medium / 55% Hard / 20% Very Hard distribution."
           : "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.",
