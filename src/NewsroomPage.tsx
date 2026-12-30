@@ -45,7 +45,7 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
           <RichContent text={item.body||item.content||'Open the official source for more information.'} title={item.title} className="rich-content update-rich-content" />
           <div className="update-card__signals">
             {item.verified?<span className="verified-pill inline-pill"><CheckCircle2 size={14}/> Verified by EDUKEN</span>:safeExternalUrl(item.sourceUrl || item.source_url)?<span className="source-pill inline-pill">Source available</span>:null}
-            {safeExternalUrl(item.sourceUrl || item.source_url)?<a href={safeExternalUrl(item.sourceUrl || item.source_url)} target="_blank" rel="noopener noreferrer">View source <ArrowRight size={14}/></a>:<span className="update-card__source">Source link not provided</span>}
+            {safeExternalUrl(item.sourceUrl || item.source_url)?<a className="rich-content__cta" href={safeExternalUrl(item.sourceUrl || item.source_url)} target="_blank" rel="noopener noreferrer">VIEW OFFICIAL SOURCE <ArrowRight size={14}/></a>:<span className="update-card__source">Source link not provided</span>}
           </div>
         </article>)}
       </div>
