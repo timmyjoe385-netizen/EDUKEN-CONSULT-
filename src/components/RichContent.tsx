@@ -46,7 +46,8 @@ const actionLabel = (url: string, supplied = '') => {
   if (/docs\.google\.com\/forms|forms\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
   if (/whatsapp\.com\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
   if (/wa\.me\//.test(lower)) return 'CHAT WITH EDUKEN';
-  if (lower.startsWith('mailto:')) return 'SEND EMAIL';\n  if (lower.startsWith('/')) return supplied || 'EXPLORE EDUKEN';
+  if (lower.startsWith('mailto:')) return 'SEND EMAIL';
+  if (lower.startsWith('/')) return supplied || 'EXPLORE EDUKEN';
   if (/\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
   return 'VISIT OFFICIAL WEBSITE';
 };
