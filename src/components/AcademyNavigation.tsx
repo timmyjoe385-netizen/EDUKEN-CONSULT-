@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Award, BookOpen, Bookmark, ChartNoAxesCombined, ChevronRight, Clock3, Crown, Flame, GraduationCap, HelpCircle, Home, Library, Menu, Settings, ShieldCheck, Trophy, X } from 'lucide-react';
+import { ArrowLeft, Award, BookOpen, Bookmark, BarChart3, ChevronRight, Clock3, Crown, Flame, GraduationCap, HelpCircle, Home, Library, Menu, Settings, ShieldCheck, Trophy, X } from 'lucide-react';
 import './academy-navigation.css';
 
 type MenuItem = { label: string; href?: string; icon: typeof Home; status?: string };
