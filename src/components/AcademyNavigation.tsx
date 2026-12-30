@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ArrowLeft, Award, BookOpen, Bookmark, BarChart3, ChevronRight, Clock3, Crown, Flame, GraduationCap, HelpCircle, Home, Library, Menu, Settings, ShieldCheck, Trophy, X } from 'lucide-react';
+import { auth } from '../lib/api';
+import { ArrowLeft, Award, BookOpen, Bookmark, BarChart3, ChevronRight, Clock3, Crown, Flame, GraduationCap, HelpCircle, Home, Library, LogOut, Menu, Settings, ShieldCheck, Trophy, X } from 'lucide-react';
 import './academy-navigation.css';
 
-type MenuItem = { label: string; href?: string; icon: typeof Home; status?: string };
+type MenuItem = { label: string; href?: string; icon: typeof Home; status?: string; action?: 'logout' };
 
 const groups: Array<{ title: string; items: MenuItem[] }> = [
   { title: 'EXAMINATION', items: [
@@ -31,6 +32,7 @@ const groups: Array<{ title: string; items: MenuItem[] }> = [
     { label: 'Account & Student Profile', href: '/my-eduken', icon: Settings },
     { label: 'Help & Support', href: '/#contact', icon: HelpCircle },
     { label: 'Back to EDUKEN CONSULT', href: '/', icon: ArrowLeft },
+    { label: 'Log Out', icon: LogOut, action: 'logout' },
   ]},
 ];
 
@@ -60,11 +62,17 @@ export default function AcademyNavigation() {
               <h2>{group.title}</h2>
               {group.items.map(item => {
                 const Icon = item.icon;
-                return item.status ? (
+                if (item.status) return (
                   <div className="academy-nav-item is-unavailable" key={item.label} aria-disabled="true">
                     <Icon size={17}/><span>{item.label}</span><small>{item.status}</small>
                   </div>
-                ) : (
+                );
+                if (item.action === 'logout') return auth.isSignedIn() ? (
+                  <button className="academy-nav-item academy-nav-logout" key={item.label} type="button" onClick={async () => { await auth.signOut(); close(); window.location.assign('/cbt'); }}>
+                    <Icon size={17}/><span>{item.label}</span><ChevronRight size={15}/>
+                  </button>
+                ) : null;
+                return (
                   <a className="academy-nav-item" key={item.label} href={item.href} onClick={close}>
                     <Icon size={17}/><span>{item.label}</span><ChevronRight size={15}/>
                   </a>
