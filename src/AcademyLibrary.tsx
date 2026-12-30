@@ -27,6 +27,7 @@ export default function AcademyLibrary() {
   const [signedIn, setSignedIn] = useState(() => auth.isSignedIn());
   const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
   const [testCheckoutAvailable, setTestCheckoutAvailable] = useState(false);
+  const [liveCheckoutAvailable, setLiveCheckoutAvailable] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
@@ -62,7 +63,7 @@ export default function AcademyLibrary() {
   useEffect(() => {
     let active = true;
     academyApi.checkoutStatus()
-      .then((result) => { if (active) setTestCheckoutAvailable(result?.test_checkout_available === true); })
+      .then((result) => { if (active) { setTestCheckoutAvailable(result?.test_checkout_available === true); setLiveCheckoutAvailable(result?.live_checkout_available === true); } })
       .catch(() => { if (active) setTestCheckoutAvailable(false); });
     return () => { active = false; };
   }, []);
@@ -98,7 +99,7 @@ export default function AcademyLibrary() {
 
   const available = useMemo(() => catalog.filter(book => !items.some(item => item.ebook_id === book.id)), [catalog, items]);
   const selectedPlan = premiumPlans.find(plan => plan.months === premiumDuration) || premiumPlans[0];
-  const checkoutUiEnabled = isFlutterwaveLiveUiEnabled || testCheckoutAvailable;
+  const checkoutUiEnabled = (isFlutterwaveLiveUiEnabled && liveCheckoutAvailable) || testCheckoutAvailable;
 
   const claim = async (ebook: any) => {
     if (busyId) return;
@@ -239,7 +240,7 @@ export default function AcademyLibrary() {
               {busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
             </button>
           : !paidPremiumActive && !trialActive
-            ? <p className="academy-library-note">Secure Premium checkout is being connected. Your selected plan is ₦{selectedPlan.price.toLocaleString('en-NG')} for {selectedPlan.label}.</p>
+            ? <p className="academy-library-note">Paid Premium subscriptions are coming soon. Your selected plan is ₦{selectedPlan.price.toLocaleString('en-NG')} for {selectedPlan.label}.</p>
             : null}
         {trialAlreadyClaimed && !paidPremiumActive && !trialActive && <p className="academy-library-note">Your one-time free trial has already been used. Select a plan when secure checkout is enabled.</p>}
       </section>
