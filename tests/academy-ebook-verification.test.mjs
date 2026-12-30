@@ -83,9 +83,10 @@ assert.doesNotMatch(academyNavigation, /My Purchased Ebooks/);
 assert.match(library, /id="premium-membership"/);
 assert.match(academyNavigation, /Premium Membership & Benefits/);
 assert.match(academyNavigation, /my-library#premium-membership/);
-assert.match(cbtPage, /CBT mobile menu/);
-assert.match(cbtPage, /Premium benefits/);
-assert.match(cbtPage, /View Premium plans/);
-assert.match(cbtCss, /\.cbt-mobile-menu-toggle/);
-assert.match(cbtCss, /\.cbt-premium-menu/);
+assert.match(cbtPage, /cbt-dashboard-practice/);
+assert.match(cbtPage, /cbt-dashboard-daily/);
+assert.match(academyNavigation, /Coming Soon/);
+assert.match(cbtCss, /\.cbt-dashboard-action-grid/);
+assert.match(cbtCss, /\.cbt-dashboard-daily/);
+assert.match(academyNavigation, /academy-nav-drawer/);
 
