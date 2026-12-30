@@ -32,7 +32,10 @@ assert.match(startRoute, /activity_type: activityType/);
 assert.match(handler.slice(handler.indexOf('async function persistCbtAttemptSummary'), handler.indexOf('async function persistCbtMistakes')), /activity_type: attempt\.activity_type/);
 assert.match(handler, /select\("mode,activity_type,subject,score,total,submitted_at,duration_seconds"\)/);
 assert.match(countValidation, /standardPractice: \[40, 50\]/);
-assert.match(countValidation, /dailyPractice: \[10, 15, 20\]/);
-assert.match(cbtPage, /id="cbt-daily-practice-count"/);
+assert.match(countValidation, /dailyPractice: \[20, 30\]/);
+assert.match(cbtPage, /Daily Free Practice/);
+assert.match(cbtPage, /20 questions/);
+assert.match(cbtPage, /Daily Challenge · 30 questions/);
 assert.match(cbtPage, /activityType: nextActivityType/);
-assert.match(cbtPage, /Start Daily Free Practice/);
+assert.match(cbtPage, /Start Daily Practice/);
+
