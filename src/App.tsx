@@ -2825,40 +2825,16 @@ function App() {
           </div>
           <div className="article-layout">
             <article className="article-body">
-              <RichContent text={String(activeOpportunity.content || activeOpportunity.description || '')} title={activeOpportunity.title} className="rich-content article-rich-content" />
-              {activeOpportunity.eligibility && (
-                <section>
-                  <h2>Eligibility</h2>
-                  {String(activeOpportunity.eligibility)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>• {x}</p>
-                    ))}
-                </section>
-              )}
-              {activeOpportunity.benefits && (
-                <section>
-                  <h2>Benefits</h2>
-                  {String(activeOpportunity.benefits)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>• {x}</p>
-                    ))}
-                </section>
-              )}
-              {activeOpportunity.howToApply && (
-                <section>
-                  <h2>How to Apply</h2>
-                  {String(activeOpportunity.howToApply)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>{x}</p>
-                    ))}
-                </section>
-              )}
+              <RichContent
+                text={[
+                  activeOpportunity.content || activeOpportunity.description || '',
+                  activeOpportunity.eligibility ? '## Eligibility\n' + activeOpportunity.eligibility : '',
+                  activeOpportunity.benefits ? '## Benefits\n' + activeOpportunity.benefits : '',
+                  activeOpportunity.howToApply ? '## How to Apply\n' + activeOpportunity.howToApply : '',
+                ].filter(Boolean).join('\n\n')}
+                title={activeOpportunity.title}
+                className="rich-content article-rich-content"
+              />
               <div className="article-note">
                 ⚠️ Always confirm requirements, deadlines and application
                 instructions with the official opportunity provider before
@@ -2867,7 +2843,7 @@ function App() {
             </article>
             <aside className="article-side">
               <div className="article-apply">
-                <span className="kicker">READY TO APPLY?</span>
+                <span className="kicker">{opportunityStatus(activeOpportunity) === 'Closed' ? 'CLOSED OPPORTUNITY' : 'READY TO APPLY?'}</span>
                 <h3>{activeOpportunity.title}</h3>
                 <div className="article-deadline">
                   Deadline
@@ -2876,14 +2852,13 @@ function App() {
                     {activeOpportunity.deadline || 'Check details'}
                   </strong>
                 </div>
-                {activeOpportunity.link && (
-                  <a
-                    className="primary"
-                    href={activeOpportunity.link}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Apply Now <ArrowRight size={16} />
+                {opportunityStatus(activeOpportunity) === 'Closed' ? (
+                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
+                    {activeOpportunity.link || activeOpportunity.sourceUrl ? 'VIEW ORIGINAL NOTICE' : 'CONTACT EDUKEN FOR UPDATED INFORMATION'} <ArrowRight size={16} />
+                  </a>
+                ) : (
+                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
+                    {activeOpportunity.link?.startsWith('mailto:') ? 'SEND EMAIL' : activeOpportunity.link ? 'CLICK HERE TO APPLY' : activeOpportunity.sourceUrl ? 'VISIT OFFICIAL WEBSITE' : 'CONTACT EDUKEN FOR GUIDANCE'} <ArrowRight size={16} />
                   </a>
                 )}
                 <button
@@ -2940,12 +2915,12 @@ function App() {
                 </button>
                 {activeOpportunity.sourceUrl && (
                   <a
-                    className="article-source"
+                    className="article-source rich-content__cta"
                     href={activeOpportunity.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    View Source ↗
+                    VIEW OFFICIAL SOURCE ↗
                   </a>
                 )}
               </div>
@@ -3638,12 +3613,12 @@ function App() {
                   <h3>{x.title}</h3>
                   <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
                   {x.sourceUrl ? (
-                    <a href={x.sourceUrl} target="_blank" rel="noreferrer">
+                    <a className="rich-content__cta" href={x.sourceUrl} target="_blank" rel="noopener noreferrer">
                       Official Source <ArrowRight size={14} />
                     </a>
                   ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
+                    <a className="rich-content__cta" href="#updates">
+                      EXPLORE EDUKEN UPDATES <ArrowRight size={14} />
                     </a>
                   )}
                 </article>
@@ -3833,6 +3808,11 @@ function App() {
                   <h3>{item.title}</h3>
                   <p>{item.description || 'The listed application deadline has passed.'}</p>
                   <small>Deadline: {item.deadline || 'Passed'}</small>
+                  {item.link || item.sourceUrl ? (
+                    <a className="rich-content__cta" href={item.link || item.sourceUrl} target="_blank" rel="noopener noreferrer">VIEW ORIGINAL NOTICE <ArrowRight size={14} /></a>
+                  ) : (
+                    <a className="rich-content__cta" href="https://wa.me/2348129811733" target="_blank" rel="noopener noreferrer">CONTACT EDUKEN FOR UPDATED INFORMATION <ArrowRight size={14} /></a>
+                  )}
                 </article>
               ))}
             </div>
@@ -3867,16 +3847,17 @@ function App() {
                   <div className="line" />
                   <small>Deadline: {a.deadline}</small>
                   <button
+                    className="rich-content__cta"
                     onClick={() =>
-                      a.link
-                        ? window.open(a.link, '_blank', 'noopener,noreferrer')
+                      (a.link || a.sourceUrl)
+                        ? window.open(a.link || a.sourceUrl, '_blank', 'noopener,noreferrer')
                         : showToast(
                             a.details ||
                               'Detailed admission information will appear when an update is published.'
                           )
                     }
                   >
-                    View Details <ArrowRight size={14} />
+                    {a.link?.startsWith('mailto:') ? 'SEND EMAIL' : a.link ? 'CLICK HERE TO APPLY' : a.sourceUrl ? 'VIEW OFFICIAL NOTICE' : 'READ ADMISSION DETAILS'} <ArrowRight size={14} />
                   </button>
                 </article>
               ))
@@ -4078,11 +4059,11 @@ function App() {
                   </span>
                 ) : null}
                 {x.sourceUrl ? (
-                  <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                    View Source <ArrowRight size={14} />
+                  <a className="rich-content__cta" href={x.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    VIEW OFFICIAL SOURCE <ArrowRight size={14} />
                   </a>
                 ) : (
-                  <a href="#updates">
+                  <a className="rich-content__cta" href="#updates">
                     Browse updates <ArrowRight size={14} />
                   </a>
                 )}

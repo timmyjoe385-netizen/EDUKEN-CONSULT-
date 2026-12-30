@@ -1,6 +1,10 @@
 export function safeExternalUrl(value: unknown): string {
   const raw = String(value ?? '').trim();
   if (!raw || /\s/.test(raw)) return '';
+  if (/^mailto:/i.test(raw)) {
+    const email = raw.slice(7);
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'mailto:' + email : '';
+  }
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
   const candidate = /^https?:\/\//i.test(raw)
     ? raw

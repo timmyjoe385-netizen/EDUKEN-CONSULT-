@@ -22,6 +22,10 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
   const visible=useMemo(()=>updates.filter(item=>{
     const published = item.is_published ?? item.isPublished ?? item.published;
     if (published === false || String(published).toLowerCase() === 'false' || String(published) === '0' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
+    const title = String(item.title || '').trim().toLowerCase();
+    const body = String(item.body || item.content || '').trim().toLowerCase();
+    if (/will appear here|will be published here|opportunity listings coming soon|career and mentorship updates will appear here/.test(title) ||
+        /use the eduken admin dashboard to publish clear, useful updates|verified admission updates will appear here|publish practical career guidance and development opportunities/.test(body)) return false;
     const text=[item.category,item.title,item.body,item.content].map(x=>String(x||'')).join(' ').toLowerCase();
     if(category!=='All updates' && !matchesUpdateCategory(item, category)) return false;
     return !query.trim() || text.includes(query.trim().toLowerCase());
@@ -45,7 +49,7 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
           <RichContent text={item.body||item.content||'Open the official source for more information.'} title={item.title} className="rich-content update-rich-content" />
           <div className="update-card__signals">
             {item.verified?<span className="verified-pill inline-pill"><CheckCircle2 size={14}/> Verified by EDUKEN</span>:safeExternalUrl(item.sourceUrl || item.source_url)?<span className="source-pill inline-pill">Source available</span>:null}
-            {safeExternalUrl(item.sourceUrl || item.source_url)?<a href={safeExternalUrl(item.sourceUrl || item.source_url)} target="_blank" rel="noopener noreferrer">View source <ArrowRight size={14}/></a>:<span className="update-card__source">Source link not provided</span>}
+            {safeExternalUrl(item.sourceUrl || item.source_url)?<a className="rich-content__cta" href={safeExternalUrl(item.sourceUrl || item.source_url)} target="_blank" rel="noopener noreferrer">VIEW OFFICIAL SOURCE <ArrowRight size={14}/></a>:<span className="update-card__source">Source link not provided</span>}
           </div>
         </article>)}
       </div>
