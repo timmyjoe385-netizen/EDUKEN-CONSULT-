@@ -248,6 +248,7 @@ export default function StudentArena() {
         </div>
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
+      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
 
       {signedIn ? (
         <StudentCertificates key={accountId || 'signed-in-student'} />
@@ -398,7 +399,6 @@ export default function StudentArena() {
         </div>
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
-      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
     </section>
   );
 }
