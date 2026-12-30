@@ -55,7 +55,7 @@ function getNigeriaWeekLabel() {
   return format(start) + ' – ' + format(end) + ' ' + end.getUTCFullYear();
 }
 
-export default function StudentArena() {
+export default function StudentArena({ view = 'full' }: { view?: 'summary' | 'full' }) {
   const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
   const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
   const accountIdRef = useRef(accountId);
@@ -200,6 +200,7 @@ export default function StudentArena() {
   }, [profile, period, page, loadLeaderboard]);
 
   useEffect(() => {
+    if (view !== 'full') return;
     let active = true;
     const refreshSpotlights = async () => {
       const [live, awarded] = await Promise.allSettled([
@@ -216,7 +217,7 @@ export default function StudentArena() {
     };
     const timer = window.setInterval(() => { void refreshSpotlights(); }, 30_000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [view]);
 
   const claimUsername = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -239,18 +240,18 @@ export default function StudentArena() {
   const formatAwardDate = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
 
   return (
-    <section className="student-arena" aria-labelledby="student-arena-title">
+    <section className={`student-arena student-arena-${view}`} aria-labelledby="student-arena-title">
       <div className="student-arena-heading">
         <div>
           <span className="cbt-eyebrow">EDUKEN STUDENT ARENA</span>
-          <h2 id="student-arena-title">Your effort. Your progress. Your place. 🏆</h2>
-          <p>Build your student identity once. Use it throughout your CBT journey.</p>
+          <h2 id="student-arena-title">{view === 'summary' ? 'Your progress and performance.' : 'Your effort. Your progress. Your place. 🏆'}</h2>
+          <p>{view === 'summary' ? 'A quick view of your study activity and current standing.' : 'Explore your achievements, weekly recognition and student rankings.'}</p>
         </div>
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
-      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
+      {view === 'summary' && signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
 
-      {signedIn ? (
+      {view === 'full' ? (signedIn ? (
         <StudentCertificates key={accountId || 'signed-in-student'} />
       ) : (
         <section id="student-certificates-access" className="student-certificates-gate" aria-labelledby="student-certificates-gate-title">
@@ -258,12 +259,12 @@ export default function StudentArena() {
           <div>
             <span className="student-certificates-kicker">YOUR PRIVATE STUDENT SPACE</span>
             <h3 id="student-certificates-gate-title">My Certificates & Achievements</h3>
-            <p>Sign in with the Google account you use for EDUKEN CBT. Your certificate name, approved awards and download options will be available here.</p>
+            <p>Sign in using the student identity section above to view your certificate name, approved awards and download options.</p>
           </div>
         </section>
-      )}
+      )) : null}
 
-      <section className="student-arena-champions" aria-label="Latest completed week official certificate winners">
+      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="Latest completed week official certificate winners">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Latest completed week's Top 3 🏆</h3></div>
           <small>Official certificate winners · Monday–Sunday (Nigeria time)</small>
@@ -298,9 +299,7 @@ export default function StudentArena() {
         ) : (
           <div className="student-arena-empty">The weekly Top 3 will appear here after EDUKEN approves eligible winners.</div>
         )}
-      </section>
-
-      <section className="student-arena-champions" aria-label="This week's champions">
+      </section>\n      )}\n\n      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="This week's champions">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">WEEKLY SPOTLIGHT</span><h3>This week's champions 🌟</h3></div>
           <small>Live competition: {currentWeekLabel} · Qualifying 180-question mocks</small>
@@ -333,14 +332,12 @@ export default function StudentArena() {
         ) : (
           <div className="student-arena-empty">No weekly champions yet. Complete qualifying full mocks to take a place in this week's spotlight.</div>
         )}
-      </section>
-
-      {!signedIn ? (
+      </section>\n      )}\n\n      {view === 'full' && (signedIn ? (
         <div className="student-arena-gate">
           <h3>Sign in with Google to unlock your student identity and CBT.</h3>
           <p>Sign in with your Google account first. Your existing EDUKEN username and progress will then be loaded automatically. Your username follows your results and leaderboard profile.</p>
         </div>
-      ) : loadingProfile ? (
+      loadingProfile ? (
         <div className="student-arena-gate" role="status">Loading your competition profile…</div>
       ) : !profile ? (
         <div className="student-arena-gate">
@@ -397,7 +394,23 @@ export default function StudentArena() {
           )}
           <small className="student-arena-note">Rankings use completed, server-graded attempts. National ranking requires a full 180-question mock; subject ranking requires at least 20 questions in that subject. Only attempts started under a verified student username can qualify.</small>
         </div>
-      )}
+      ) : null)}      {view === 'summary' ? (
+        <section className="student-arena-preview" aria-label="Leaderboard preview">
+          <div className="student-arena-preview-heading">
+            <div><span className="cbt-eyebrow">YOUR STUDENT STANDING</span><h3>Leaderboard preview</h3><p>See how your completed, eligible practice compares with other EDUKEN students.</p></div>
+            <a href="/cbt/leaderboard">Open leaderboard <span aria-hidden="true">→</span></a>
+          </div>
+          {signedIn && profile ? (
+            rows.length ? <div className="student-arena-preview-list">{rows.slice(0, 3).map(row => (
+              <div className={'student-arena-row' + (row.username === profile.username ? ' is-you' : '')} key={row.rank + '-' + row.username}>
+                <span className="student-arena-rank">{row.rank <= 3 ? ['🥇','🥈','🥉'][row.rank - 1] : '#' + row.rank}</span>
+                <span className="student-arena-name">@{row.username}{row.username === profile.username && <small>YOU</small>}</span>
+                <strong>{Number(row.percentage).toFixed(1)}%</strong>
+              </div>
+            ))}</div> : loadingRows ? <p className="student-arena-loading" role="status">Loading your leaderboard preview…</p> : <p className="student-arena-empty">Complete an eligible practice or mock to appear in the rankings.</p>
+          ) : <p className="student-arena-empty">Sign in above and create your student username to see your personal ranking.</p>}
+        </section>
+      ) : null}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
     </section>
   );
