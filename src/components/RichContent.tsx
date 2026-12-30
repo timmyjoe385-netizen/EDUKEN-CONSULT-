@@ -20,8 +20,8 @@ const decodeEntities = (value: string) => value
   .replace(/&gt;/gi, '>');
 
 export function cleanArticleText(value: unknown, title = '') {
-  let text = decodeEntities(String(value ?? '').replace(/\([*_#])/g, '$1'))
-    .replace(/\r/g, '')
+  let text = decodeEntities(String(value ?? '').replace(/\\([*_#])/g, '$1'))
+    .replace(/\\r/g, '')
     .trim();
   const lines = text.split('\n');
   while (lines.length && !lines[0].trim()) lines.shift();
