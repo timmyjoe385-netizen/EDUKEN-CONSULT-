@@ -2852,15 +2852,11 @@ function App() {
                     {activeOpportunity.deadline || 'Check details'}
                   </strong>
                 </div>
-                {opportunityStatus(activeOpportunity) === 'Closed' ? (
-                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
-                    {activeOpportunity.link || activeOpportunity.sourceUrl ? 'VIEW ORIGINAL NOTICE' : 'CONTACT EDUKEN FOR UPDATED INFORMATION'} <ArrowRight size={16} />
+                {(activeOpportunity.link || activeOpportunity.sourceUrl) ? (
+                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    {opportunityStatus(activeOpportunity) === 'Closed' ? 'VIEW ORIGINAL NOTICE' : activeOpportunity.link?.startsWith('mailto:') ? 'SEND EMAIL' : activeOpportunity.link ? 'CLICK HERE TO APPLY' : 'VISIT OFFICIAL WEBSITE'} <ArrowRight size={16} />
                   </a>
-                ) : (
-                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
-                    {activeOpportunity.link?.startsWith('mailto:') ? 'SEND EMAIL' : activeOpportunity.link ? 'CLICK HERE TO APPLY' : activeOpportunity.sourceUrl ? 'VISIT OFFICIAL WEBSITE' : 'CONTACT EDUKEN FOR GUIDANCE'} <ArrowRight size={16} />
-                  </a>
-                )}
+                ) : null}
                 <button
                   className="secondary"
                   onClick={() => {
@@ -3808,11 +3804,9 @@ function App() {
                   <h3>{item.title}</h3>
                   <p>{item.description || 'The listed application deadline has passed.'}</p>
                   <small>Deadline: {item.deadline || 'Passed'}</small>
-                  {item.link || item.sourceUrl ? (
+                  {(item.link || item.sourceUrl) ? (
                     <a className="rich-content__cta" href={item.link || item.sourceUrl} target="_blank" rel="noopener noreferrer">VIEW ORIGINAL NOTICE <ArrowRight size={14} /></a>
-                  ) : (
-                    <a className="rich-content__cta" href="https://wa.me/2348129811733" target="_blank" rel="noopener noreferrer">CONTACT EDUKEN FOR UPDATED INFORMATION <ArrowRight size={14} /></a>
-                  )}
+                  ) : null}
                 </article>
               ))}
             </div>
