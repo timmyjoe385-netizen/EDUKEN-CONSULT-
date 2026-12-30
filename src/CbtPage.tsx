@@ -566,8 +566,9 @@ export default function CbtPage() {
         <section className="cbt-dashboard-intro" aria-labelledby="cbt-dashboard-title">
           <div>
             <span className="cbt-eyebrow">YOUR EDUKEN LEARNING SPACE</span>
-            <h1 id="cbt-dashboard-title">Welcome back{studentUsername ? `, @${studentUsername}` : ''}.</h1>
-            <p>Choose what you want to practise today. Your results and learning progress are saved to your EDUKEN student account.</p>
+            <h1 id="cbt-dashboard-title">Prepare with purpose.</h1>
+            <p className="cbt-dashboard-greeting">Welcome back{studentUsername ? `, @${studentUsername}` : ''}. Choose what you want to practise today.</p>
+            <p>Your results and learning progress are saved to your EDUKEN student account.</p>
           </div>
           <div className="cbt-dashboard-identity"><CbtIdentityGate onReady={handleIdentityReady} /></div>
         </section>
@@ -575,7 +576,7 @@ export default function CbtPage() {
         {(questionLoadError || questionCountLoadError) && (
           <div className="cbt-dashboard-notice" role="status">
             <strong>Some practice options may be temporarily unavailable.</strong>
-            <span>{questionLoadError ? 'The published question bank could not be loaded. Practice starts only when enough reviewed questions are available.' : 'Exact published question counts could not be confirmed. The server will verify availability when you start.'}</span>
+            <span>{questionLoadError ? 'The published question bank is currently unavailable. The local starter set does not meet the 40-question minimum, so practice and mocks are temporarily disabled until enough reviewed questions are available.' : 'Exact published question counts could not be confirmed. The server will verify availability when you start.'}</span>
           </div>
         )}
 
@@ -584,8 +585,8 @@ export default function CbtPage() {
             <div><span className="cbt-eyebrow">START LEARNING</span><h2>Choose your practice</h2></div>
             <span>Primary student activities</span>
           </div>
-          <div className="cbt-dashboard-action-grid">
-            <article className="cbt-dashboard-action cbt-dashboard-action-primary">
+          <div className="cbt-dashboard-action-grid cbt-hero-actions">
+            <article className="cbt-dashboard-action cbt-dashboard-action-primary cbt-subject-picker">
               <div className="cbt-dashboard-action-icon"><BookOpen size={22}/></div>
               <span className="cbt-dashboard-action-kicker">FOCUSED LEARNING</span>
               <h3>Subject Practice</h3>
@@ -600,7 +601,7 @@ export default function CbtPage() {
               </select>
               {hasVerifiedQuestionCounts && availablePracticeCount < 40 ? <small className="cbt-dashboard-unavailable">{selectedSubject}: {availablePracticeCount} published questions. At least 40 are required.</small> : null}
               <button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin('practice', selectedSubject, effectivePracticeQuestionCount)}>
-                <BookOpen size={16}/> {starting ? 'Starting…' : 'Start subject practice'} <ArrowRight size={15}/>
+                <BookOpen size={16}/> {starting ? 'Starting…' : 'Start free practice'} <ArrowRight size={15}/>
               </button>
             </article>
 
@@ -628,7 +629,7 @@ export default function CbtPage() {
                 <option value={180}>180 questions · Full UTME mock</option>
               </select>
               <button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => void begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>
-                <Clock3 size={16}/> {starting ? 'Starting…' : 'Start mock examination'} <ArrowRight size={15}/>
+                <Clock3 size={16}/> {starting ? 'Starting…' : 'Try a timed mock'} <ArrowRight size={15}/>
               </button>
             </article>
           </div>
@@ -646,7 +647,7 @@ export default function CbtPage() {
               <option value={10}>10 questions</option><option value={15}>15 questions</option><option value={20}>20 questions</option>
             </select>
             <button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartDailyPractice} onClick={() => void begin('practice', selectedSubject, dailyPracticeQuestionCount, 'daily')}>
-              Start daily practice <ArrowRight size={15}/>
+              Start Daily Free Practice <ArrowRight size={15}/>
             </button>
           </div>
         </section>
