@@ -3364,9 +3364,25 @@ Deno.serve(async (req) => {
       const body = parsed.value as Record<string, unknown>;
       if (!Array.isArray(body.rows) || body.rows.length === 0) return json({ error: "Provide at least one question row." }, 400);
       if (body.rows.length > 500) return json({ error: "Import is limited to 500 rows per batch." }, 413);
+      const isBatch41Filename = String(body.filename || "").trim() === "batch-41-mathematics-english.csv";
+      if (isBatch41Filename && body.dryRun !== true) {
+        return json({ error: "Batch 41 is validation-only. Importing this batch is disabled." }, 403);
+      }
+      if (isBatch41Filename && new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Batch 41 validation is restricted to the isolated preview project." }, 403);
+      }
       const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
       const distribution = validateDifficultyDistributionBySubject(prepared.valid.map(item => item.question));
-      if (body.dryRun !== true && !distribution.valid) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
+      const isBatch41Validation = isBatch41Filename && body.dryRun === true &&
+        body.rows.length === 10 &&
+        body.rows.every((row: any) =>
+          ["mathematics", "use of english"].includes(String(row?.subject || "").trim().toLowerCase()) &&
+          String(row?.source_type || "").trim().toLowerCase() === "original"
+        );
+      if (isBatch41Filename && !isBatch41Validation) {
+        return json({ error: "Batch 41 validation requires exactly 10 original questions from Mathematics and Use of English." }, 400);
+      }
+      if (!distribution.valid && !isBatch41Validation) return json({ error: "Valid questions in this import must follow the approved 5% Easy / 20% Medium / 55% Hard / 20% Very Hard distribution for each subject.", errors: distribution.errors, invalidRows: prepared.errors.length }, 400);
       const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
       const existing = new Set<string>();
       for (let i = 0; i < fingerprints.length; i += 100) {
@@ -3404,7 +3420,7 @@ Deno.serve(async (req) => {
           duplicates,
           invalid,
           errors,
-          distributionAdvisory: distribution.valid ? [] : distribution.errors,
+          distributionAdvisory: isBatch41Validation && !distribution.valid ? distribution.errors : [],
           writesPerformed: false,
         });
       }
