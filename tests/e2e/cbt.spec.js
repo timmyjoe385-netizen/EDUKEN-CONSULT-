@@ -754,6 +754,7 @@ test('mixed mock uses three separate unique subject dropdowns and sends all sele
 
 
 test('CBT dashboard presents the new top-level practice layout and a single slide-out menu', async ({ page }) => {
+  await page.route('**/functions/v1/eduken-centres/mine', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ applications: [], membership: null }) }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
 
@@ -775,6 +776,7 @@ test('CBT dashboard presents the new top-level practice layout and a single slid
 
   await expect(page).toHaveURL(/\/school-partnerships$/);
   await expect(page.getByRole('heading', { name: 'Schools & Tutorial Centres' })).toBeVisible();
+  await expect(page.getByText('je.edgeFunction is not a function')).toHaveCount(0);
 });
 
 test('CBT dashboard has no horizontal overflow on narrow Android-sized screens', async ({ page }) => {
