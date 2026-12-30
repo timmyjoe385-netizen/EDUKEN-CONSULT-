@@ -365,3 +365,10 @@
  .cbt-dashboard-daily-controls{grid-template-columns:1fr}
  .cbt-dashboard-daily-controls label{grid-column:auto}
 }
+
+.cbt-centre-page .cbt-dashboard-main{max-width:900px}
+.cbt-centre-back{display:inline-flex;margin:4px 0 22px;color:#17643d;font-size:12px;font-weight:750;text-decoration:none}
+.cbt-centre-intro{margin-bottom:22px}
+.cbt-centre-intro h1{margin:8px 0;color:#153d2d;font-size:clamp(27px,4vw,38px);letter-spacing:-.04em}
+.cbt-centre-intro p{max-width:680px;color:#66746b;font-size:13px;line-height:1.65}
+.cbt-centre-page .student-study-goal{padding:20px;border:1px solid #e0eae2;border-radius:16px;background:#fff}
