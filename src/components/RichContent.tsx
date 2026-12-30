@@ -154,10 +154,5 @@ export default function RichContent({ text = '', className, title = '' }: Props)
     blocks.push(<p key={'paragraph-' + index}>{inline(line, 'p-' + index + '-', actionState)}</p>);
   });
   flushList();
-  if (!actionState.hasActionLink) {
-    const needsStatusCheck = /deadline|closed|expired|registration|balloting|orientation|matriculation|application|closing|resumption/i.test(title + ' ' + normalized);
-    const fallbackLabel = needsStatusCheck ? 'CHECK CURRENT STATUS WITH EDUKEN' : 'CONTACT EDUKEN FOR GUIDANCE';
-    blocks.push(<div className="rich-content__actions" key="eduken-default-action"><a className="rich-content__cta" style={actionStyle} href="https://wa.me/2348129811733" target="_blank" rel="noopener noreferrer">{fallbackLabel} <span aria-hidden="true">↗</span></a></div>);
-  }
   return <div className={className || 'rich-content'} data-copyable="true">{blocks}</div>;
 }
