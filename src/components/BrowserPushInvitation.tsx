@@ -29,9 +29,11 @@ export default function BrowserPushInvitation() {
 
   useEffect(() => {
     let active = true;
+    let removePushListeners: (() => void) | null = null;
     if (!user?.id || !auth.isGoogleSignedIn()) {
       setVisible(false);
       setReady(false);
+      setMessage('');
       oneSignalClientRef.current = null;
       if (oneSignalClientPromise) {
         void oneSignalClientPromise.then(OneSignal => OneSignal.logout()).catch(() => {
@@ -40,9 +42,8 @@ export default function BrowserPushInvitation() {
       }
       return;
     }
+
     const permission = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    // Keep the single-action invitation visible on each signed-in visit
-    // until the student decides through the browser's native permission prompt.
     setVisible(permission === 'default' && window.isSecureContext);
 
     if (window.isSecureContext && permission !== 'denied') {
@@ -50,15 +51,55 @@ export default function BrowserPushInvitation() {
         if (!active) return;
         oneSignalClientRef.current = OneSignal;
         setReady(true);
+
+        const onPermissionPromptDisplay = () => {
+          if (active) setMessage('Chrome opened its notification permission prompt. Choose Allow in that browser prompt to continue.');
+        };
+        const onPermissionChange = (granted: boolean) => {
+          if (!active) return;
+          setVisible(false);
+          setMessage(granted
+            ? 'Chrome permission is granted. EDUKEN is connecting this browser to your student account…'
+            : 'Chrome did not grant notification permission. Check this site’s notification setting in Chrome before trying again.');
+        };
+        const onSubscriptionChange = (event: { current: { id: string | null; token: string | null; optedIn: boolean } }) => {
+          if (!active) return;
+          const current = event.current;
+          if (current?.optedIn && current.id && current.token) {
+            setVisible(false);
+            setMessage('EDUKEN notifications are connected on this browser.');
+          }
+        };
+
+        OneSignal.Notifications.addEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
+        OneSignal.Notifications.addEventListener('permissionChange', onPermissionChange);
+        OneSignal.User.PushSubscription.addEventListener('change', onSubscriptionChange);
+        removePushListeners = () => {
+          OneSignal.Notifications.removeEventListener('permissionPromptDisplay', onPermissionPromptDisplay);
+          OneSignal.Notifications.removeEventListener('permissionChange', onPermissionChange);
+          OneSignal.User.PushSubscription.removeEventListener('change', onSubscriptionChange);
+        };
+
         if (permission === 'granted') {
           await OneSignal.login(String(user.id));
           await OneSignal.User.PushSubscription.optIn();
+          const subscription = OneSignal.User.PushSubscription;
+          if (subscription.optedIn && subscription.id && subscription.token) {
+            setVisible(false);
+            setMessage('');
+          }
         }
       }).catch(error => {
-        if (active) setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be prepared on this device.');
+        if (active) {
+          setVisible(false);
+          setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be prepared on this device. Please reload and try again.');
+        }
       });
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+      removePushListeners?.();
+    };
   }, [user?.id]);
 
   const allowNotifications = async () => {
@@ -68,20 +109,20 @@ export default function BrowserPushInvitation() {
     try {
       const OneSignal = oneSignalClientRef.current;
       if (!OneSignal) {
-        setMessage('EDUKEN notifications are still preparing on this device. Please try again.');
+        setVisible(false);
+        setMessage('EDUKEN notifications are still preparing on this device. Reload the page and try again.');
         return;
       }
-      // Invoke the native permission request synchronously in the Allow click
-      // handler, before the first await, so the browser preserves user activation.
+
+      // This call must remain synchronous within the Allow click handler.
+      // Do not move it after login, a fetch, or another awaited operation.
       const permissionRequest = OneSignal.Notifications.requestPermission();
       const granted = await permissionRequest;
-      // Chrome's own permission state is authoritative for web browsers.
-      // The SDK request result can be false even when the browser already
-      // grants permission, so do not report a denial in that situation.
       const browserPermission =
         typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
       const permissionGranted =
         browserPermission === 'granted' ||
+        OneSignal.Notifications.permission ||
         OneSignal.Notifications.permissionNative === 'granted' ||
         granted;
 
@@ -89,8 +130,8 @@ export default function BrowserPushInvitation() {
         setVisible(false);
         setMessage(
           browserPermission === 'denied'
-            ? 'Chrome is blocking notifications for this site. Allow EDUKEN in Chrome site settings, then reload.'
-            : 'Chrome has not confirmed notification permission. Please reload EDUKEN and try again.'
+            ? 'Chrome is blocking notifications for this site. Open Chrome site settings for EDUKEN, allow notifications, then reload.'
+            : 'Chrome did not confirm a permission decision. The native prompt may have been dismissed or suppressed; check Chrome site settings, then try again.'
         );
         return;
       }
@@ -99,14 +140,19 @@ export default function BrowserPushInvitation() {
       await OneSignal.User.PushSubscription.optIn();
       setVisible(false);
 
-      if (!OneSignal.User.PushSubscription.optedIn) {
-        setMessage('Chrome permission is granted, but OneSignal has not completed this device subscription yet. Reload EDUKEN and try again.');
+      const subscription = OneSignal.User.PushSubscription;
+      if (!subscription.optedIn || !subscription.id || !subscription.token) {
+        setMessage('Chrome permission is on, but OneSignal has not confirmed an active browser subscription yet. Keep this page open briefly; if it does not connect, reload and retry.');
         return;
       }
-      // The invitation closes on success; do not leave a confirmation banner on screen.
-      setMessage('');
+
+      setMessage('EDUKEN notifications are connected on this browser.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'EDUKEN notifications could not be enabled on this device.');
+      // A failed SDK call must not leave the invitation covering the page.
+      setVisible(false);
+      setMessage(error instanceof Error
+        ? `EDUKEN could not finish enabling notifications: ${error.message}`
+        : 'EDUKEN could not finish enabling notifications. Reload and try again.');
     } finally {
       setBusy(false);
     }
