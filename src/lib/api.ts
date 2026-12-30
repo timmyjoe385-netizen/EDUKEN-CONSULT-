@@ -259,7 +259,7 @@ const edgeFunctionRequest = async (
   sessionOverride?: Session | null
 ): Promise<any> => {
   const safeFunctionName = String(functionName || '');
-  const safeRoute = String(route || '').replace(/^\\/+/, '');
+  const safeRoute = String(route || '').replace(/^\/+/, '');
   if (!/^[a-z0-9-]+$/i.test(safeFunctionName) || !safeRoute || safeRoute.split('?')[0].split('/').some(part => part === '..')) {
     throw new Error('The requested service route is invalid.');
   }
