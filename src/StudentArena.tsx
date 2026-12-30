@@ -254,7 +254,7 @@ export default function StudentArena() {
           <span className="student-premium-kicker"><Crown size={14} /> EDUKEN PREMIUM</span>
           <h3 id="student-premium-title">Go further with Premium.</h3>
           <p>Unlock unlimited full 180-question mocks and subject practice, detailed explanations, extended history, bookmarks, weak-topic recommendations and exclusive revision resources.</p>
-          <div className="student-premium-price-row"><strong>From ₦1,000</strong><span>1 month · 3-month, 6-month and annual plans also available</span></div>
+          <div className="student-premium-price-row"><strong>From ₦1,000</strong><span>1 month · 3-day free trial · flexible longer plans available</span></div>
           <a className="student-premium-cta" href="/my-library#premium-membership">Explore Premium plans <ArrowUpRight size={16} /></a>
         </div>
         <div className="student-premium-mark" aria-hidden="true"><Crown size={30} /></div>
@@ -411,7 +411,6 @@ export default function StudentArena() {
         </div>
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
-      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
     </section>
   );
 }
