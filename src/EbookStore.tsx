@@ -135,13 +135,6 @@ export default function EbookStore() {
         <aside className="ebook-premium">
           <span className="ebook-crown"><Crown size={22} /></span>
           <b>Premium Plan</b>
-          {activePaidPremium
-            ? <p className="ebook-membership-status">Premium is active until {new Date(membership.current_period_end).toLocaleDateString('en-NG')}.</p>
-            : activeTrial
-              ? <p className="ebook-membership-status">Your 3-day Premium trial is active until {new Date(membership.trial_ends_at).toLocaleDateString('en-NG')}.</p>
-              : membershipLoading
-                ? <p className="ebook-membership-status">Checking your membership…</p>
-                : null}
           {activePaidPremium || activeTrial ? <p className="ebook-membership-status">{activePaidPremium ? 'Your paid Premium membership is active until ' + new Date(membership.current_period_end).toLocaleDateString('en-NG') + '.' : 'Your 3-day Premium trial is active until ' + new Date(membership.trial_ends_at).toLocaleDateString('en-NG') + '.'}</p> : null}
           {isFlutterwaveLiveUiEnabled ? <>
             <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
