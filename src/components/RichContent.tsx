@@ -68,7 +68,8 @@ function inline(value: string, keyPrefix: string, state: ActionState) {
     if (match.index > cursor) output.push(...inlineFormatting(value.slice(cursor, match.index), keyPrefix + 't' + cursor));
     const raw = match[0];
     const markdown = raw.match(/^\[([^\]]+)\]\((.+)\)$/);
-    let urlText = markdown ? markdown[2] : raw;\n    if (!markdown && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(urlText)) urlText = 'mailto:' + urlText;
+    let urlText = markdown ? markdown[2] : raw;
+    if (!markdown && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(urlText)) urlText = 'mailto:' + urlText;
     let trailing = '';
     if (!markdown) {
       const suffix = urlText.match(/[.,!?;:]+$/);
