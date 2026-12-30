@@ -3,6 +3,7 @@ import RichContent, { cleanArticleText } from './components/RichContent';
 import ContentCategoryPage from './components/ContentCategoryPage';
 import './eduken-readability.css';
 import './homepage-visual-redesign.css';
+import './eduken-nexus-motion.css';
 import { analyticsApi, api, auth, usesIsolatedTestBackend } from './lib/api';
 import { installAnalyticsTracking, trackEvent } from './lib/analytics';
 import { formatNigeriaDate } from './lib/date-format';
