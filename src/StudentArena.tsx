@@ -249,6 +249,19 @@ export default function StudentArena() {
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
 
+      <section className="student-premium-promo" aria-labelledby="student-premium-title">
+        <div className="student-premium-copy">
+          <span className="student-premium-kicker"><Crown size={14} /> EDUKEN PREMIUM</span>
+          <h3 id="student-premium-title">Go further with Premium.</h3>
+          <p>Unlock unlimited full 180-question mocks and subject practice, detailed explanations, extended history, bookmarks, weak-topic recommendations and exclusive revision resources.</p>
+          <div className="student-premium-price-row"><strong>From ₦1,000</strong><span>1 month · 3-month, 6-month and annual plans also available</span></div>
+          <a className="student-premium-cta" href="/my-library#premium-membership">Explore Premium plans <ArrowUpRight size={16} /></a>
+        </div>
+        <div className="student-premium-mark" aria-hidden="true"><Crown size={30} /></div>
+      </section>
+
+      {signedIn ? <StudentProgress key={accountId || 'signed-in-student'} /> : null}
+
       {signedIn ? (
         <StudentCertificates key={accountId || 'signed-in-student'} />
       ) : (
@@ -350,7 +363,7 @@ export default function StudentArena() {
         <div className="student-arena-board">
           <div className="student-arena-welcome">
             <div><span>YOUR COMPETITION ID</span><strong>@{profile.username}</strong></div>
-            <span className="student-arena-free">FREE MEMBER</span>
+            <span className="student-arena-free">STUDENT ACCOUNT</span>
           </div>
           <div className="student-arena-controls">
             <div className="student-arena-tabs" role="group" aria-label="Leaderboard type">
