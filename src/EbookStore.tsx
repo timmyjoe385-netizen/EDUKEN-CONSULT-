@@ -35,6 +35,7 @@ export default function EbookStore() {
   const [membership, setMembership] = useState<any>(null);
   const [membershipLoading, setMembershipLoading] = useState(false);
   const [testCheckoutAvailable, setTestCheckoutAvailable] = useState(false);
+  const [liveCheckoutAvailable, setLiveCheckoutAvailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -55,7 +56,7 @@ export default function EbookStore() {
   useEffect(() => {
     let active = true;
     academyApi.checkoutStatus()
-      .then((result) => { if (active) setTestCheckoutAvailable(result?.test_checkout_available === true); })
+      .then((result) => { if (active) { setTestCheckoutAvailable(result?.test_checkout_available === true); setLiveCheckoutAvailable(result?.live_checkout_available === true); } })
       .catch(() => { if (active) setTestCheckoutAvailable(false); });
     return () => { active = false; };
   }, []);
@@ -116,7 +117,7 @@ export default function EbookStore() {
   };
 
   const selectedPlan = premiumPlans.find((plan) => plan.months === premiumDuration) || premiumPlans[0];
-  const checkoutUiEnabled = isFlutterwaveLiveUiEnabled || testCheckoutAvailable;
+  const checkoutUiEnabled = (isFlutterwaveLiveUiEnabled && liveCheckoutAvailable) || testCheckoutAvailable;
   const trialAlreadyClaimed = Boolean(membership?.trial_started_at);
   const activePaidPremium = membership?.plan === 'premium' && membership?.status === 'active'
     && membership?.current_period_end && new Date(membership.current_period_end).getTime() > Date.now();
@@ -175,7 +176,7 @@ export default function EbookStore() {
           {!activePaidPremium && !activeTrial && checkoutUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>
             {checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
           </button>}
-          {!checkoutUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid checkout is being connected</span>}
+          {!checkoutUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid Premium subscriptions are coming soon</span>}
           {trialAlreadyClaimed && !activeTrial && !activePaidPremium && <p className="ebook-membership-status">Your free trial has already been used. Choose a Premium plan when checkout is available.</p>}
         </aside>
       </section>
@@ -201,10 +202,10 @@ export default function EbookStore() {
             <p className="ebook-subject-description">{item.description || 'An EDUKEN exam-preparation question-and-answer collection.'}</p>
             {item.previous_price_ngn != null && <del className="ebook-subject-price">₦{Number(item.previous_price_ngn).toLocaleString()}</del>}
             <strong className="ebook-subject-price">₦{Number(item.price_ngn).toLocaleString()}</strong>
-            {checkoutUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Secure checkout is being connected</span>}
+            {checkoutUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Ebook purchases are coming soon</span>}
           </div>
         </article>)}
-        {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'No ebooks have been published yet. Please check back soon.' : 'No ebook matches that search. Try another subject.'}</p>}
+        {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'The EDUKEN Ebook Library is coming soon. We’re preparing verified, rights-cleared collections with at least 500 questions and answers. Please check back soon.' : 'No ebook matches that search. Try another subject.'}</p>}
       </section>
 
       <section className="ebook-trust-strip" aria-label="EDUKEN highlights">
