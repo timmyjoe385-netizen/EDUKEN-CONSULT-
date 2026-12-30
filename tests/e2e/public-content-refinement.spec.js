@@ -87,7 +87,11 @@ test('homepage does not repeat the featured opportunity in its general opportuni
 test('robots and sitemap are served as their own public files', async ({ request }) => {
   const robots = await request.get('/robots.txt');
   expect(robots.ok()).toBeTruthy();
-  expect(await robots.text()).toContain('Sitemap: https://eduken-consult.timmyjoe385.workers.dev/sitemap.xml');
+  const robotsBody = await robots.text();
+  expect(robotsBody).toContain('Disallow: /admin');
+  expect(robotsBody).toContain('Disallow: /my-eduken');
+  expect(robotsBody).toContain('Disallow: /make-payments');
+  expect(robotsBody).toContain('Sitemap: https://eduken-consult.timmyjoe385.workers.dev/sitemap.xml');
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.ok()).toBeTruthy();
   expect(sitemap.headers()['content-type']).toMatch(/(?:application|text)\/xml/);

@@ -1,6 +1,15 @@
 name: EDUKEN Playwright browser checks
 
 on:
+  push:
+    branches: [feat/academy-mainline-reconciliation-v2]
+    paths:
+      - ".github/workflows/playwright.yml"
+      - "src/**"
+      - "tests/e2e/**"
+      - "playwright.config.*"
+      - "package.json"
+      - "package-lock.json"
   pull_request:
     # Also validate stacked feature PRs whose base is the wallet branch.
     branches: [main, feat/customer-wallet-system-20261016, feat/automatic-google-discovery]

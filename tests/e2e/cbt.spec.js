@@ -53,6 +53,35 @@ test('CBT practice sizes follow exact published counts for the selected subject'
   await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
 });
 
+test('Daily Free Practice offers only 10, 15 or 20 questions and starts as a separate activity', async ({ page }) => {
+  let startPayload;
+  await page.route('**/api/cbt/start*', async route => {
+    startPayload = route.request().postDataJSON();
+    const count = Number(startPayload.questionCount);
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        attemptToken: 'daily-practice-attempt-token',
+        durationSeconds: count * 40,
+        expiresAt: new Date(Date.now() + count * 40_000 + 15_000).toISOString(),
+        questions: questionRows('daily-practice', 'Use of English', count).map(row => ({
+          id: row.id, subject: row.subject, prompt: row.question_text,
+          options: ['A', 'B', 'C', 'D'],
+        })),
+      }),
+    });
+  });
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const selector = page.locator('#cbt-daily-practice-count');
+  await expect(selector).toBeVisible();
+  await expect(selector.locator('option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([10, 15, 20]);
+  await selector.selectOption('15');
+  await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
+  await expect(page.getByText('Question 1 of 15')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 15, subject: 'Use of English' });
+});
+
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
   // beforeEach seeds a student session for most tests; clear it before app startup
   // so this test exercises the genuinely signed-out first render without an auth-event race.
@@ -69,7 +98,8 @@ test('students without a signed-in account cannot start any CBT activity', async
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Try a timed mock/i })).toBeDisabled();
   await expect(page.locator('.cbt-subject-picker button.cbt-primary-button')).toBeDisabled();
-  await expect(page.locator('.cbt-mock-banner button.cbt-primary-button')).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start Daily Free Practice/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   expect(startCalls).toBe(0);
 });
 
@@ -624,7 +654,7 @@ test('signed-in students without a username are blocked while still seeing perso
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByText(/Choose the free, unique username/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your progress so far' })).toBeVisible();
-  await expect(page.locator('.student-progress-recent-heading')).toContainText('2 subjects covered · 2 saved attempts');
+  await expect(page.locator('.student-progress-recent-heading').filter({ hasText: 'Recent practice' })).toContainText('2 subjects covered · 2 saved attempts');
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Questions attempted' }).getByText('20', { exact: true })).toBeVisible();
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Overall accuracy' }).getByText('70.0%', { exact: true })).toBeVisible();
   await expect(page.locator('.student-progress-metrics article').filter({ hasText: 'Best 180-question mock' }).getByText('—', { exact: true })).toBeVisible();

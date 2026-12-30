@@ -10,6 +10,9 @@ import { formatPublicDate, matchesUpdateCategory, safeExternalUrl } from './lib/
 import BrowserPushInvitation from './components/BrowserPushInvitation';
 import StudentExperience from './components/StudentExperience';
 import CbtPage from './CbtPage';
+import EbookStore from './EbookStore';
+import AcademyLibrary from './AcademyLibrary';
+import GuidesResourcesPage from './GuidesResourcesPage';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
 import {
@@ -51,6 +54,7 @@ const PaymentsAdmin = lazy(() => import('./PaymentsAdmin'));
 const QuickDraftInbox = lazy(() => import('./QuickDraftInbox'));
 const CbtMonitoringAdmin = lazy(() => import('./CbtMonitoringAdmin'));
 const CbtWeeklyRecognitionAdmin = lazy(() => import('./CbtWeeklyRecognitionAdmin'));
+const AcademyEbookAdmin = lazy(() => import('./AcademyEbookAdmin'));
 
 const SectionLoading = () => <div className="section-loading" role="status" aria-live="polite">Loading this section…</div>;
 import { JAMB_SERVICE_TEMPLATES, jambServiceFieldsFor, isJambCatalogueService, jambServiceDefaultAvailability, jambServicePublicRequirements } from './lib/jamb-service-catalogue.mjs';
@@ -286,6 +290,8 @@ function App() {
       '/aggregate-calculator': { title: 'Admission Aggregate Calculator | EDUKEN CONSULT', description: 'Estimate your admission screening aggregate using available institutional formulas.' },
       '/faqs': { title: 'Frequently Asked Questions | EDUKEN CONSULT', description: 'Find answers to common questions about EDUKEN services, CBT practice, admissions and student support.' },
       '/guides-resources': { title: 'Guides & Resources | EDUKEN CONSULT', description: 'Find practical education guides, useful links and student resources for admissions, opportunities, JAMB services and learning.' },
+      '/ebooks': { title: 'EDUKEN Ebook Library | EDUKEN Academy', description: 'Browse EDUKEN subject ebooks with at least 500 verified questions and answers, secure access and Premium benefits.' },
+      '/my-library': { title: 'My Ebook Library | EDUKEN Academy', description: 'Sign in to access ebooks purchased or claimed through EDUKEN Academy. Your purchased and claimed ebooks remain available in your private library.' },
     };
     const subjectPageMeta = CBT_SUBJECT_PAGES.find((item) => path === `/cbt/${item.slug}`);
     const meta = subjectPageMeta ? { title: subjectPageMeta.seoTitle, description: subjectPageMeta.seoDescription } : pages[path] || pages['/'];
@@ -300,6 +306,7 @@ function App() {
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
     canonical.href = canonicalUrl;
+    setMeta('robots', path === '/my-library' ? 'noindex, nofollow' : 'index, follow');
     setMeta('description', meta.description);
     setMeta('og:title', meta.title, true);
     setMeta('og:description', meta.description, true);
@@ -2055,7 +2062,7 @@ function App() {
     else if (tab === 'system-settings') loadSystemSettings();
     else if (tab === 'system-health') loadSystemHealth();
     else if (tab === 'trash') loadTrash();
-    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
+    else if (tab !== 'overview' && tab !== 'quick-drafts' && tab !== 'payments' && tab !== 'cbt-questions' && tab !== 'academy-ebooks' && tab !== 'cbt-monitoring' && tab !== 'weekly-recognition') loadAdmin(tab);
   };
 
   if (adminView) {
@@ -2145,7 +2152,7 @@ function App() {
             {[
               { title: 'Content management', items: ['quick-drafts', 'opportunities', 'admissions', 'updates', 'faqs', 'trash'] },
               { title: 'Business operations', items: ['services', 'consultations', 'service-requests', 'payments'] },
-              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions'] },
+              { title: 'Student & CBT', items: ['cbt-monitoring', 'weekly-recognition', 'cbt-questions', 'academy-ebooks'] },
               { title: 'Insights & system', items: ['analytics', 'system-settings', 'system-health'] },
             ].map(group => (
               <div className="admin-nav-group" key={group.title}>
@@ -2153,7 +2160,7 @@ function App() {
                 {group.items.map(tab => (
                   <button className={adminTab === tab ? 'active' : ''} key={tab} onClick={() => selectAdminTab(tab)}>
                     <span className="admin-nav-dot" aria-hidden="true" />
-                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
+                    <span>{tab === 'quick-drafts' ? 'Quick Draft Inbox' : tab === 'service-requests' ? 'Service Requests' : tab === 'weekly-recognition' ? 'Weekly CBT Recognition' : tab === 'cbt-monitoring' ? 'CBT Monitoring' : tab === 'cbt-questions' ? 'CBT Question Bank' : tab === 'academy-ebooks' ? 'Academy Ebook Catalogue' : tab === 'system-settings' ? 'Manage System' : tab === 'system-health' ? 'System Health' : tab === 'analytics' ? 'Analytics & Insights' : tab[0].toUpperCase() + tab.slice(1)}</span>
                   </button>
                 ))}
               </div>
@@ -2186,7 +2193,9 @@ function App() {
                 </div>
               )}
             </div>
-            {adminTab === 'overview' ? (
+            {adminTab === 'academy-ebooks' ? (
+              <Suspense fallback={<SectionLoading />}><AcademyEbookAdmin /></Suspense>
+            ) : adminTab === 'overview' ? (
               <section className="admin-overview">
                 <div className="admin-welcome-card">
                   <div>
@@ -3171,10 +3180,22 @@ function App() {
     }
   }
 
+  if (window.location.pathname.replace(/\/+$/, '') === '/guides-resources') {
+    return (
+      <div className="site guides-resources-route">
+        {sharedPublicNavigation}
+        <Suspense fallback={<SectionLoading />}><GuidesResourcesPage /></Suspense>
+        <footer><div className="footer-bottom"><span>© 2026 EDUKEN CONSULT. All rights reserved.</span><a href="/">Back to homepage</a></div></footer>
+      </div>
+    );
+  }
+
+  if (window.location.pathname.replace(/\/+$/, '') === '/my-library') return <AcademyLibrary />;
+  if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') return <EbookStore />;
+
   if (window.location.pathname.replace(/\/+$/, '') === '/cbt') {
     return (
       <div className="site cbt-route">
-        {sharedPublicNavigation}
         <CbtPage />
       </div>
     );

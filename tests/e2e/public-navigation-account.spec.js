@@ -194,3 +194,22 @@ test('student Google OAuth callback returns to My EDUKEN with the sign-in screen
   })).toBe(user.id);
   await expect(page).toHaveURL(/\/my-eduken(?:\?account=login)?$/);
 });
+
+test('CBT route presents one consolidated mobile menu with Academy destinations', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+
+  const cbtMenu = page.getByRole('button', { name: 'Open CBT menu' });
+  await expect(cbtMenu).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Open Academy menu' })).toHaveCount(0);
+  await cbtMenu.click();
+
+  const menu = page.getByRole('navigation', { name: 'CBT mobile menu' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'My Learning & Results' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Ebook Library' })).toBeVisible();
+  await expect(menu.getByText('Premium benefits')).toBeVisible();
+  await menu.getByText('Premium benefits').click();
+  await expect(menu.getByRole('link', { name: 'View Premium plans' })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Main website' })).toBeVisible();
+});

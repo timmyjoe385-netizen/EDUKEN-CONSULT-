@@ -12,10 +12,12 @@ import { normalizeContentDeadline } from "./content-deadline-validation.mjs";
 import { runContentSaveSideEffects } from "./content-save-side-effects.mjs";
 import { parseQuestionImportRows, validateQuestionInput, validateStatusTransition } from "./question-bank-validation.mjs";
 import { gradeCbtAttempt, getCbtAttemptExpiry } from "./cbt-attempt-validation.mjs";
+import { parseCbtQuestionCount } from "./cbt-question-count-validation.mjs";
 import { validateCbtSubjectCombination } from "./cbt-subject-validation.mjs";
 import { aggregateCbtSubjectScores, validateStudentUsername } from "./student-arena-validation.mjs";
 import { selectDifficultyBalancedQuestions, validateDifficultyDistributionBySubject } from "./cbt-difficulty-blueprint.mjs";
 import { validateCertificateName, weeklyCertificateId } from "./weekly-recognition-validation.mjs";
+import { calculateDailyStudyProgress, parseDailyStudyGoalTarget } from "./study-goal-validation.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -95,6 +97,7 @@ async function persistCbtAttemptSummary(attempt: any, score: number, total: numb
     attempt_session_id: attempt.id,
     user_id: attempt.user_id ?? null,
     mode: attempt.mode,
+    activity_type: attempt.activity_type || "standard",
     subject: attempt.subject,
     score,
     total,
@@ -102,6 +105,30 @@ async function persistCbtAttemptSummary(attempt: any, score: number, total: numb
     submitted_at: submittedAt,
   }, { onConflict: "attempt_session_id" });
   if (error) throw error;
+}
+
+async function persistCbtMistakes(attempt: any, review: any[] | undefined, submittedAt: string) {
+  if (!attempt.user_id || !attempt.id || !Array.isArray(review)) return;
+  for (const item of review) {
+    if (item?.isCorrect !== false || item?.id === undefined || item?.id === null) continue;
+    const options = Array.isArray(item.options) ? item.options.slice(0, 4).map((value: unknown) => String(value ?? "")) : [];
+    const snapshot = {
+      prompt: String(item.prompt || ""),
+      options,
+      correctOption: String(item.correctOption || ""),
+      explanation: String(item.explanation || ""),
+    };
+    const { error } = await db.rpc("record_cbt_mistake", {
+      p_user_id: attempt.user_id,
+      p_attempt_session_id: attempt.id,
+      p_question_id: String(item.id),
+      p_subject: String(item.subject || attempt.subject || ""),
+      p_question_snapshot: snapshot,
+      p_selected_answer: item.selectedOption ? String(item.selectedOption) : null,
+      p_missed_at: submittedAt,
+    });
+    if (error) throw error;
+  }
 }
 
 async function persistCbtSubjectScores(attempt: any, review: any[] | undefined, submittedAt: string) {
@@ -1016,13 +1043,17 @@ Deno.serve(async (req) => {
       if (!isFlutterwaveModeEnabled(Deno.env.get("FLUTTERWAVE_MODE"), secret) || !webhookHash) {
         return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       }
-      const providedHash = req.headers.get("verif-hash") || "";
-      if (!isValidFlutterwaveWebhookSignature(providedHash, webhookHash)) {
+      if (webhookHash.trim().length < 32) {
+        return json({ error: "Flutterwave webhook is not configured for the selected mode.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
+      }
+      const rawBody = await req.text();
+      if (rawBody.length > 1024 * 1024) return json({ error: "Webhook payload too large." }, 413);
+      if (!await isValidFlutterwaveWebhookSignature(req.headers, rawBody, webhookHash)) {
         return json({ error: "Invalid payment provider signature." }, 401);
       }
       let event: any;
-      try { event = await req.json(); } catch { return json({ error: "Invalid webhook payload." }, 400); }
-      const eventName = String(event?.event || "").trim().toLowerCase();
+      try { event = JSON.parse(rawBody); } catch { return json({ error: "Invalid webhook payload." }, 400); }
+      const eventName = String(event?.event || event?.type || "").trim().toLowerCase();
       if (!["charge.completed", "charge.success"].includes(eventName)) return json({ ok: true, ignored: true });
       const transactionId = event?.data?.id;
       if (!(typeof transactionId === "string" || (typeof transactionId === "number" && Number.isFinite(transactionId)))) {
@@ -3470,20 +3501,17 @@ Deno.serve(async (req) => {
       if (!parsed.valid) return json({ error: parsed.error }, 400);
       const body = parsed.value as Record<string, unknown>;
       const mode = String(body.mode || "practice");
+      const activityType = String(body.activityType || "standard");
       const subject = String(body.subject || "").trim().slice(0, 120);
       if (!["practice", "mock"].includes(mode)) return json({ error: "Practice mode is invalid." }, 400);
+      if (!["standard", "daily"].includes(activityType) || (mode === "mock" && activityType !== "standard")) {
+        return json({ error: "Practice activity type is invalid." }, 400);
+      }
       if (mode === "practice" && !subject) return json({ error: "Choose a subject before starting practice." }, 400);
 
-      // Enforce the same minimum shown in the student selectors on the server.
-      // Subject practice supports 20–50; mixed mocks support 20–180.
-      const defaultQuestionCount = 40;
-      const maxQuestionCount = mode === "mock" ? 180 : 50;
-      const requestedQuestionCount = body.questionCount === undefined
-        ? defaultQuestionCount
-        : Number(body.questionCount);
-      if (!Number.isInteger(requestedQuestionCount) || requestedQuestionCount < 20 || requestedQuestionCount > maxQuestionCount) {
-        return json({ error: `Question count must be a whole number from 20 to ${maxQuestionCount} for ${mode} mode.` }, 400);
-      }
+      const countValidation = parseCbtQuestionCount(body.questionCount, mode, activityType);
+      if (!countValidation.valid) return json({ error: countValidation.error }, 400);
+      const requestedQuestionCount = countValidation.value;
 
       const rawCombination = Array.isArray(body.subjectCombination) ? body.subjectCombination.map(value => String(value).trim()) : [];
       let chosenSubjects: string[] = [];
@@ -3580,6 +3608,7 @@ Deno.serve(async (req) => {
         attempt_token_hash: await sha256Hex(token),
         user_id: user?.id ?? null,
         mode,
+        activity_type: activityType,
         subject: mode === "mock" ? "Mixed mock" : subject,
         question_snapshot: snapshot,
         total: snapshot.length,
@@ -3627,6 +3656,7 @@ Deno.serve(async (req) => {
         if (attempt.user_id) {
           await persistCbtAttemptSummary(attempt, Number(attempt.score ?? previous.score), Number(attempt.total ?? previous.total), submittedAt);
           await persistCbtSubjectScores(attempt, previous.review, submittedAt);
+          await persistCbtMistakes(attempt, previous.review, submittedAt);
         }
         return json({
           score: attempt.score ?? previous.score,
@@ -3663,6 +3693,7 @@ Deno.serve(async (req) => {
       if (attempt.user_id) {
         await persistCbtAttemptSummary(attempt, Number(graded.score), Number(graded.total), submittedAt);
         await persistCbtSubjectScores(attempt, graded.review, submittedAt);
+        await persistCbtMistakes(attempt, graded.review, submittedAt);
       }
       return json({
         score: graded.score,
@@ -4039,13 +4070,69 @@ Deno.serve(async (req) => {
     if (path === "/api/cbt/attempts" && req.method === "GET") {
       const user = await requireGoogleUser(req);
       const { data, error } = await db.from("cbt_attempts")
-        .select("mode,subject,score,total,submitted_at,duration_seconds")
+        .select("mode,activity_type,subject,score,total,submitted_at,duration_seconds")
         .eq("user_id", user.id)
         .order("submitted_at", { ascending: false })
         .limit(20);
       if (error) throw error;
       return json({ items: data ?? [] });
     }
+
+    if (path === "/api/cbt/study-goals" && (req.method === "GET" || req.method === "POST")) {
+      const user = await requireGoogleUser(req);
+      let targetQuestions = 20;
+      if (req.method === "POST") {
+        const parsed = parseJsonObjectBody(await req.text());
+        if (!parsed.valid) return json({ error: parsed.error }, 400);
+        const validation = parseDailyStudyGoalTarget((parsed.value as Record<string, unknown>).target_questions);
+        if (!validation.valid) return json({ error: validation.error }, 400);
+        targetQuestions = Number(validation.value);
+        const { error: saveError } = await db.from("cbt_student_daily_goals").upsert({
+          user_id: user.id, target_questions: targetQuestions, updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        if (saveError) throw saveError;
+      } else {
+        const { data: goal, error: goalError } = await db.from("cbt_student_daily_goals")
+          .select("target_questions").eq("user_id", user.id).maybeSingle();
+        if (goalError) throw goalError;
+        targetQuestions = Number(goal?.target_questions || 20);
+      }
+      const { data: attempts, error: attemptsError } = await db.from("cbt_attempts")
+        .select("total,submitted_at").eq("user_id", user.id)
+        .order("submitted_at", { ascending: true }).limit(10000);
+      if (attemptsError) throw attemptsError;
+      return json({ progress: calculateDailyStudyProgress(attempts || [], targetQuestions) });
+    }
+
+    if (path === "/api/cbt/mistake-notebook" && req.method === "GET") {
+      const user = await requireGoogleUser(req);
+      const { data, error } = await db.from("cbt_mistake_notebook")
+        .select("id,question_id,subject,question_snapshot,last_selected_answer,times_wrong,first_missed_at,last_missed_at,resolved_at")
+        .eq("user_id", user.id)
+        .order("resolved_at", { ascending: true, nullsFirst: true })
+        .order("last_missed_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return json({ items: data ?? [] });
+    }
+
+    if (path === "/api/cbt/mistake-notebook/learned" && req.method === "POST") {
+      const user = await requireGoogleUser(req);
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const id = String((parsed.value as Record<string, unknown>).id || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return json({ error: "Choose a valid notebook question." }, 400);
+      }
+      const { data, error } = await db.from("cbt_mistake_notebook")
+        .update({ resolved_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq("id", id).eq("user_id", user.id).is("resolved_at", null)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "This notebook question was not found or is already marked learned." }, 404);
+      return json({ ok: true });
+    }
+
 
     if (path === "/api/cbt/arena/summary" && req.method === "GET") {
       const user = await requireGoogleUser(req);
