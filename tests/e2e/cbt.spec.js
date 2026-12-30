@@ -751,3 +751,42 @@ test('mixed mock uses three separate unique subject dropdowns and sends all sele
     subjectCombination: ['Biology', 'Chemistry', 'Physics'],
   });
 });
+
+
+test('CBT dashboard presents the new top-level practice layout and a single slide-out menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('.academy-nav')).toBeVisible();
+  await expect(page.locator('.cbt-topbar')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Prepare with purpose.' })).toBeVisible();
+  await expect(page.locator('#cbt-practice')).toBeVisible();
+  await expect(page.locator('#cbt-mock')).toBeVisible();
+  await expect(page.locator('#cbt-daily-practice')).toBeVisible();
+
+  await page.getByRole('button', { name: /Open student menu/i }).click();
+  const drawer = page.getByRole('dialog', { name: 'EDUKEN student navigation' });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'School Partnerships' })).toBeVisible();
+  await expect(drawer.getByText('Premium Membership & Benefits')).toBeVisible();
+  await expect(drawer.getByText('My Ebook Library')).toBeVisible();
+  await expect(drawer.locator('.academy-nav-item.is-unavailable')).toContainText('Coming Soon');
+  await drawer.getByRole('link', { name: 'School Partnerships' }).click();
+
+  await expect(page).toHaveURL(/\/school-partnerships$/);
+  await expect(page.getByRole('heading', { name: 'Schools & Tutorial Centres' })).toBeVisible();
+});
+
+test('CBT dashboard has no horizontal overflow on narrow Android-sized screens', async ({ page }) => {
+  for (const width of [320, 360, 390, 412]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#cbt-practice')).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(dimensions.document, dimensions.body), `Horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+});
