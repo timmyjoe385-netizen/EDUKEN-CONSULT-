@@ -34,6 +34,7 @@ export function cleanArticleText(value: unknown, title = '') {
 
 type ActionState = { hasActionLink: boolean };
 const safeActionUrl = (raw: string) => {
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
   try {
     const url = new URL(raw);
     return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : '';
@@ -58,7 +59,7 @@ const actionStyle: React.CSSProperties = {
 };
 
 function inline(value: string, keyPrefix: string, state: ActionState) {
-  const pattern = /(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)]+\)|(?:https?:\/\/|mailto:)[^\s<>]+)/gi;
+  const pattern = /(\\[[^\\]]+\\]\\((?:https?:\\/\\/|mailto:|\\/)[^)]+\\)|(?:https?:\\/\\/|mailto:)[^\\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi;
   const output: React.ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
