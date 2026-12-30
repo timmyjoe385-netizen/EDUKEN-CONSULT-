@@ -14,6 +14,7 @@ import EbookStore from './EbookStore';
 import AcademyLibrary from './AcademyLibrary';
 import AcademyNavigation from './components/AcademyNavigation';
 import StudentCentrePage from './StudentCentrePage';
+import StudentArenaPage from './StudentArenaPage';
 import GuidesResourcesPage from './GuidesResourcesPage';
 import CbtSubjectPage from './CbtSubjectPage';
 import { CBT_SUBJECT_PAGES, getCbtSubjectPage } from './lib/cbt-subject-pages';
@@ -3219,6 +3220,7 @@ function App() {
   }
 
   if (window.location.pathname.replace(/\/+$/, '') === '/school-partnerships') return <StudentCentrePage />;
+  if (window.location.pathname.replace(/\/+$/, '') === '/cbt/leaderboard') return <StudentArenaPage />;
 
   if (window.location.pathname.replace(/\/+$/, '') === '/my-library') return <AcademyLibrary />;
   if (window.location.pathname.replace(/\/+$/, '') === '/ebooks') return <EbookStore />;
