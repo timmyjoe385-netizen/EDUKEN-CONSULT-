@@ -142,18 +142,6 @@ export default function StudentProgress() {
       ) : (
         <>
           {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
-          <div className="student-progress-metrics">
-            <article><span>National rank</span><strong>{summary?.national_rank ? '#' + Number(summary.national_rank).toLocaleString() : '—'}</strong></article>
-            <article><span>Best 180-question mock</span><strong>{summary?.best_mock_percentage != null ? Number(summary.best_mock_percentage).toFixed(1) + '%' : '—'}</strong></article>
-            <article><span>Overall accuracy</span><strong>{accuracy.toFixed(1)}%</strong></article>
-            <article><span>Questions attempted</span><strong>{questions.toLocaleString()}</strong></article>
-          </div>
-          <div className="student-progress-trend">
-            <span><strong>Improvement</strong><small>Latest 5 attempts compared with the previous 5</small></span>
-            <strong className={improvement == null ? '' : Number(improvement) > 0 ? 'positive' : Number(improvement) < 0 ? 'negative' : ''}>
-              {improvement == null ? 'Not enough attempts yet' : (Number(improvement) > 0 ? '+' : '') + Number(improvement).toFixed(1) + ' percentage points'}
-            </strong>
-          </div>
           <section className="student-study-goal" aria-labelledby="student-study-goal-title">
             <div className="student-progress-recent-heading">
               <strong id="student-study-goal-title">Daily Study Goal</strong>
@@ -191,6 +179,18 @@ export default function StudentProgress() {
               <p className="student-progress-footnote">{studyGoal.today_goal_met ? 'Great work — you have reached today’s target. Keep your streak going tomorrow.' : `You need ${Math.max(0, studyGoal.target_questions - studyGoal.today_questions)} more questions to reach today’s goal.`} Your streak counts days when you reach your selected target, using Nigeria time.</p>
             </> : !studyGoalError ? <p className="student-progress-status">Loading your daily goal…</p> : null}
           </section>
+          <div className="student-progress-metrics">
+            <article><span>National rank</span><strong>{summary?.national_rank ? '#' + Number(summary.national_rank).toLocaleString() : '—'}</strong></article>
+            <article><span>Best 180-question mock</span><strong>{summary?.best_mock_percentage != null ? Number(summary.best_mock_percentage).toFixed(1) + '%' : '—'}</strong></article>
+            <article><span>Overall accuracy</span><strong>{accuracy.toFixed(1)}%</strong></article>
+            <article><span>Questions attempted</span><strong>{questions.toLocaleString()}</strong></article>
+          </div>
+          <div className="student-progress-trend">
+            <span><strong>Improvement</strong><small>Latest 5 attempts compared with the previous 5</small></span>
+            <strong className={improvement == null ? '' : Number(improvement) > 0 ? 'positive' : Number(improvement) < 0 ? 'negative' : ''}>
+              {improvement == null ? 'Not enough attempts yet' : (Number(improvement) > 0 ? '+' : '') + Number(improvement).toFixed(1) + ' percentage points'}
+            </strong>
+          </div>
           <div className="student-progress-recent">
             <div className="student-progress-recent-heading">
               <strong>Recent practice</strong>
