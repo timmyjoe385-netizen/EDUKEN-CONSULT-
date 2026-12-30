@@ -264,7 +264,8 @@ export default function StudentArena({ view = 'full' }: { view?: 'summary' | 'fu
         </section>
       )) : null}
 
-      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="Latest completed week official certificate winners">
+      {view === 'full' && (
+      <section className="student-arena-champions" aria-label="Latest completed week official certificate winners">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">EDUKEN RECOGNITION</span><h3>Latest completed week's Top 3 🏆</h3></div>
           <small>Official certificate winners · Monday–Sunday (Nigeria time)</small>
@@ -299,7 +300,10 @@ export default function StudentArena({ view = 'full' }: { view?: 'summary' | 'fu
         ) : (
           <div className="student-arena-empty">The weekly Top 3 will appear here after EDUKEN approves eligible winners.</div>
         )}
-      </section>\n      )}\n\n      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="This week's champions">
+      </section>
+      )}
+
+      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="This week's champions">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">WEEKLY SPOTLIGHT</span><h3>This week's champions 🌟</h3></div>
           <small>Live competition: {currentWeekLabel} · Qualifying 180-question mocks</small>
@@ -332,69 +336,70 @@ export default function StudentArena({ view = 'full' }: { view?: 'summary' | 'fu
         ) : (
           <div className="student-arena-empty">No weekly champions yet. Complete qualifying full mocks to take a place in this week's spotlight.</div>
         )}
-      </section>\n      )}\n\n      {view === 'full' && (signedIn ? (
-        <div className="student-arena-gate">
-          <h3>Sign in with Google to unlock your student identity and CBT.</h3>
-          <p>Sign in with your Google account first. Your existing EDUKEN username and progress will then be loaded automatically. Your username follows your results and leaderboard profile.</p>
-        </div>
-      loadingProfile ? (
-        <div className="student-arena-gate" role="status">Loading your competition profile…</div>
-      ) : !profile ? (
-        <div className="student-arena-gate">
-          <h3>Choose your free student username</h3>
-          <p>Your Google account is connected. Create your one free EDUKEN username in the identity section above; it will be reused automatically across every CBT activity.</p>
-        </div>
-      ) : (
-        <div className="student-arena-board">
-          <div className="student-arena-welcome">
-            <div><span>YOUR COMPETITION ID</span><strong>@{profile.username}</strong></div>
-            <span className="student-arena-free">FREE MEMBER</span>
+      </section>
+      )}
+
+      {view === 'full' && signedIn ? (
+        loadingProfile ? (
+          <div className="student-arena-gate" role="status">Loading your competition profile…</div>
+        ) : !profile ? (
+          <div className="student-arena-gate">
+            <h3>Choose your free student username</h3>
+            <p>Complete the student identity section above. Your username will be reused automatically across every CBT activity.</p>
           </div>
-          <div className="student-arena-controls">
-            <div className="student-arena-tabs" role="group" aria-label="Leaderboard type">
-              <button type="button" className={scope === 'national' ? 'active' : ''} onClick={() => setScope('national')}>National</button>
-              <button type="button" className={scope === 'subject' ? 'active' : ''} onClick={() => setScope('subject')}>By subject</button>
+        ) : (
+          <div className="student-arena-board">
+            <div className="student-arena-welcome">
+              <div><span>YOUR COMPETITION ID</span><strong>@{profile.username}</strong></div>
+              <span className="student-arena-free">FREE MEMBER</span>
             </div>
-            {scope === 'subject' && (
-              <label className="student-arena-select-label">Choose subject
-                <select value={subject} onChange={event => setSubject(event.target.value)}>
-                  {SUBJECTS.map(name => <option key={name} value={name}>{name}</option>)}
+            <div className="student-arena-controls">
+              <div className="student-arena-tabs" role="group" aria-label="Leaderboard type">
+                <button type="button" className={scope === 'national' ? 'active' : ''} onClick={() => setScope('national')}>National</button>
+                <button type="button" className={scope === 'subject' ? 'active' : ''} onClick={() => setScope('subject')}>By subject</button>
+              </div>
+              {scope === 'subject' && (
+                <label className="student-arena-select-label">Choose subject
+                  <select value={subject} onChange={event => setSubject(event.target.value)}>
+                    {SUBJECTS.map(name => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="student-arena-select-label">Ranking period
+                <select value={period} onChange={event => setPeriod(event.target.value as 'week' | 'all-time')}>
+                  <option value="week">This week</option>
+                  <option value="all-time">All time</option>
                 </select>
               </label>
-            )}
-            <label className="student-arena-select-label">Ranking period
-              <select value={period} onChange={event => setPeriod(event.target.value as 'week' | 'all-time')}>
-                <option value="week">This week</option>
-                <option value="all-time">All time</option>
-              </select>
-            </label>
-          </div>
-          <div className="student-arena-count">
-            <strong>{participantCount.toLocaleString()} eligible students</strong>
-            <span>{scope === 'national' ? 'Nationwide' : subject} · {period === 'week' ? 'This week' : 'All time'}</span>
-          </div>
-          {leaderboardError && <div className="student-arena-retry"><p className="student-arena-message" role="alert">{leaderboardError}</p><button type="button" onClick={() => void loadLeaderboard(0, false)}>Try again</button></div>}
-          {rows.length > 0 ? (
-            <div className="student-arena-list">
-              {rows.map(row => (
-                <div className={'student-arena-row' + (row.username === profile.username ? ' is-you' : '')} key={row.rank + '-' + row.username}>
-                  <span className="student-arena-rank">{row.rank <= 3 ? ['🥇','🥈','🥉'][row.rank - 1] : '#' + row.rank}</span>
-                  <span className="student-arena-name">@{row.username}{row.username === profile.username && <small>YOU</small>}</span>
-                  <strong>{Number(row.percentage).toFixed(1)}%</strong>
-                  <span className="student-arena-score">{row.score}/{row.total}</span>
-                </div>
-              ))}
             </div>
-          ) : !loadingRows && !leaderboardError ? (
-            <div className="student-arena-empty">No eligible scores yet. Complete a qualifying mock or subject practice to enter the rankings.</div>
-          ) : null}
-          {loadingRows && <p className="student-arena-loading" role="status">Loading rankings…</p>}
-          {!loadingRows && rows.length < participantCount && (
-            <button className="student-arena-more" type="button" onClick={() => void loadLeaderboard(page + 1, true)}>Load more students</button>
-          )}
-          <small className="student-arena-note">Rankings use completed, server-graded attempts. National ranking requires a full 180-question mock; subject ranking requires at least 20 questions in that subject. Only attempts started under a verified student username can qualify.</small>
-        </div>
-      ) : null)}      {view === 'summary' ? (
+            <div className="student-arena-count">
+              <strong>{participantCount.toLocaleString()} eligible students</strong>
+              <span>{scope === 'national' ? 'Nationwide' : subject} · {period === 'week' ? 'This week' : 'All time'}</span>
+            </div>
+            {leaderboardError && <div className="student-arena-retry"><p className="student-arena-message" role="alert">{leaderboardError}</p><button type="button" onClick={() => void loadLeaderboard(0, false)}>Try again</button></div>}
+            {rows.length > 0 ? (
+              <div className="student-arena-list">
+                {rows.map(row => (
+                  <div className={'student-arena-row' + (row.username === profile.username ? ' is-you' : '')} key={row.rank + '-' + row.username}>
+                    <span className="student-arena-rank">{row.rank <= 3 ? ['🥇','🥈','🥉'][row.rank - 1] : '#' + row.rank}</span>
+                    <span className="student-arena-name">@{row.username}{row.username === profile.username && <small>YOU</small>}</span>
+                    <strong>{Number(row.percentage).toFixed(1)}%</strong>
+                    <span className="student-arena-score">{row.score}/{row.total}</span>
+                  </div>
+                ))}
+              </div>
+            ) : !loadingRows && !leaderboardError ? (
+              <div className="student-arena-empty">No eligible scores yet. Complete a qualifying mock or subject practice to enter the rankings.</div>
+            ) : null}
+            {loadingRows && <p className="student-arena-loading" role="status">Loading rankings…</p>}
+            {!loadingRows && rows.length < participantCount && (
+              <button className="student-arena-more" type="button" onClick={() => void loadLeaderboard(page + 1, true)}>Load more students</button>
+            )}
+            <small className="student-arena-note">Rankings use completed, server-graded attempts. National ranking requires a full 180-question mock; subject ranking requires at least 20 questions in that subject. Only attempts started under a verified student username can qualify.</small>
+          </div>
+        )
+      ) : null}
+      {view === 'summary' ? (
         <section className="student-arena-preview" aria-label="Leaderboard preview">
           <div className="student-arena-preview-heading">
             <div><span className="cbt-eyebrow">YOUR STUDENT STANDING</span><h3>Leaderboard preview</h3><p>See how your completed, eligible practice compares with other EDUKEN students.</p></div>
