@@ -228,8 +228,7 @@ export default function AcademyLibrary() {
           ? <button type="button" className="primary" onClick={() => void startPremiumCheckout()} disabled={!!busyId}>
               {busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
             </button>
-           : null
-            : null}
+          : null}
         {trialAlreadyClaimed && !paidPremiumActive && !trialActive && <p className="academy-library-note">Your one-time free trial has already been used. Select a plan when secure checkout is enabled.</p>}
       </section>
       <p className="academy-library-note">Downloads use private, short-lived links. If a link expires, return here and request the download again.</p>
