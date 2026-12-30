@@ -82,6 +82,8 @@ try {
     );
   }
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
+  assert.ok(await page.locator(".student-study-goal").isVisible(), "The daily study goal and streak panel must remain visible even when a student has no saved practice attempts.");
+  assert.match(await page.locator(".student-study-goal").innerText(), /Daily Study Goal/i, "The study streak panel must have a clear heading for new students.");
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
   const questionsResult = await questionsResponsePromise;
