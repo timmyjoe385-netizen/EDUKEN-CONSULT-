@@ -41,14 +41,15 @@ const safeActionUrl = (raw: string) => {
   } catch { return ''; }
 };
 const actionLabel = (url: string, supplied = '') => {
-  if (supplied.trim()) return supplied.trim();
   const lower = url.toLowerCase();
-  if (/docs\.google\.com\/forms|forms\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
-  if (/whatsapp\.com\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
-  if (/wa\.me\//.test(lower)) return 'CHAT WITH EDUKEN';
   if (lower.startsWith('mailto:')) return 'SEND EMAIL';
-  if (lower.startsWith('/')) return supplied || 'EXPLORE EDUKEN';
-  if (/\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
+  if (/docs\\.google\\.com\\/forms|forms\\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
+  if (/whatsapp\\.com\\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
+  if (/wa\\.me\\//.test(lower)) return 'CHAT WITH EDUKEN';
+  if (/\\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
+  const label = supplied.trim();
+  if (label && !/^(click here|here|link|apply|apply here|read more|view source|source|website|visit|download|learn more)$/i.test(label)) return label.toUpperCase();
+  if (lower.startsWith('/')) return 'EXPLORE EDUKEN';
   return 'VISIT OFFICIAL WEBSITE';
 };
 const actionStyle: React.CSSProperties = {
