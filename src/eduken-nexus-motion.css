@@ -209,3 +209,47 @@
   .site #opportunities .admission-card,
   .site #opportunities .spotlight-card { transition: none !important; }
 }
+
+
+/* Readability correction: the floating labels sit on a pale surface, so they
+   must use a dark ink color instead of inheriting the hero's white text. Keep
+   the moving decoration behind content and prevent the labels from covering
+   the main message on narrow screens. */
+.site .hero-visual .floating-card {
+  color: #123b2a !important;
+  background: rgba(245, 255, 249, .98) !important;
+  border-color: rgba(18, 91, 57, .24) !important;
+  text-shadow: none !important;
+  z-index: 3;
+}
+.site .hero-visual .floating-card *,
+.site .hero-visual .floating-card strong,
+.site .hero-visual .floating-card span {
+  color: #123b2a !important;
+}
+.site .hero-visual .main-card {
+  color: #f4fff8;
+}
+.site .hero-visual .main-card::before {
+  z-index: 0;
+}
+.site .hero-visual .main-card > * {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .site .hero-visual .floating-card {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    padding: 7px 9px !important;
+    max-width: 39% !important;
+  }
+  .site .hero-visual .float-one {
+    left: 2px !important;
+    top: 2px !important;
+  }
+  .site .hero-visual .float-two {
+    right: 2px !important;
+    bottom: 2px !important;
+  }
+}
