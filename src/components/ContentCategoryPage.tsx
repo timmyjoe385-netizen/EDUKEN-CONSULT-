@@ -74,13 +74,16 @@ export default function ContentCategoryPage({ category, opportunities, admission
     if (key === 'jobs-internships') return matchesUpdateCategory(item, 'Jobs & Internships');
     return false;
   };
-  const opportunityMatches = (item: Item) => {
-    if (isExpired(item.deadline)) return false;
+  const opportunityCategoryMatches = (item: Item) => {
     const kind = opportunityKind(item);
     if (key === 'scholarships') return kind === 'scholarship' || kind === 'grant' || kind === 'fellowship';
     if (key === 'jobs-internships') return kind === 'job' || kind === 'internship' || kind === 'remote';
     return key === 'opportunities' && kind !== null;
   };
+  const opportunityMatches = (item: Item) => !isExpired(item.deadline) && opportunityCategoryMatches(item);
+  const archivedOpportunityItems = opportunities.filter(item =>
+    !isPlaceholder(item) && isExpired(item.deadline) && opportunityCategoryMatches(item)
+  );
   const updateItems = updates.filter(updateMatches);
   const admissionItems = admissions.filter(item => {
     const hasUsefulDetails = [item.course, item.details, item.description, item.content, item.link, item.application_url, item.deadline].some(value => clean(value));
@@ -123,7 +126,7 @@ export default function ContentCategoryPage({ category, opportunities, admission
         <input id="category-content-search" type="search" aria-label="Search this section" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search published information…" />
         {searchQuery ? <button type="button" onClick={() => setSearchQuery('')}>Clear search</button> : null}
       </div>
-      <p className="content-category-page__count" role="status" aria-live="polite">{loading ? 'Loading published information…' : visibleItems.length + ' published item(s)'}</p>
+      <p className="content-category-page__count" role="status" aria-live="polite">{loading ? 'Loading published information…' : (visibleItems.length + archivedOpportunityItems.length) + ' published item(s)'}</p>
       {loading ? <div className="content-category-page__empty">Please wait while published information loads.</div> :
         visibleItems.length === 0 ? <div className="content-category-page__empty">{normalizedSearch ? 'No matching information found. Try another search.' : 'There are no matching published items in this section yet. Please check back later as EDUKEN publishes verified updates.'}</div> :
         <div className="content-category-page__grid">{currentItems.map(item => <article className="content-category-card" id={item.kind === 'admission' ? item.id : undefined} key={item.id}>
@@ -150,6 +153,35 @@ export default function ContentCategoryPage({ category, opportunities, admission
           {item.link && expandedItemId !== item.id ? <a className="rich-content__cta" href={item.link} target="_blank" rel="noopener noreferrer">{item.label.toUpperCase()} <span aria-hidden="true">↗</span></a> : null}
         </article>)}</div>}
       {archivedAdmissions.length > 0 ? <section className="content-category-page__archive" aria-labelledby="past-admissions-title"><header><span className="kicker">REFERENCE ONLY</span><h2 id="past-admissions-title">Past admission notices</h2><p>These notices have passed their listed deadlines. They remain available for reference and are not open applications.</p></header><div className="content-category-page__grid">{archivedAdmissions.map(item => <article className="content-category-card content-category-card--archived" id={item.id} key={item.id}><div className="content-category-card__meta"><span>{item.category}</span><span>Deadline: {dateLabel(item.date)}</span></div><span className="opportunity-status opportunity-status--closed">Past deadline</span><h2>{item.title}</h2>{item.body ? <RichContent text={item.body.length > 700 ? item.body.slice(0, 697) + '…' : item.body} title={item.title} className="rich-content content-category-card__preview" /> : <p>Open the notice for its original details.</p>}{item.link ? <a className="rich-content__cta" href={item.link} target="_blank" rel="noopener noreferrer">VIEW ORIGINAL NOTICE <span aria-hidden="true">↗</span></a> : null}</article>)}</div></section> : null}
+      {archivedOpportunityItems.length > 0 ? (
+        <section className="content-category-page__archive" aria-labelledby="past-opportunities-title">
+          <header>
+            <span className="kicker">REFERENCE ONLY</span>
+            <h2 id="past-opportunities-title">Past opportunities and closed applications</h2>
+            <p>These listings have passed their stated deadlines. They are retained for reference and are not open applications.</p>
+          </header>
+          <div className="content-category-page__grid">
+            {archivedOpportunityItems.map(item => {
+              const link = safeExternalUrl(item.link || item.application_url || item.sourceUrl || item.official_source);
+              const body = [
+                clean(item.description || item.content),
+                clean(item.eligibility) ? 'Eligibility: ' + clean(item.eligibility) : '',
+                clean(item.benefits) ? 'Benefits: ' + clean(item.benefits) : '',
+                clean(item.how_to_apply) ? 'Original application instructions: ' + clean(item.how_to_apply) : '',
+              ].filter(Boolean).join('\\n\\n');
+              return (
+                <article className="content-category-card content-category-card--archived" key={item.id}>
+                  <div className="content-category-card__meta"><span>{clean(item.category) || 'Opportunity'}</span><span>Deadline: {dateLabel(clean(item.deadline))}</span></div>
+                  <span className="opportunity-status opportunity-status--closed">Closed</span>
+                  <h2>{clean(item.title) || 'Past opportunity'}</h2>
+                  <RichContent text={body || 'This opportunity has passed its listed deadline.'} title={item.title} className="rich-content content-category-card__preview" />
+                  {link ? <a className="rich-content__cta" href={link} target="_blank" rel="noopener noreferrer">VIEW ORIGINAL NOTICE <span aria-hidden="true">↗</span></a> : <a className="rich-content__cta" href="https://wa.me/2348129811733" target="_blank" rel="noopener noreferrer">CONTACT EDUKEN FOR UPDATED INFORMATION <span aria-hidden="true">↗</span></a>}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
       <a className="content-category-page__back" href="/">← Back to EDUKEN homepage</a>
     </div>
   </main>;
