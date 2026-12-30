@@ -2,7 +2,7 @@ name: EDUKEN wallet migration SQL integration
 
 on:
   push:
-    branches: [feat/academy-mainline-reconciliation-v2]
+    branches: [feat/academy-mainline-reconciliation-v2, feat/cbt-student-dashboard-redesign]
     paths:
       - ".github/workflows/wallet-migration.yml"
       - "supabase/migrations/**"
