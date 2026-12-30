@@ -290,3 +290,78 @@
 .student-flashcards-controls{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
 .student-flashcards-controls button{display:inline-flex;align-items:center;gap:7px}
 @media(max-width:600px){.student-flashcards{padding:13px}.student-flashcard{padding:16px;min-height:200px}.student-flashcard h4{font-size:16px}.student-flashcards-controls button{padding:10px 12px}}
+
+
+/* EDUKEN CBT student dashboard — focused, mobile-first layout. */
+.cbt-dashboard-page{background:#f6f8f6}
+.cbt-dashboard-main{width:min(1120px,100%);margin:0 auto;padding:34px clamp(16px,3vw,32px) 56px}
+.cbt-dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 0 28px}
+.cbt-dashboard-intro h1{margin:8px 0;font-size:clamp(28px,4vw,42px);line-height:1.1;letter-spacing:-.04em;color:#153d2d}
+.cbt-dashboard-intro p{max-width:650px;margin:0;color:#66746b;font-size:14px;line-height:1.65}
+.cbt-dashboard-identity{flex:0 1 360px;min-width:250px}
+.cbt-dashboard-notice{display:grid;gap:4px;margin:0 0 20px;padding:13px 16px;border:1px solid #ead9b3;border-radius:12px;background:#fff9ed;color:#77561d;font-size:12px;line-height:1.55}
+.cbt-dashboard-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:17px}
+.cbt-dashboard-section-heading h2{margin:6px 0 0;color:#173e2d;font-size:clamp(22px,3vw,30px);letter-spacing:-.035em}
+.cbt-dashboard-section-heading>span,.cbt-dashboard-section-heading>a{color:#6a786f;font-size:11px;font-weight:700}
+.cbt-dashboard-section-heading>a{display:inline-flex;align-items:center;gap:6px;color:#17643d;text-decoration:none}
+.cbt-dashboard-practice{padding:22px;border:1px solid #e1e9e3;border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(22,63,43,.045)}
+.cbt-dashboard-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cbt-dashboard-action{display:flex;flex-direction:column;align-items:stretch;gap:10px;min-width:0;padding:20px;border:1px solid #e0e9e2;border-radius:16px;background:#fbfdfb}
+.cbt-dashboard-action-primary{background:#f3f8f4;border-color:#d7e6da}
+.cbt-dashboard-action-secondary{background:#fff}
+.cbt-dashboard-action-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e2efe5;color:#17643d}
+.cbt-dashboard-action-kicker{color:#62806c;font-size:9px;font-weight:850;letter-spacing:.13em}
+.cbt-dashboard-action h3{margin:0;color:#173e2d;font-size:21px;letter-spacing:-.025em}
+.cbt-dashboard-action p{margin:0 0 2px;color:#68776d;font-size:12px;line-height:1.55;min-height:38px}
+.cbt-dashboard-action label,.cbt-dashboard-daily-controls label{display:block;margin:2px 0 -5px;color:#41594a;font-size:11px;font-weight:750}
+.cbt-dashboard-select{width:100%;min-height:43px;font-size:12px}
+.cbt-dashboard-action .cbt-primary-button{width:100%;margin-top:auto;min-height:45px}
+.cbt-dashboard-mock-subjects{display:grid;grid-template-columns:1fr;gap:7px}
+.cbt-dashboard-mock-subjects .cbt-mock-subject-field{display:grid;grid-template-columns:125px minmax(0,1fr);align-items:center;gap:8px}
+.cbt-dashboard-mock-subjects .cbt-mock-subject-field>span{font-size:10px;color:#6b786f}
+.cbt-dashboard-unavailable{color:#a05b22;font-size:10px;line-height:1.4}
+.cbt-dashboard-daily{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:16px 0 26px;padding:18px 20px;border:1px solid #dce8df;border-radius:16px;background:#eaf3ec}
+.cbt-dashboard-daily-copy h2{margin:5px 0;color:#173e2d;font-size:19px}
+.cbt-dashboard-daily-copy p{max-width:520px;margin:0;color:#637369;font-size:11px;line-height:1.5}
+.cbt-dashboard-daily-controls{display:grid;grid-template-columns:140px auto;align-items:end;gap:8px 10px;min-width:270px}
+.cbt-dashboard-daily-controls label{grid-column:1/-1}
+.cbt-dashboard-daily-controls .cbt-primary-button{min-height:42px;padding:10px 12px;white-space:nowrap}
+.cbt-dashboard-resources{margin-top:30px;padding:22px;border:1px solid #e1e9e3;border-radius:18px;background:#fff}
+.cbt-dashboard-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cbt-dashboard-resource{display:flex;align-items:center;gap:10px;min-width:0;padding:14px;border:1px solid #e4ebe5;border-radius:12px;background:#fbfdfb;color:#234b35;text-decoration:none}
+.cbt-dashboard-resource>svg{flex:0 0 auto;color:#24744b}
+.cbt-dashboard-resource>span:nth-child(2){display:grid;gap:4px;min-width:0;flex:1}
+.cbt-dashboard-resource strong{font-size:11px;line-height:1.35}
+.cbt-dashboard-resource small{color:#6c7a70;font-size:10px;line-height:1.4}
+.cbt-dashboard-resource>svg:last-child{width:14px}
+.cbt-dashboard-resource.is-coming-soon{background:#f8f9f8;color:#758078}
+.cbt-coming-soon-label{flex:0 0 auto;padding:4px 6px;border-radius:6px;background:#f4ecd9;color:#8a6426;font-size:9px;font-weight:800}
+.cbt-dashboard-page .student-arena{margin:0 0 26px}
+.cbt-dashboard-page .student-arena-heading{margin-bottom:14px}
+.cbt-dashboard-page .student-progress{margin:14px 0 18px;background:#f8fbf8}
+.cbt-dashboard-page .student-progress-heading h3{font-size:19px}
+.cbt-dashboard-page .student-study-goal{margin-top:16px}
+.cbt-dashboard-page .cbt-how-section{margin:30px 0 0;padding:26px 0;background:transparent}
+.cbt-dashboard-page .cbt-subject-directory{padding:24px 0 0}
+.cbt-dashboard-page .cbt-footer{margin-top:0}
+@media(max-width:760px){
+ .cbt-dashboard-main{padding:20px 14px 38px}
+ .cbt-dashboard-intro{display:block;padding:14px 2px 20px}
+ .cbt-dashboard-identity{min-width:0;margin-top:16px}
+ .cbt-dashboard-practice{padding:14px;border-radius:16px}
+ .cbt-dashboard-action-grid{grid-template-columns:1fr}
+ .cbt-dashboard-action{padding:16px}
+ .cbt-dashboard-action p{min-height:0}
+ .cbt-dashboard-daily{align-items:stretch;flex-direction:column;padding:16px;gap:12px}
+ .cbt-dashboard-daily-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);min-width:0}
+ .cbt-dashboard-daily-controls label{grid-column:1/-1}
+ .cbt-dashboard-resource-grid{grid-template-columns:1fr}
+ .cbt-dashboard-resources{padding:16px}
+ .cbt-dashboard-section-heading{align-items:start}
+ .cbt-dashboard-section-heading>span{max-width:110px;text-align:right}
+}
+@media(max-width:390px){
+ .cbt-dashboard-mock-subjects .cbt-mock-subject-field{grid-template-columns:1fr;gap:5px}
+ .cbt-dashboard-daily-controls{grid-template-columns:1fr}
+ .cbt-dashboard-daily-controls label{grid-column:auto}
+}
