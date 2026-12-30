@@ -652,7 +652,7 @@ export default function CbtPage() {
           </div>
         </section>
 
-        <StudentArena />
+        <StudentArena view="summary" />
 
         <section className="cbt-dashboard-resources" id="cbt-resources" aria-label="Additional learning resources">
           <div className="cbt-dashboard-section-heading">
