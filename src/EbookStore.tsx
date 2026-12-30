@@ -33,7 +33,6 @@ export default function EbookStore() {
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [premiumDuration, setPremiumDuration] = useState<1 | 3 | 6 | 12>(1);
   const [membership, setMembership] = useState<any>(null);
-  const [membershipLoading, setMembershipLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -57,11 +56,9 @@ export default function EbookStore() {
       return;
     }
     let active = true;
-    setMembershipLoading(true);
     academyApi.membership()
       .then((result) => { if (active) setMembership(result.membership || null); })
-      .catch(() => { if (active) setMembership(null); })
-      .finally(() => { if (active) setMembershipLoading(false); });
+      .catch(() => { if (active) setMembership(null); });
     return () => { active = false; };
   }, []);
 
