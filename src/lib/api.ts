@@ -250,6 +250,63 @@ const request = async (
   return { data };
 };
 
+const edgeFunctionRequest = async (
+  functionName: string,
+  method: string,
+  body: any,
+  route: string,
+  retry = true,
+  sessionOverride?: Session | null
+): Promise<any> => {
+  const safeFunctionName = String(functionName || '');
+  const safeRoute = String(route || '').replace(/^\\/+/, '');
+  if (!/^[a-z0-9-]+$/i.test(safeFunctionName) || !safeRoute || safeRoute.split('?')[0].split('/').some(part => part === '..')) {
+    throw new Error('The requested service route is invalid.');
+  }
+  const verb = String(method || 'GET').toUpperCase();
+  if (shouldBlockWrite(window.location.origin, verb, {
+    supabaseUrl: SUPABASE_URL,
+    allowTestWrites: ALLOW_TEST_WRITES,
+  })) {
+    throw new Error('Preview safety mode: saving is disabled until a separate test database is connected. No changes were sent to the live database.');
+  }
+  const session = await validSession(sessionOverride);
+  const headers = new Headers();
+  headers.set('apikey', SUPABASE_KEY);
+  headers.set('Content-Type', 'application/json');
+  if (session?.access_token) headers.set('Authorization', 'Bearer ' + session.access_token);
+  const options: RequestInit = { method: verb, headers };
+  if (verb !== 'GET') options.body = JSON.stringify(body ?? {});
+  let response: Response;
+  const url = SUPABASE_URL + '/functions/v1/' + encodeURIComponent(safeFunctionName) + '/' + safeRoute;
+  try {
+    response = await fetchWithTimeout(url, options);
+  } catch (error) {
+    if (verb === 'GET' && retry) {
+      await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
+      return edgeFunctionRequest(safeFunctionName, verb, body, safeRoute, false, session);
+    }
+    throw error;
+  }
+  if (verb === 'GET' && retry && [502, 503, 504].includes(response.status)) {
+    await new Promise(resolve => window.setTimeout(resolve, READ_RETRY_DELAY_MS));
+    return edgeFunctionRequest(safeFunctionName, verb, body, safeRoute, false, session);
+  }
+  const text = await response.text();
+  let data: any = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (response.status === 401 && retry && session?.refresh_token) {
+    const refreshedSession = await refreshSession(session);
+    return edgeFunctionRequest(safeFunctionName, verb, body, safeRoute, false, refreshedSession);
+  }
+  if (!response.ok) {
+    const error = new Error(data.error || 'The requested service is temporarily unavailable.') as Error & { status?: number };
+    error.status = response.status;
+    throw error;
+  }
+  return { data };
+};
+
 const getOnce = (path: string) => {
   // Keep reads from an old signed-in session separate from reads made after
   // sign-out or account switching, even when the endpoint path is identical.
@@ -269,6 +326,8 @@ export const api = {
   // Identical simultaneous reads share one network request (useful on mobile
   // when multiple dashboard panels mount together).
   get: (path: string) => getOnce(path),
+  edgeFunction: (functionName: string, method: string, body: any, route: string) =>
+    edgeFunctionRequest(functionName, method, body, route),
   post: (path: string, body: any) =>
     request(path, { method: 'POST', body: JSON.stringify(body ?? {}) }),
   upload: (path: string, body: FormData) =>
