@@ -12,7 +12,7 @@ const groups: Array<{ title: string; items: MenuItem[] }> = [
     { label: 'Daily Free Practice', href: '/cbt#cbt-daily-practice', icon: Flame },
   ]},
   { title: 'MY LEARNING', items: [
-    { label: 'My Performance & History', href: '/cbt#student-progress-title', icon: ChartNoAxesCombined },
+    { label: 'My Performance & History', href: '/cbt#student-arena-title', icon: ChartNoAxesCombined },
     { label: 'Mistake Notebook', href: '/cbt#student-mistake-notebook-title', icon: Bookmark },
     { label: 'Leaderboard', href: '/cbt#student-arena-title', icon: Trophy },
     { label: 'Certificates & Achievements', href: '/cbt#student-certificates-access', icon: Award },
