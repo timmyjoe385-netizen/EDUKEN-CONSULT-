@@ -59,6 +59,8 @@ export default function CbtQuestionBankAdmin() {
   const [filename,setFilename] = useState('');
   const [showImport,setShowImport] = useState(false);
   const [batchRows,setBatchRows] = useState<Record<string,unknown>[] | null>(null);
+  const [batch41Result,setBatch41Result] = useState<any>(null);
+  const [batch41Ready,setBatch41Ready] = useState(false);
   const [bookFile,setBookFile] = useState<File | null>(null);
   const [bookUploading,setBookUploading] = useState(false);
   const [bookUploadMessage,setBookUploadMessage] = useState('');
@@ -94,6 +96,28 @@ export default function CbtQuestionBankAdmin() {
   };
   useEffect(()=>{ void load(); return () => { requestSequence.current += 1; }; },[filter,page,search]);
   useEffect(()=>{ void loadImportHistory(); },[]);
+  useEffect(()=>{
+    if (!usesIsolatedTestBackend) return;
+    let cancelled = false;
+    const preloadBatch41 = async () => {
+      try {
+        const response = await fetch('/cbt/batch-41-mathematics-english.csv', { cache: 'no-store' });
+        if (!response.ok) throw new Error('The prepared Batch 41 file could not be loaded.');
+        const rows = parseCsv(await response.text());
+        if (rows.length !== 10 || rows.some((row:any) => !['Mathematics','Use of English'].includes(String(row.subject)) || row.source_type !== 'original' || !row.question_text || !row.explanation)) {
+          throw new Error('Batch 41 failed its 10-question safety check.');
+        }
+        if (cancelled) return;
+        setFilename('batch-41-mathematics-english.csv');
+        setBatchRows(rows);
+        setBatch41Ready(true);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not prepare Batch 41 for validation.');
+      }
+    };
+    void preloadBatch41();
+    return () => { cancelled = true; };
+  }, []);
   const visible = items;
   const change = (key: keyof Question, value: any) => setForm(current => current ? ({...current,[key]:value}) : current);
   const save = async () => {
@@ -142,6 +166,28 @@ export default function CbtQuestionBankAdmin() {
     } catch(e) {
       setBookUploadError(e instanceof Error ? e.message : 'The PDF upload failed. Please try again.');
     } finally { setBookUploading(false); }
+  };
+  const runBatch41DryRun = async () => {
+    if (!usesIsolatedTestBackend || !batch41Ready || !batchRows?.length) {
+      setError('Batch 41 validation is available only in the isolated preview after the prepared file passes its safety check. No request was made.');
+      return;
+    }
+    setImporting(true); setError(''); setMessage(''); setBatch41Result(null);
+    try {
+      const response = await api.post('/api/admin/cbt/import', {
+        filename: 'batch-41-mathematics-english.csv',
+        sourceLabel: 'EDUKEN Batch 41 — validation only',
+        rows: batchRows,
+        dryRun: true,
+      });
+      if (response.data?.dryRun !== true || response.data?.writesPerformed !== false) {
+        throw new Error('The server did not confirm a no-write dry-run. No import was attempted.');
+      }
+      setBatch41Result(response.data);
+      setMessage('Batch 41 validation finished. The server confirmed that no database writes were performed.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Batch 41 validation failed.');
+    } finally { setImporting(false); }
   };
   const runImport = async () => {
     if (!batchRows?.length) return;
@@ -214,6 +260,14 @@ export default function CbtQuestionBankAdmin() {
     <div className="analytics-toolbar"><div><span className="tag">ADMIN ONLY · SERVER-VALIDATED</span><h2>CBT Question Bank</h2><p>Create, review and publish questions. CSV imports are checked and saved as drafts only.</p></div><div className="analytics-controls"><button className="secondary" onClick={downloadTemplate}><FileSpreadsheet size={16}/> CSV template</button><button className="secondary" onClick={()=>{setForm(blank());setError('');}}><Plus size={16}/> New question</button>{canImportPrepared120 ? <button className="primary" onClick={()=>void importPrepared120()} disabled={importing || prepared120AlreadyAttempted}><Upload size={16}/>{importing ? "Importing 120 drafts…" : prepared120AlreadyAttempted ? "120-question batch already imported" : "Import corrected 120 drafts"}</button> : null}<button className="secondary" onClick={()=>setShowImport(true)}><FileSpreadsheet size={16}/> Import other CSV</button><button className="secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/> Refresh</button></div></div>
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
+    {usesIsolatedTestBackend ? <div className="system-settings-panel" style={{marginTop:18,border:'2px solid #16704a'}} aria-label="Batch 41 validation only">
+      <div className="analytics-toolbar"><div><span className="tag">ISOLATED PREVIEW · NO-WRITE CHECK</span><h3>Batch 41 — Mathematics &amp; Use of English</h3><p>Ten prepared questions are checked for structure, required fields and duplicates. Difficulty mix is reported separately as an advisory because this is a small contribution batch, not a completed 200-question subject bank.</p></div><span className="tag">{batch41Ready ? '10 QUESTIONS READY' : 'PREPARING FILE'}</span></div>
+      <p>{batch41Ready ? 'The Batch 41 file is loaded. Running this check will not import, save, approve or publish questions.' : 'Loading and checking the prepared Batch 41 file…'}</p>
+      <button className="primary" style={{width:'100%',minHeight:48}} onClick={()=>void runBatch41DryRun()} disabled={!batch41Ready || importing}>{importing ? 'Validating — no save…' : 'Validate Batch 41 only — no save'}</button>
+      {batch41Result ? <div className="system-setting-row" role="status"><b>Validation report</b><span>{batch41Result.validRows} structurally valid · {batch41Result.eligibleRows} eligible · {batch41Result.duplicates} duplicates · {batch41Result.invalid} invalid · database writes: none</span></div> : null}
+      {batch41Result?.distributionAdvisory?.length ? <div className="analytics-error" role="status"><b>Difficulty distribution advisory — not a dry-run failure</b>{batch41Result.distributionAdvisory.map((item:any,i:number)=><small key={i}>{typeof item === 'string' ? item : JSON.stringify(item)}</small>)}</div> : null}
+      {batch41Result?.errors?.length ? <div className="analytics-error" role="status"><b>Rows requiring correction</b>{batch41Result.errors.slice(0,30).map((item:any,i:number)=><small key={i}>Row {item.row}: {item.errors?.join(' ') || item.type}</small>)}</div> : null}
+    </div> : null}
     <div className="system-settings-panel" style={{marginTop:18}}>
       <div className="analytics-toolbar"><div><h3>Wounds to Wings — private book upload</h3><p>Upload the authorised PDF to private student storage. It is not added to the public website or repository.</p></div></div>
       <div className="admin-form-grid">
