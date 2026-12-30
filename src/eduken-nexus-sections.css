@@ -116,23 +116,6 @@
 .opportunities-page .search input { color:#effff5!important; background:transparent!important; }
 .opportunities-page .filters button.active { background:#168c53!important; border-color:#4ae593!important; }
 
-/* 5. Admin command centre — visual polish only */
-.admin-shell { background:#061b14!important; color:#eafff3!important; }
-.admin-header, .admin-side-heading { background:#071f16!important; border-color:var(--nexus-line)!important; color:#effff5!important; }
-.admin-side-heading, .admin-nav-group-title, .admin-title { color:#effff5!important; }
-.admin-main { background:radial-gradient(ellipse at 95% 0%,rgba(35,206,125,.09),transparent 32%),#061b14!important; }
-.admin-welcome-card { background:linear-gradient(125deg,#0c3b27,#082419)!important; border:1px solid var(--nexus-line)!important; border-radius:20px!important; box-shadow:var(--nexus-glow); }
-.admin-welcome-card h1, .admin-welcome-card h2, .admin-overview-heading { color:#f0fff6!important; }
-.admin-shortcut-card, .analytics-card, .analytics-row, .analytics-panel, .admin-item {
-  background:#0a2b1e!important; border:1px solid var(--nexus-line)!important; color:#effff5!important; border-radius:14px!important;
-}
-.admin-shortcut-card:hover { border-color:#58e99b!important; box-shadow:0 12px 30px rgba(0,0,0,.2),0 0 20px rgba(40,221,136,.1); transform:translateY(-2px); }
-.admin-shortcut-copy, .admin-overview-note, .analytics-panel p, .admin-item small { color:#b7d4c3!important; }
-.admin-shortcut-mark, .admin-welcome-mark { background:rgba(43,214,128,.16)!important; color:#8af3b5!important; }
-.analytics-toolbar, .analytics-controls { background:#09271c!important; border-color:var(--nexus-line)!important; }
-.admin-shell input, .admin-shell select, .admin-shell textarea { background:#08271b!important; color:#effff5!important; border-color:var(--nexus-line)!important; }
-.admin-shell input::placeholder, .admin-shell textarea::placeholder { color:#a9c8b7!important; }
-
 /* 6. Student Assistant / guide — make the existing helper feel integrated */
 .eduken-guide-panel { background:linear-gradient(155deg,#08291c,#04170f)!important; border:1px solid rgba(113,235,169,.3)!important; color:#effff5!important; box-shadow:0 28px 90px rgba(0,0,0,.42),0 0 34px rgba(40,221,136,.12)!important; }
 .eduken-guide-header { background:linear-gradient(110deg,#0b3c27,#082419)!important; border-color:var(--nexus-line)!important; }
