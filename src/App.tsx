@@ -3872,16 +3872,17 @@ function App() {
                   <div className="line" />
                   <small>Deadline: {a.deadline}</small>
                   <button
+                    className="rich-content__cta"
                     onClick={() =>
-                      a.link
-                        ? window.open(a.link, '_blank', 'noopener,noreferrer')
+                      (a.link || a.sourceUrl)
+                        ? window.open(a.link || a.sourceUrl, '_blank', 'noopener,noreferrer')
                         : showToast(
                             a.details ||
                               'Detailed admission information will appear when an update is published.'
                           )
                     }
                   >
-                    View Details <ArrowRight size={14} />
+                    {a.link?.startsWith('mailto:') ? 'SEND EMAIL' : a.link ? 'CLICK HERE TO APPLY' : a.sourceUrl ? 'VIEW OFFICIAL NOTICE' : 'READ ADMISSION DETAILS'} <ArrowRight size={14} />
                   </button>
                 </article>
               ))
