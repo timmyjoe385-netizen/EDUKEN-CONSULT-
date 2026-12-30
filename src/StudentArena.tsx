@@ -122,8 +122,8 @@ export default function StudentArena() {
       && new Date(membership.trial_ends_at).getTime() > now;
     if (paidActive) return { label: 'Premium Active', detail: 'Your paid Premium membership is active until ' + new Date(membership.current_period_end).toLocaleDateString('en-NG') + '.', action: 'Manage membership' };
     if (trialActive) return { label: 'Premium Trial Active', detail: 'Your Premium trial is active until ' + new Date(membership.trial_ends_at).toLocaleDateString('en-NG') + '.', action: 'View membership' };
-    if (membership?.plan === 'premium' && membership?.status === 'active') return { label: 'Premium period ended', detail: 'Your previous Premium period has ended. Renew to restore Premium access.', action: 'Renew Premium' };
-    if (membership?.trial_started_at) return { label: 'Free membership', detail: 'Your one-time Premium trial has been used. Choose a plan to unlock Premium benefits.', action: 'Upgrade to Premium' };
+    if (membership?.plan === 'premium' && (membership?.status === 'expired' || membership?.status === 'cancelled' || (membership?.current_period_end && new Date(membership.current_period_end).getTime() <= now))) return { label: 'Premium period ended', detail: 'Your previous Premium period has ended. Renew to restore Premium access.', action: 'Renew Premium' };
+    if (membership?.trial_started_at) return { label: 'Premium trial ended', detail: 'Your one-time Premium trial has been used. Choose a plan to unlock Premium benefits.', action: 'Upgrade to Premium' };
     return { label: 'Free membership', detail: 'You are using the Free Academy plan. Upgrade whenever you are ready for more practice and study tools.', action: 'Upgrade to Premium' };
   })();
 
