@@ -60,7 +60,7 @@ const actionStyle: React.CSSProperties = {
 };
 
 function inline(value: string, keyPrefix: string, state: ActionState) {
-  const pattern = /(\\[[^\\]]+\\]\\((?:https?:\\/\\/|mailto:|\\/)[^)]+\\)|(?:https?:\\/\\/|mailto:)[^\\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})/gi;
+  const pattern = /(\[[^\]]+\]\((?:https?:\/\/|mailto:|\/)[^)]+\)|(?:https?:\/\/|mailto:)[^\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})/gi;
   const output: React.ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -69,7 +69,7 @@ function inline(value: string, keyPrefix: string, state: ActionState) {
     const raw = match[0];
     const markdown = raw.match(/^\[([^\]]+)\]\((.+)\)$/);
     let urlText = markdown ? markdown[2] : raw;
-    if (!markdown && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(urlText)) urlText = 'mailto:' + urlText;
+    if (!markdown && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(urlText)) urlText = 'mailto:' + urlText;
     let trailing = '';
     if (!markdown) {
       const suffix = urlText.match(/[.,!?;:]+$/);
