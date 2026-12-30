@@ -303,7 +303,8 @@ export default function StudentArena({ view = 'full' }: { view?: 'summary' | 'fu
       </section>
       )}
 
-      {view === 'full' && (\n      <section className="student-arena-champions" aria-label="This week's champions">
+      {view === 'full' && (
+      <section className="student-arena-champions" aria-label="This week's champions">
         <div className="student-arena-champions-heading">
           <div><span className="cbt-eyebrow">WEEKLY SPOTLIGHT</span><h3>This week's champions 🌟</h3></div>
           <small>Live competition: {currentWeekLabel} · Qualifying 180-question mocks</small>
