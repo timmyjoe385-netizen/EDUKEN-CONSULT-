@@ -226,7 +226,7 @@ export default function AcademyLibrary() {
         <ul>
           <li>Unlimited full 180-question JAMB mocks and subject practice</li>
           <li>Detailed explanations and Premium question collections</li>
-          <li>Extended CBT history, bookmarks and revisit tools</li>
+          <li>Extended CBT history and progress records</li><li>Bookmarks &amp; Saved Questions — coming soon</li>
           <li>Weak-topic recommendations, weekly challenges and revision materials</li>
           <li>Special assessment exercises</li>
           <li>One eligible complimentary ebook per active paid period</li>
