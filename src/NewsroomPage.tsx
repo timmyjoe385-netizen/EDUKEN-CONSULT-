@@ -22,6 +22,10 @@ export default function NewsroomPage({ updates, loading }: { updates: Item[]; lo
   const visible=useMemo(()=>updates.filter(item=>{
     const published = item.is_published ?? item.isPublished ?? item.published;
     if (published === false || String(published).toLowerCase() === 'false' || String(published) === '0' || String(item.status || '').toUpperCase() === 'DRAFT') return false;
+    const title = String(item.title || '').trim().toLowerCase();
+    const body = String(item.body || item.content || '').trim().toLowerCase();
+    if (/will appear here|will be published here|opportunity listings coming soon|career and mentorship updates will appear here/.test(title) ||
+        /use the eduken admin dashboard to publish clear, useful updates|verified admission updates will appear here|publish practical career guidance and development opportunities/.test(body)) return false;
     const text=[item.category,item.title,item.body,item.content].map(x=>String(x||'')).join(' ').toLowerCase();
     if(category!=='All updates' && !matchesUpdateCategory(item, category)) return false;
     return !query.trim() || text.includes(query.trim().toLowerCase());
