@@ -10,8 +10,8 @@ const decodeCodePoint = (raw: string, radix: number) => {
 };
 
 const decodeEntities = (value: string) => value
-  .replace(/&#x([\\da-f]{1,6});?/gi, (match, hex) => decodeCodePoint(hex, 16) || match)
-  .replace(/&#(\\d{1,7});?/g, (match, number) => decodeCodePoint(number, 10) || match)
+  .replace(/&#x([\da-f]{1,6});?/gi, (match, hex) => decodeCodePoint(hex, 16) || match)
+  .replace(/&#(\d{1,7});?/g, (match, number) => decodeCodePoint(number, 10) || match)
   .replace(/&nbsp;|&#160;/gi, ' ')
   .replace(/&amp;/gi, '&')
   .replace(/&quot;/gi, '"')
@@ -20,16 +20,16 @@ const decodeEntities = (value: string) => value
   .replace(/&gt;/gi, '>');
 
 export function cleanArticleText(value: unknown, title = '') {
-  let text = decodeEntities(String(value ?? '').replace(/\\([*_#])/g, '$1'))
-    .replace(/\\r/g, '')
+  let text = decodeEntities(String(value ?? '').replace(/\([*_#])/g, '$1'))
+    .replace(/\r/g, '')
     .trim();
-  const lines = text.split('\\n');
+  const lines = text.split('\n');
   while (lines.length && !lines[0].trim()) lines.shift();
   if (title && lines.length) {
-    const first = lines[0].trim().replace(/^#{1,3}\\s+/, '').replace(/^\\*\\*(.*)\\*\\*$/, '$1').trim();
+    const first = lines[0].trim().replace(/^#{1,3}\s+/, '').replace(/^\*\*(.*)\*\*$/, '$1').trim();
     if (first.toLocaleLowerCase() === title.trim().toLocaleLowerCase()) lines.shift();
   }
-  return lines.join('\\n').trim();
+  return lines.join('\n').trim();
 }
 
 type ActionState = { hasActionLink: boolean };
@@ -42,11 +42,11 @@ const safeActionUrl = (raw: string) => {
 const actionLabel = (url: string, supplied = '') => {
   if (supplied.trim()) return supplied.trim();
   const lower = url.toLowerCase();
-  if (/docs\\.google\\.com\\/forms|forms\\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
-  if (/whatsapp\\.com\\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
-  if (/wa\\.me\\//.test(lower)) return 'CHAT WITH EDUKEN';
+  if (/docs\.google\.com\/forms|forms\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
+  if (/whatsapp\.com\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
+  if (/wa\.me\//.test(lower)) return 'CHAT WITH EDUKEN';
   if (lower.startsWith('mailto:')) return 'SEND EMAIL';
-  if (/\\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
+  if (/\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
   return 'VISIT OFFICIAL WEBSITE';
 };
 const actionStyle: React.CSSProperties = {
@@ -58,14 +58,14 @@ const actionStyle: React.CSSProperties = {
 };
 
 function inline(value: string, keyPrefix: string, state: ActionState) {
-  const pattern = /(\\[[^\\]]+\\]\\((?:https?:\\/\\/|mailto:)[^)]+\\)|(?:https?:\\/\\/|mailto:)[^\\s<>]+)/gi;
+  const pattern = /(\[[^\]]+\]\((?:https?:\/\/|mailto:)[^)]+\)|(?:https?:\/\/|mailto:)[^\s<>]+)/gi;
   const output: React.ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(value))) {
     if (match.index > cursor) output.push(...inlineFormatting(value.slice(cursor, match.index), keyPrefix + 't' + cursor));
     const raw = match[0];
-    const markdown = raw.match(/^\\[([^\\]]+)\\]\\((.+)\\)$/);
+    const markdown = raw.match(/^\[([^\]]+)\]\((.+)\)$/);
     let urlText = markdown ? markdown[2] : raw;
     let trailing = '';
     if (!markdown) {
@@ -85,7 +85,7 @@ function inline(value: string, keyPrefix: string, state: ActionState) {
 }
 
 function inlineFormatting(value: string, keyPrefix: string) {
-  const parts = value.split(/(\\*\\*[^*]+\\*\\*|__[^_]+__|\\*[^*]+\\*)/g);
+  const parts = value.split(/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*)/g);
   return parts.map((part, index) => {
     if ((part.startsWith('**') && part.endsWith('**')) || (part.startsWith('__') && part.endsWith('__'))) {
       return <strong key={keyPrefix + index}>{part.slice(2, -2)}</strong>;
@@ -100,7 +100,7 @@ function inlineFormatting(value: string, keyPrefix: string) {
 /** Safe renderer for EDUKEN-authored content. External destinations are rendered as prominent labelled action buttons. */
 export default function RichContent({ text = '', className, title = '' }: Props) {
   const normalized = cleanArticleText(text, title);
-  const lines = normalized.split('\\n');
+  const lines = normalized.split('\n');
   const blocks: React.ReactNode[] = [];
   const actionState: ActionState = { hasActionLink: false };
   let list: string[] = [];
@@ -118,7 +118,7 @@ export default function RichContent({ text = '', className, title = '' }: Props)
   lines.forEach((raw, index) => {
     const line = raw.trim();
     if (!line) { flushList(); return; }
-    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flushList();
       const level = heading[1].length;
@@ -130,15 +130,15 @@ export default function RichContent({ text = '', className, title = '' }: Props)
     }
     const letters = line.replace(/[^A-Za-z]/g, '');
     const isCapsHeading = letters.length >= 3 && letters.length <= 72 && line.length <= 88 &&
-      line.split(/\\s+/).length <= 12 && letters === letters.toUpperCase() &&
-      !/[.!?]$/.test(line) && !/^\\d/.test(line);
+      line.split(/\s+/).length <= 12 && letters === letters.toUpperCase() &&
+      !/[.!?]$/.test(line) && !/^\d/.test(line);
     if (isCapsHeading) {
       flushList();
       blocks.push(<h3 key={'caps-heading-' + index}>{inline(line, 'caps-' + index + '-', actionState)}</h3>);
       return;
     }
-    const bullet = line.match(/^[-*•]\\s+(.+)$/);
-    const numbered = line.match(/^\\d{1,3}[.)]\\s+(.+)$/);
+    const bullet = line.match(/^[-*•]\s+(.+)$/);
+    const numbered = line.match(/^\d{1,3}[.)]\s+(.+)$/);
     if (bullet || numbered) {
       const nextKind = numbered ? 'ordered' : 'unordered';
       if (list.length && listKind !== nextKind) flushList();
