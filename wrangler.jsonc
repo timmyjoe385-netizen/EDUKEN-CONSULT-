@@ -41,7 +41,25 @@
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
         "run_worker_first": [
-          "/*"
+          "/",
+          "/aggregate-calculator",
+          "/aggregate-calculator/*",
+          "/admin",
+          "/admin/*",
+          "/opportunities",
+          "/opportunities/*",
+          "/admissions",
+          "/admissions/*",
+          "/services",
+          "/services/*",
+          "/news",
+          "/news/*",
+          "/updates",
+          "/updates/*",
+          "/cbt",
+          "/cbt/*",
+          "/dashboard",
+          "/dashboard/*"
         ]
       },
       "d1_databases": [
