@@ -41,7 +41,7 @@ const isPlaceholder = (item: Item) => {
     /will appear here|will be published here/.test(title) ||
     /use the eduken admin dashboard to publish clear, useful updates|verified opportunities will appear here/.test(body);
 };
-const isExpired = (value: unknown) => isDeadlinePassed(value);
+const isExpired = (value: unknown) => isDeadlinePassed(value);\nconst isClosedOpportunity = (item: Item) => isExpired(item.deadline) || /^(closed|expired)$/i.test(clean(item.status));
 
 export default function ContentCategoryPage({ category, opportunities, admissions, updates, loading }: {
   category: string; opportunities: Item[]; admissions: Item[]; updates: Item[]; loading: boolean;
@@ -80,9 +80,9 @@ export default function ContentCategoryPage({ category, opportunities, admission
     if (key === 'jobs-internships') return kind === 'job' || kind === 'internship' || kind === 'remote';
     return key === 'opportunities' && kind !== null;
   };
-  const opportunityMatches = (item: Item) => !isExpired(item.deadline) && opportunityCategoryMatches(item);
+  const opportunityMatches = (item: Item) => !isClosedOpportunity(item) && opportunityCategoryMatches(item);
   const archivedOpportunityItems = opportunities.filter(item =>
-    !isPlaceholder(item) && isExpired(item.deadline) && opportunityCategoryMatches(item)
+    !isPlaceholder(item) && isClosedOpportunity(item) && opportunityCategoryMatches(item)
   );
   const updateItems = updates.filter(updateMatches);
   const admissionItems = admissions.filter(item => {
