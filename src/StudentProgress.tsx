@@ -123,6 +123,46 @@ export default function StudentProgress() {
   const attemptsCount = summary ? Number(summary.attempts_count || 0) : summaryFallback.count;
   const improvement = summary?.improvement_percentage_points;
 
+  const studyGoalPanel = (
+    <section className="student-study-goal" aria-labelledby="student-study-goal-title">
+      <div className="student-progress-recent-heading">
+        <strong id="student-study-goal-title">Daily Study Goal</strong>
+        <span>{studyGoal?.today_goal_met ? 'Daily target completed' : 'Build a steady study habit'}</span>
+      </div>
+      {studyGoalError ? <p className="student-arena-message" role="status">{studyGoalError}</p> : null}
+      {studyGoal ? <>
+        <div className="student-study-goal-stats">
+          <div><strong>{studyGoal.today_questions.toLocaleString()} / {studyGoal.target_questions}</strong><small>Questions completed today</small></div>
+          <div><strong>🔥 {studyGoal.current_streak}</strong><small>Day current streak</small></div>
+          <div><strong>{studyGoal.longest_streak}</strong><small>Longest streak</small></div>
+        </div>
+        <div className="student-study-goal-track" role="progressbar" aria-label="Today's study goal progress" aria-valuemin={0} aria-valuemax={studyGoal.target_questions} aria-valuenow={Math.min(studyGoal.today_questions, studyGoal.target_questions)}>
+          <span style={{ width: Math.min(100, studyGoal.today_questions / studyGoal.target_questions * 100) + '%' }} />
+        </div>
+        <div className="student-study-goal-controls">
+          <label htmlFor="student-study-goal-target">Daily target</label>
+          <select id="student-study-goal-target" value={studyGoal.target_questions} disabled={savingStudyGoal} onChange={async event => {
+            const target = Number(event.target.value);
+            setSavingStudyGoal(true);
+            setStudyGoalError('');
+            try {
+              const result = await api.post('/api/cbt/study-goals', { target_questions: target });
+              setStudyGoal(result.data?.progress || null);
+            } catch (error) {
+              setStudyGoalError(error instanceof Error ? error.message : 'Could not save your daily goal. Please try again.');
+            } finally {
+              setSavingStudyGoal(false);
+            }
+          }}>
+            {[10, 20, 30, 40, 50].map(value => <option value={value} key={value}>{value} questions per day</option>)}
+          </select>
+          {savingStudyGoal ? <small>Saving…</small> : null}
+        </div>
+        <p className="student-progress-footnote">{studyGoal.today_goal_met ? 'Great work — you have reached today’s target. Keep your streak going tomorrow.' : `You need ${Math.max(0, studyGoal.target_questions - studyGoal.today_questions)} more questions to reach today’s goal.`} Your streak counts days when you reach your selected target, using Nigeria time.</p>
+      </> : !studyGoalError ? <p className="student-progress-status">Loading your daily goal…</p> : null}
+    </section>
+  );
+
   return (
     <section className="student-progress" aria-labelledby="student-progress-title">
       <div className="student-progress-heading">
@@ -133,6 +173,7 @@ export default function StudentProgress() {
         </div>
       </div>
       <StudentCentrePanel />
+      {studyGoalPanel}
       {loading ? (
         <p className="student-progress-status" role="status">Loading your progress…</p>
       ) : error ? (
@@ -142,43 +183,6 @@ export default function StudentProgress() {
       ) : (
         <>
           {warning ? <p className="student-arena-message" role="status">{warning}</p> : null}
-          <section className="student-study-goal" aria-labelledby="student-study-goal-title">
-            <div className="student-progress-recent-heading">
-              <strong id="student-study-goal-title">Daily Study Goal</strong>
-              <span>{studyGoal?.today_goal_met ? 'Daily target completed' : 'Build a steady study habit'}</span>
-            </div>
-            {studyGoalError ? <p className="student-arena-message" role="status">{studyGoalError}</p> : null}
-            {studyGoal ? <>
-              <div className="student-study-goal-stats">
-                <div><strong>{studyGoal.today_questions.toLocaleString()} / {studyGoal.target_questions}</strong><small>Questions completed today</small></div>
-                <div><strong>🔥 {studyGoal.current_streak}</strong><small>Day current streak</small></div>
-                <div><strong>{studyGoal.longest_streak}</strong><small>Longest streak</small></div>
-              </div>
-              <div className="student-study-goal-track" role="progressbar" aria-label="Today's study goal progress" aria-valuemin={0} aria-valuemax={studyGoal.target_questions} aria-valuenow={Math.min(studyGoal.today_questions, studyGoal.target_questions)}>
-                <span style={{ width: Math.min(100, studyGoal.today_questions / studyGoal.target_questions * 100) + '%' }} />
-              </div>
-              <div className="student-study-goal-controls">
-                <label htmlFor="student-study-goal-target">Daily target</label>
-                <select id="student-study-goal-target" value={studyGoal.target_questions} disabled={savingStudyGoal} onChange={async event => {
-                  const target = Number(event.target.value);
-                  setSavingStudyGoal(true);
-                  setStudyGoalError('');
-                  try {
-                    const result = await api.post('/api/cbt/study-goals', { target_questions: target });
-                    setStudyGoal(result.data?.progress || null);
-                  } catch (error) {
-                    setStudyGoalError(error instanceof Error ? error.message : 'Could not save your daily goal. Please try again.');
-                  } finally {
-                    setSavingStudyGoal(false);
-                  }
-                }}>
-                  {[10, 20, 30, 40, 50].map(value => <option value={value} key={value}>{value} questions per day</option>)}
-                </select>
-                {savingStudyGoal ? <small>Saving…</small> : null}
-              </div>
-              <p className="student-progress-footnote">{studyGoal.today_goal_met ? 'Great work — you have reached today’s target. Keep your streak going tomorrow.' : `You need ${Math.max(0, studyGoal.target_questions - studyGoal.today_questions)} more questions to reach today’s goal.`} Your streak counts days when you reach your selected target, using Nigeria time.</p>
-            </> : !studyGoalError ? <p className="student-progress-status">Loading your daily goal…</p> : null}
-          </section>
           <div className="student-progress-metrics">
             <article><span>National rank</span><strong>{summary?.national_rank ? '#' + Number(summary.national_rank).toLocaleString() : '—'}</strong></article>
             <article><span>Best 180-question mock</span><strong>{summary?.best_mock_percentage != null ? Number(summary.best_mock_percentage).toFixed(1) + '%' : '—'}</strong></article>
