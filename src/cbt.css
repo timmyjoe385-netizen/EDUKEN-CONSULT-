@@ -309,3 +309,5 @@
 
 /* Daily practice and challenge actions */
 .cbt-daily-count{margin:12px 0 0!important;font-size:14px!important;font-weight:800;color:#174b36!important}.cbt-daily-actions{display:flex;flex-direction:column;gap:10px;min-width:230px}.cbt-daily-actions .cbt-primary-button,.cbt-daily-actions .cbt-secondary-button{width:100%;justify-content:center}@media(max-width:640px){.cbt-daily-actions{width:100%;min-width:0}.cbt-daily-count{font-size:13px!important}}
+
+.student-premium-price-note{display:block;margin-top:9px;color:#64736a;font-size:11px;line-height:1.45}
