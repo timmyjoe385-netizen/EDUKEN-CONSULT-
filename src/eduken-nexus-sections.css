@@ -165,3 +165,32 @@
   .student-progress button, .student-arena button, .student-study-goal button,
   .ebook-subject-card, .opportunities-page .opp-card, .admin-shortcut-card { transition:none!important; }
 }
+
+/* CBT landing-page form labels: keep every label readable on dark panels. */
+.cbt-page .cbt-practice-count > label,
+.cbt-page .cbt-count-label,
+.cbt-page .cbt-mock-subject-field > span,
+.cbt-page .cbt-daily-practice label,
+.cbt-page .cbt-mock-banner label {
+  color: #eafff3 !important;
+  opacity: 1 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .22);
+}
+.cbt-page .cbt-section-heading > p,
+.cbt-page .cbt-daily-practice p,
+.cbt-page .cbt-mock-banner p {
+  color: #c6e4d2 !important;
+}
+.cbt-page .cbt-eyebrow {
+  color: #9cebbb !important;
+  opacity: 1 !important;
+}
+.cbt-page .cbt-count-select {
+  color: #183b2b !important;
+  background-color: #f5fbf7 !important;
+  border-color: #c7ddd0 !important;
+}
+.cbt-page .cbt-count-select option {
+  color: #183b2b;
+  background: #ffffff;
+}
