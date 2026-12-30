@@ -1,50 +1,79 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, Crown, GraduationCap, Home, Library, Menu, Monitor, X } from 'lucide-react';
+import { ArrowLeft, Award, BookOpen, Bookmark, ChartNoAxesCombined, ChevronRight, Clock3, Crown, Flame, GraduationCap, HelpCircle, Home, Library, Menu, Settings, ShieldCheck, Trophy, X } from 'lucide-react';
 import './academy-navigation.css';
 
-const ebookCategories = [
-  ['All Ebooks', '/ebooks'],
-  ['Mathematics', '/ebooks?subject=mathematics'],
-  ['Biology', '/ebooks?subject=biology'],
-  ['Chemistry', '/ebooks?subject=chemistry'],
-  ['Physics', '/ebooks?subject=physics'],
-  ['Government', '/ebooks?subject=government'],
-  ['Economics', '/ebooks?subject=economics'],
-  ['Literature in English', '/ebooks?subject=literature'],
-  ['Use of English', '/ebooks?subject=english'],
-  ['CRS & Other Subjects', '/ebooks?subject=other'],
-  ['My Ebook Library', '/my-library'],
+type MenuItem = { label: string; href?: string; icon: typeof Home; status?: string };
+
+const groups: Array<{ title: string; items: MenuItem[] }> = [
+  { title: 'EXAMINATION', items: [
+    { label: 'CBT Dashboard', href: '/cbt', icon: Home },
+    { label: 'Subject Practice', href: '/cbt#cbt-practice', icon: BookOpen },
+    { label: 'Full Mock Examination', href: '/cbt#cbt-mock', icon: Clock3 },
+    { label: 'Daily Free Practice', href: '/cbt#cbt-daily-practice', icon: Flame },
+  ]},
+  { title: 'MY LEARNING', items: [
+    { label: 'My Performance & History', href: '/cbt#student-progress-title', icon: ChartNoAxesCombined },
+    { label: 'Mistake Notebook', href: '/cbt#student-mistake-notebook-title', icon: Bookmark },
+    { label: 'Leaderboard', href: '/cbt#student-arena-title', icon: Trophy },
+    { label: 'Certificates & Achievements', href: '/cbt#student-certificates-access', icon: Award },
+    { label: 'Saved Questions', icon: Bookmark, status: 'Coming Soon' },
+    { label: 'Weekly Challenges', icon: Flame, status: 'Coming Soon' },
+  ]},
+  { title: 'RESOURCES & OPPORTUNITIES', items: [
+    { label: 'Guides & Revision Resources', href: '/guides-resources', icon: BookOpen },
+    { label: 'School Partnerships', href: '/school-partnerships', icon: GraduationCap },
+    { label: 'Prescribed Reading Text', href: '/cbt#cbt-prescribed-reading', icon: Library, status: 'Coming Soon' },
+    { label: 'Ebook Library', href: '/ebooks', icon: Library, status: 'Coming Soon' },
+    { label: 'Premium Membership', href: '/my-library#premium-membership', icon: Crown, status: 'Coming Soon' },
+  ]},
+  { title: 'ACCOUNT', items: [
+    { label: 'Account & Student Profile', href: '/my-eduken', icon: Settings },
+    { label: 'Help & Support', href: '/#contact', icon: HelpCircle },
+    { label: 'Back to EDUKEN CONSULT', href: '/', icon: ArrowLeft },
+  ]},
 ];
 
 export default function AcademyNavigation() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
   return (
     <header className="academy-nav">
-      <a className="academy-nav-brand" href="/cbt" aria-label="EDUKEN Academy home">
+      <a className="academy-nav-brand" href="/cbt" aria-label="EDUKEN CBT dashboard">
         <span className="academy-nav-mark">E</span>
-        <span><strong>EDUKEN ACADEMY</strong><small>Learn • Practise • Excel</small></span>
+        <span><strong>EDUKEN CBT</strong><small>Learn • Practise • Excel</small></span>
       </a>
-      <nav className="academy-nav-desktop" aria-label="Academy navigation">
-        <a href="/cbt"><Monitor size={16}/> CBT Dashboard</a>
-        <a href="/my-eduken"><GraduationCap size={16}/> My Learning</a>
-        <a href="/my-library#premium-membership"><Crown size={16}/> Premium</a>
-        <details className="academy-ebook-menu">
-          <summary><BookOpen size={16}/> Ebook Library <ChevronDown size={15}/></summary>
-          <div className="academy-ebook-dropdown">{ebookCategories.map(([label, href]) => <a key={label} href={href}>{label}</a>)}</div>
-        </details>
-        <a href="/"><Home size={16}/> Back to EDUKEN CONSULT</a>
-      </nav>
-      <button className="academy-nav-toggle" type="button" aria-expanded={open} aria-label={open ? 'Close Academy menu' : 'Open Academy menu'} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
-      {open && <nav className="academy-nav-mobile" aria-label="Mobile Academy navigation">
-        <a href="/cbt" onClick={() => setOpen(false)}>CBT Dashboard</a>
-        <a href="/my-eduken" onClick={() => setOpen(false)}>My Learning & Results</a>
-        <a href="/my-library#premium-membership" onClick={() => setOpen(false)}>Premium Membership & Benefits</a>
-        <details>
-          <summary><Library size={16}/> Ebook Library <ChevronDown size={15}/></summary>
-          {ebookCategories.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
-        </details>
-        <a href="/" onClick={() => setOpen(false)}>Back to EDUKEN CONSULT</a>
-      </nav>}
+      <div className="academy-nav-context"><ShieldCheck size={15}/> Student learning portal</div>
+      <button className="academy-nav-toggle" type="button" aria-expanded={open} aria-controls="academy-navigation-drawer" aria-label={open ? 'Close student menu' : 'Open student menu'} onClick={() => setOpen(value => !value)}>
+        {open ? <X size={21}/> : <Menu size={21}/>}<span>Menu</span>
+      </button>
+      {open ? <>
+        <button className="academy-nav-backdrop" type="button" aria-label="Close student menu" onClick={close}/>
+        <aside className="academy-nav-drawer" id="academy-navigation-drawer" role="dialog" aria-modal="true" aria-label="EDUKEN student navigation">
+          <div className="academy-nav-drawer-head">
+            <div className="academy-nav-drawer-brand"><span className="academy-nav-mark">E</span><span><strong>EDUKEN CBT</strong><small>Student navigation</small></span></div>
+            <button type="button" className="academy-nav-close" onClick={close} aria-label="Close menu"><X size={20}/></button>
+          </div>
+          <nav className="academy-nav-drawer-content" aria-label="Student menu">
+            {groups.map(group => <section className="academy-nav-group" key={group.title}>
+              <h2>{group.title}</h2>
+              {group.items.map(item => {
+                const Icon = item.icon;
+                return item.status ? (
+                  <div className="academy-nav-item is-unavailable" key={item.label} aria-disabled="true">
+                    <Icon size={17}/><span>{item.label}</span><small>{item.status}</small>
+                  </div>
+                ) : (
+                  <a className="academy-nav-item" key={item.label} href={item.href} onClick={close}>
+                    <Icon size={17}/><span>{item.label}</span><ChevronRight size={15}/>
+                  </a>
+                );
+              })}
+            </section>)}
+          </nav>
+          <div className="academy-nav-drawer-foot">Features marked Coming Soon are not yet available. They will be activated only after testing.</div>
+        </aside>
+      </> : null}
     </header>
   );
 }
