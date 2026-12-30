@@ -2945,7 +2945,7 @@ function App() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    View Source ↗
+                    VIEW OFFICIAL SOURCE ↗
                   </a>
                 )}
               </div>
@@ -3833,6 +3833,11 @@ function App() {
                   <h3>{item.title}</h3>
                   <p>{item.description || 'The listed application deadline has passed.'}</p>
                   <small>Deadline: {item.deadline || 'Passed'}</small>
+                  {item.link || item.sourceUrl ? (
+                    <a className="rich-content__cta" href={item.link || item.sourceUrl} target="_blank" rel="noopener noreferrer">VIEW ORIGINAL NOTICE <ArrowRight size={14} /></a>
+                  ) : (
+                    <a className="rich-content__cta" href="https://wa.me/2348129811733" target="_blank" rel="noopener noreferrer">CONTACT EDUKEN FOR UPDATED INFORMATION <ArrowRight size={14} /></a>
+                  )}
                 </article>
               ))}
             </div>
