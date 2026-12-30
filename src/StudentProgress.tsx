@@ -1,7 +1,6 @@
 import { formatNigeriaDate } from './lib/date-format';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './lib/api';
-import StudentCentrePanel from './StudentCentrePanel';
 import StudentFlashcards from './StudentFlashcards';
 
 type Attempt = {
@@ -132,7 +131,6 @@ export default function StudentProgress() {
           <p>Personal performance and ranking from your saved, server-graded attempts.</p>
         </div>
       </div>
-      <StudentCentrePanel />
       {loading ? (
         <p className="student-progress-status" role="status">Loading your progress…</p>
       ) : error ? (
