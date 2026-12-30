@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCircle2, Clock3, Flag, GraduationCap, RotateCcw, ShieldCheck, Target } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCircle2, Clock3, Flag, RotateCcw, ShieldCheck, Target } from 'lucide-react';
 import './cbt.css';
 import { api, getCbtQuestionCounts } from './lib/api';
 import StudentArena from './StudentArena';
@@ -599,7 +599,7 @@ export default function CbtPage() {
               <select id="cbt-practice-count" className="cbt-count-select cbt-dashboard-select" data-counts-ready={hasVerifiedQuestionCounts ? 'true' : 'false'} value={effectivePracticeQuestionCount || ''} onChange={event => setPracticeQuestionCount(Number(event.target.value))}>
                 {practiceCountOptions.length ? practiceCountOptions.map(count => <option key={count} value={count}>{count} questions · {estimatedDuration(count)}</option>) : <option value="" disabled>Not enough published questions</option>}
               </select>
-              {hasVerifiedQuestionCounts && availablePracticeCount < 40 ? <small className="cbt-dashboard-unavailable">{selectedSubject}: {availablePracticeCount} published questions. At least 40 are required.</small> : null}
+              {hasVerifiedQuestionCounts && availablePracticeCount < 40 ? <small className="cbt-dashboard-unavailable">{selectedSubject}: {availablePracticeCount} published questions. At least 40 are required before subject practice can start.</small> : null}
               <button className="cbt-primary-button" disabled={starting || !studentUsername || !canStartSelectedSubject} onClick={() => void begin('practice', selectedSubject, effectivePracticeQuestionCount)}>
                 <BookOpen size={16}/> {starting ? 'Starting…' : 'Start free practice'} <ArrowRight size={15}/>
               </button>
