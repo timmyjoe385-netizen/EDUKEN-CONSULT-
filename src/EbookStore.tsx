@@ -142,31 +142,20 @@ export default function EbookStore() {
               : membershipLoading
                 ? <p className="ebook-membership-status">Checking your membership…</p>
                 : null}
-          <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
-            {premiumPlans.map((plan) => <button
-              key={plan.months}
-              type="button"
-              className={premiumDuration === plan.months ? 'selected' : ''}
-              aria-pressed={premiumDuration === plan.months}
-              onClick={() => setPremiumDuration(plan.months)}
-            >
-              <span>{plan.label}</span><strong>₦{plan.price.toLocaleString('en-NG')}</strong>
-            </button>)}
-          </div>
-          <ul>
-            <li>Unlimited full 180-question JAMB mocks</li>
-            <li>One complimentary ebook per paid period</li>
-            <li>Permanent access to claimed ebooks</li>
-            <li>Detailed learning tools and revision resources</li>
-          </ul>
-          {!activePaidPremium && !activeTrial && !trialAlreadyClaimed && <button className="ebook-trial-button" type="button" onClick={() => void startTrial()} disabled={!!checkoutBusy}>
-            {checkoutBusy === 'trial' ? 'Activating trial…' : 'Start your 3-day free trial'}
-          </button>}
-          {!activePaidPremium && !activeTrial && isFlutterwaveLiveUiEnabled && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>
-            {checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
-          </button>}
-          {!isFlutterwaveLiveUiEnabled && !activePaidPremium && !activeTrial && <span className="ebook-coming-soon">Paid checkout is being connected</span>}
-          {trialAlreadyClaimed && !activeTrial && !activePaidPremium && <p className="ebook-membership-status">Your free trial has already been used. Choose a Premium plan when checkout is available.</p>}
+          {activePaidPremium || activeTrial ? <p className="ebook-membership-status">{activePaidPremium ? 'Your paid Premium membership is active until ' + new Date(membership.current_period_end).toLocaleDateString('en-NG') + '.' : 'Your 3-day Premium trial is active until ' + new Date(membership.trial_ends_at).toLocaleDateString('en-NG') + '.'}</p> : null}
+          {isFlutterwaveLiveUiEnabled ? <>
+            <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
+              {premiumPlans.map((plan) => <button key={plan.months} type="button" className={premiumDuration === plan.months ? 'selected' : ''} aria-pressed={premiumDuration === plan.months} onClick={() => setPremiumDuration(plan.months)}>
+                <span>{plan.label}</span><strong>₦{plan.price.toLocaleString('en-NG')}</strong>
+              </button>)}
+            </div>
+            <ul>
+              <li>Unlimited full 180-question JAMB mocks</li><li>One complimentary ebook per paid period</li><li>Permanent access to claimed ebooks</li><li>Detailed learning tools and revision resources</li>
+            </ul>
+            {!activePaidPremium && !activeTrial && !trialAlreadyClaimed && <button className="ebook-trial-button" type="button" onClick={() => void startTrial()} disabled={!!checkoutBusy}>{checkoutBusy === 'trial' ? 'Activating trial…' : 'Start your 3-day free trial'}</button>}
+            {!activePaidPremium && !activeTrial && <button className="ebook-explore" type="button" onClick={() => void startCheckout('premium_membership', undefined, premiumDuration)} disabled={!!checkoutBusy}>{checkoutBusy === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}</button>}
+          </> : <div className="ebook-premium-coming"><span className="ebook-coming-soon">Coming Soon</span><p>Premium membership and activation are paused until checkout and membership access are fully tested.</p></div>}
+          {trialAlreadyClaimed && !activeTrial && !activePaidPremium ? <p className="ebook-membership-status">Your free trial has already been used. Premium access will be available when the membership launch is ready.</p> : null}
         </aside>
       </section>
 
@@ -191,10 +180,10 @@ export default function EbookStore() {
             <p className="ebook-subject-description">{item.description || 'An EDUKEN exam-preparation question-and-answer collection.'}</p>
             {item.previous_price_ngn != null && <del className="ebook-subject-price">₦{Number(item.previous_price_ngn).toLocaleString()}</del>}
             <strong className="ebook-subject-price">₦{Number(item.price_ngn).toLocaleString()}</strong>
-            {isFlutterwaveLiveUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Secure checkout is being connected</span>}
+            {isFlutterwaveLiveUiEnabled ? <button className="ebook-explore" type="button" onClick={() => void startCheckout('ebook_purchase', item.id)} disabled={!!checkoutBusy}>{checkoutBusy === item.id ? 'Opening checkout…' : 'Buy ebook'}</button> : <span className="ebook-coming-soon">Coming Soon — ebook purchases are not available yet</span>}
           </div>
         </article>)}
-        {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'No ebooks have been published yet. Please check back soon.' : 'No ebook matches that search. Try another subject.'}</p>}
+        {!loading && !loadError && visible.length === 0 && <p className="ebook-no-results">{ebooks.length === 0 ? 'Coming Soon — no reviewed ebooks are available yet. Purchases and Premium claims are disabled until the catalogue is ready.' : 'No ebook matches that search. Try another subject.'}</p>}
       </section>
 
       <section className="ebook-trust-strip" aria-label="EDUKEN highlights">
