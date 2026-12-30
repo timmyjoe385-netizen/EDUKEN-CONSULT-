@@ -173,7 +173,7 @@ export default function AcademyLibrary() {
       {loading ? <p role="status">Loading your library…</p> : <>
         <section className="academy-library-section">
           <div className="academy-library-section-title"><h2>Your ebooks</h2><button type="button" onClick={() => void refresh()} disabled={loading || !!busyId}><RefreshCw size={15}/> Refresh</button></div>
-          {items.length === 0 ? <div className="academy-library-empty"><BookOpen size={30}/><h3>Your library is waiting</h3><p>Purchased and Premium-claimed ebooks will appear here. Browse the public catalogue to see available collections.</p><a href="/ebooks">Explore ebooks</a></div> :
+          {items.length === 0 ? <div className="academy-library-empty"><BookOpen size={30}/><span className="academy-library-coming-soon">Coming Soon</span><h3>Your ebook library is being prepared</h3><p>Purchased and Premium-claimed ebooks will appear here once reviewed titles and secure checkout are available.</p></div> :
             <div className="academy-library-grid">{items.map(item => <article className="academy-library-card" key={item.ebook_id}>
               <span className="academy-library-source"><ShieldCheck size={14}/>{item.source}</span>
               <h3>{item.title}</h3><p>{item.subject} · {Number(item.question_count).toLocaleString()} questions &amp; answers</p>
@@ -207,11 +207,11 @@ export default function AcademyLibrary() {
           : trialActive
             ? <p>Your 3-day Premium trial is active until {new Date(membership.trial_ends_at).toLocaleDateString('en-NG')}. The trial does not include the complimentary ebook claim and will not automatically convert to a paid plan.</p>
             : <p>Choose a plan that fits your study period. Renewal is manual; there is no automatic recurring debit.</p>}
-        <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
+        {isFlutterwaveLiveUiEnabled ? <div className="ebook-premium-options" aria-label="Choose Premium subscription duration">
           {premiumPlans.map(plan => <button key={plan.months} type="button" className={premiumDuration === plan.months ? 'selected' : ''} aria-pressed={premiumDuration === plan.months} onClick={() => setPremiumDuration(plan.months)}>
             <span>{plan.label}</span><strong>₦{plan.price.toLocaleString('en-NG')}</strong>
           </button>)}
-        </div>
+        </div> : !paidPremiumActive && !trialActive ? <p className="academy-library-coming-soon">Coming Soon — Premium membership and trial activation are paused until the full access and payment workflows are verified.</p> : null}
         <ul>
           <li>Unlimited full 180-question JAMB mocks and subject practice</li>
           <li>Detailed explanations and Premium question collections</li>
@@ -221,15 +221,14 @@ export default function AcademyLibrary() {
           <li>One eligible complimentary ebook per active paid period</li>
           <li>Permanent access to every ebook you claim or purchase</li>
         </ul>
-        {!paidPremiumActive && !trialActive && !trialAlreadyClaimed && <button type="button" className="primary" onClick={() => void startTrial()} disabled={!!busyId}>
+        {isFlutterwaveLiveUiEnabled && !paidPremiumActive && !trialActive && !trialAlreadyClaimed && <button type="button" className="primary" onClick={() => void startTrial()} disabled={!!busyId}>
           {busyId === 'trial' ? 'Activating trial…' : 'Claim your 3-day free trial'}
         </button>}
-        {!paidPremiumActive && !trialActive && isFlutterwaveLiveUiEnabled
+        {isFlutterwaveLiveUiEnabled && !paidPremiumActive && !trialActive
           ? <button type="button" className="primary" onClick={() => void startPremiumCheckout()} disabled={!!busyId}>
               {busyId === 'premium' ? 'Opening checkout…' : 'Subscribe for ₦' + selectedPlan.price.toLocaleString('en-NG')}
             </button>
-          : !paidPremiumActive && !trialActive
-            ? <p className="academy-library-note">Secure Premium checkout is being connected. Your selected plan is ₦{selectedPlan.price.toLocaleString('en-NG')} for {selectedPlan.label}.</p>
+           : null
             : null}
         {trialAlreadyClaimed && !paidPremiumActive && !trialActive && <p className="academy-library-note">Your one-time free trial has already been used. Select a plan when secure checkout is enabled.</p>}
       </section>
