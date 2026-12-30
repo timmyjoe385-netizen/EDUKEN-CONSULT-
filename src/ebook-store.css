@@ -8,3 +8,7 @@
 .ebook-trial-button{display:block;width:100%;margin-top:14px;padding:11px 12px;border:1px solid #d9eddf;border-radius:9px;background:#e9f5ec;color:#16432f;font-size:12px;font-weight:900;cursor:pointer}
 .ebook-membership-status{margin:10px 0;padding:9px 10px;border-radius:8px;background:#ffffff16;color:#f3f8f4;font-size:11px;line-height:1.45}
 @media(max-width:560px){.ebook-premium-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ebook-premium-options button{padding:9px}.ebook-premium-options button strong{font-size:14px}}
+
+.ebook-premium-coming{margin-top:12px;padding:12px;border:1px solid #ffffff38;border-radius:10px;background:#ffffff12}
+.ebook-premium-coming p{margin:8px 0 0;color:#dce9e0;font-size:11px;line-height:1.55}
+.ebook-coming-soon{display:inline-flex;align-items:center;padding:5px 8px;border-radius:6px;background:#f4ecd9;color:#87632b;font-size:10px;font-weight:850}
