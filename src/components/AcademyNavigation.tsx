@@ -24,7 +24,8 @@ const groups: Array<{ title: string; items: MenuItem[] }> = [
     { label: 'School Partnerships', href: '/school-partnerships', icon: GraduationCap },
     { label: 'Prescribed Reading Text', href: '/cbt#cbt-prescribed-reading', icon: Library, status: 'Coming Soon' },
     { label: 'Ebook Library', href: '/ebooks', icon: Library, status: 'Coming Soon' },
-    { label: 'Premium Membership', href: '/my-library#premium-membership', icon: Crown, status: 'Coming Soon' },
+    { label: 'My Ebook Library', href: '/my-library', icon: Library, status: 'Coming Soon' },
+    { label: 'Premium Membership & Benefits', href: '/my-library#premium-membership', icon: Crown, status: 'Coming Soon' },
   ]},
   { title: 'ACCOUNT', items: [
     { label: 'Account & Student Profile', href: '/my-eduken', icon: Settings },
