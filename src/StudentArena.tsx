@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Crown } from 'lucide-react';
 import { api, auth } from './lib/api';
 import StudentProgress from './StudentProgress';
 import StudentCertificates from './StudentCertificates';
