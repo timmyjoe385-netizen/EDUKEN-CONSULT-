@@ -2825,40 +2825,16 @@ function App() {
           </div>
           <div className="article-layout">
             <article className="article-body">
-              <RichContent text={String(activeOpportunity.content || activeOpportunity.description || '')} title={activeOpportunity.title} className="rich-content article-rich-content" />
-              {activeOpportunity.eligibility && (
-                <section>
-                  <h2>Eligibility</h2>
-                  {String(activeOpportunity.eligibility)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>• {x}</p>
-                    ))}
-                </section>
-              )}
-              {activeOpportunity.benefits && (
-                <section>
-                  <h2>Benefits</h2>
-                  {String(activeOpportunity.benefits)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>• {x}</p>
-                    ))}
-                </section>
-              )}
-              {activeOpportunity.howToApply && (
-                <section>
-                  <h2>How to Apply</h2>
-                  {String(activeOpportunity.howToApply)
-                    .split(/\n/)
-                    .filter(Boolean)
-                    .map((x, i) => (
-                      <p key={i}>{x}</p>
-                    ))}
-                </section>
-              )}
+              <RichContent
+                text={[
+                  activeOpportunity.content || activeOpportunity.description || '',
+                  activeOpportunity.eligibility ? '## Eligibility\n' + activeOpportunity.eligibility : '',
+                  activeOpportunity.benefits ? '## Benefits\n' + activeOpportunity.benefits : '',
+                  activeOpportunity.howToApply ? '## How to Apply\n' + activeOpportunity.howToApply : '',
+                ].filter(Boolean).join('\n\n')}
+                title={activeOpportunity.title}
+                className="rich-content article-rich-content"
+              />
               <div className="article-note">
                 ⚠️ Always confirm requirements, deadlines and application
                 instructions with the official opportunity provider before
@@ -2876,14 +2852,13 @@ function App() {
                     {activeOpportunity.deadline || 'Check details'}
                   </strong>
                 </div>
-                {activeOpportunity.link && (
-                  <a
-                    className="primary"
-                    href={activeOpportunity.link}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Apply Now <ArrowRight size={16} />
+                {opportunityStatus(activeOpportunity) === 'Closed' ? (
+                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
+                    {activeOpportunity.link || activeOpportunity.sourceUrl ? 'VIEW ORIGINAL NOTICE' : 'CONTACT EDUKEN FOR UPDATED INFORMATION'} <ArrowRight size={16} />
+                  </a>
+                ) : (
+                  <a className="primary" href={activeOpportunity.link || activeOpportunity.sourceUrl || 'https://wa.me/2348129811733'} target="_blank" rel="noopener noreferrer">
+                    {activeOpportunity.link?.startsWith('mailto:') ? 'SEND EMAIL' : activeOpportunity.link ? 'CLICK HERE TO APPLY' : activeOpportunity.sourceUrl ? 'VISIT OFFICIAL WEBSITE' : 'CONTACT EDUKEN FOR GUIDANCE'} <ArrowRight size={16} />
                   </a>
                 )}
                 <button
@@ -2940,7 +2915,7 @@ function App() {
                 </button>
                 {activeOpportunity.sourceUrl && (
                   <a
-                    className="article-source"
+                    className="article-source rich-content__cta"
                     href={activeOpportunity.sourceUrl}
                     target="_blank"
                     rel="noreferrer"
