@@ -59,8 +59,10 @@ export default function CbtQuestionBankAdmin() {
   const [filename,setFilename] = useState('');
   const [showImport,setShowImport] = useState(false);
   const [batchRows,setBatchRows] = useState<Record<string,unknown>[] | null>(null);
+  const [batch41Rows,setBatch41Rows] = useState<Record<string,unknown>[] | null>(null);
   const [batch41Result,setBatch41Result] = useState<any>(null);
-  const [batch41Ready,setBatch41Ready] = useState(false);
+  const [batch41Loading,setBatch41Loading] = useState(false);
+  const [batch41Error,setBatch41Error] = useState('');
   const [bookFile,setBookFile] = useState<File | null>(null);
   const [bookUploading,setBookUploading] = useState(false);
   const [bookUploadMessage,setBookUploadMessage] = useState('');
@@ -100,20 +102,18 @@ export default function CbtQuestionBankAdmin() {
     if (!usesIsolatedTestBackend) return;
     let cancelled = false;
     const preloadBatch41 = async () => {
+      setBatch41Loading(true); setBatch41Error('');
       try {
         const response = await fetch('/cbt/batch-41-mathematics-english.csv', { cache: 'no-store' });
         if (!response.ok) throw new Error('The prepared Batch 41 file could not be loaded.');
         const rows = parseCsv(await response.text());
         if (rows.length !== 10 || rows.some((row:any) => !['Mathematics','Use of English'].includes(String(row.subject)) || row.source_type !== 'original' || !row.question_text || !row.explanation)) {
-          throw new Error('Batch 41 failed its 10-question safety check.');
+          throw new Error('Batch 41 failed its exact 10-question safety check. No validation request was made.');
         }
-        if (cancelled) return;
-        setFilename('batch-41-mathematics-english.csv');
-        setBatchRows(rows);
-        setBatch41Ready(true);
+        if (!cancelled) setBatch41Rows(rows);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not prepare Batch 41 for validation.');
-      }
+        if (!cancelled) setBatch41Error(e instanceof Error ? e.message : 'Could not prepare Batch 41 for validation.');
+      } finally { if (!cancelled) setBatch41Loading(false); }
     };
     void preloadBatch41();
     return () => { cancelled = true; };
@@ -168,26 +168,25 @@ export default function CbtQuestionBankAdmin() {
     } finally { setBookUploading(false); }
   };
   const runBatch41DryRun = async () => {
-    if (!usesIsolatedTestBackend || !batch41Ready || !batchRows?.length) {
-      setError('Batch 41 validation is available only in the isolated preview after the prepared file passes its safety check. No request was made.');
+    if (!usesIsolatedTestBackend || batch41Rows?.length !== 10) {
+      setBatch41Error('Batch 41 validation is available only in the isolated preview after all 10 rows pass the file check.');
       return;
     }
-    setImporting(true); setError(''); setMessage(''); setBatch41Result(null);
+    setBatch41Loading(true); setBatch41Error(''); setBatch41Result(null);
     try {
       const response = await api.post('/api/admin/cbt/import', {
         filename: 'batch-41-mathematics-english.csv',
         sourceLabel: 'EDUKEN Batch 41 — validation only',
-        rows: batchRows,
+        rows: batch41Rows,
         dryRun: true,
       });
       if (response.data?.dryRun !== true || response.data?.writesPerformed !== false) {
         throw new Error('The server did not confirm a no-write dry-run. No import was attempted.');
       }
       setBatch41Result(response.data);
-      setMessage('Batch 41 validation finished. The server confirmed that no database writes were performed.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Batch 41 validation failed.');
-    } finally { setImporting(false); }
+      setBatch41Error(e instanceof Error ? e.message : 'Batch 41 validation failed.');
+    } finally { setBatch41Loading(false); }
   };
   const runImport = async () => {
     if (!batchRows?.length) return;
@@ -261,9 +260,10 @@ export default function CbtQuestionBankAdmin() {
     {error ? <div className="analytics-error" role="alert"><b>Action needs attention</b><p>{error}</p></div> : null}
     {message ? <div className="system-setting-row" role="status"><CheckCircle2 size={18}/><span>{message}</span></div> : null}
     {usesIsolatedTestBackend ? <div className="system-settings-panel" style={{marginTop:18,border:'2px solid #16704a'}} aria-label="Batch 41 validation only">
-      <div className="analytics-toolbar"><div><span className="tag">ISOLATED PREVIEW · NO-WRITE CHECK</span><h3>Batch 41 — Mathematics &amp; Use of English</h3><p>Ten prepared questions are checked for structure, required fields and duplicates. Difficulty mix is reported separately as an advisory because this is a small contribution batch, not a completed 200-question subject bank.</p></div><span className="tag">{batch41Ready ? '10 QUESTIONS READY' : 'PREPARING FILE'}</span></div>
-      <p>{batch41Ready ? 'The Batch 41 file is loaded. Running this check will not import, save, approve or publish questions.' : 'Loading and checking the prepared Batch 41 file…'}</p>
-      <button className="primary" style={{width:'100%',minHeight:48}} onClick={()=>void runBatch41DryRun()} disabled={!batch41Ready || importing}>{importing ? 'Validating — no save…' : 'Validate Batch 41 only — no save'}</button>
+      <div className="analytics-toolbar"><div><span className="tag">ISOLATED PREVIEW · NO-WRITE CHECK</span><h3>Batch 41 — Mathematics &amp; Use of English</h3><p>Ten prepared questions are checked for structure, required fields and duplicates. Difficulty mix is reported separately as an advisory because this is a small contribution batch, not a completed 200-question subject bank.</p></div><span className="tag">{batch41Rows?.length===10 ? '10 QUESTIONS READY' : batch41Loading ? 'PREPARING FILE' : 'NOT READY'}</span></div>
+      <p>{batch41Rows?.length===10 ? 'The Batch 41 file is loaded. Running this check will not import, save, approve or publish questions.' : batch41Loading ? 'Loading and checking the prepared Batch 41 file…' : 'The Batch 41 file could not be prepared.'}</p>
+      {batch41Error ? <div className="analytics-error" role="alert"><b>Validation not run</b><p>{batch41Error}</p></div> : null}
+      <button className="primary" style={{width:'100%',minHeight:48}} onClick={()=>void runBatch41DryRun()} disabled={batch41Loading || batch41Rows?.length!==10}>{batch41Loading ? 'Validating — no save…' : 'Validate Batch 41 only — no save'}</button>
       {batch41Result ? <div className="system-setting-row" role="status"><b>Validation report</b><span>{batch41Result.validRows} structurally valid · {batch41Result.eligibleRows} eligible · {batch41Result.duplicates} duplicates · {batch41Result.invalid} invalid · database writes: none</span></div> : null}
       {batch41Result?.distributionAdvisory?.length ? <div className="analytics-error" role="status"><b>Difficulty distribution advisory — not a dry-run failure</b>{batch41Result.distributionAdvisory.map((item:any,i:number)=><small key={i}>{typeof item === 'string' ? item : JSON.stringify(item)}</small>)}</div> : null}
       {batch41Result?.errors?.length ? <div className="analytics-error" role="status"><b>Rows requiring correction</b>{batch41Result.errors.slice(0,30).map((item:any,i:number)=><small key={i}>Row {item.row}: {item.errors?.join(' ') || item.type}</small>)}</div> : null}
