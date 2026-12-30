@@ -15,3 +15,6 @@
 .academy-library-free-summary>strong{display:block;margin-bottom:7px;color:#244a35}
 .academy-library-free-summary ul{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0;padding-left:18px;font-size:.86rem;line-height:1.5}
 @media(max-width:600px){.academy-library-free-summary ul{display:grid;gap:5px}}
+
+.academy-library-coming-soon{padding:12px 14px;border:1px solid #e7d9b7;border-radius:10px;background:#fff9ed;color:#7a5c27;font-size:.9rem;line-height:1.55}
+.academy-library-empty .academy-library-coming-soon{display:inline-flex;width:max-content;padding:5px 8px;border-radius:6px;background:#f4ecd9;color:#87632b;font-size:10px;font-weight:850}
