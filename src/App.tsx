@@ -3638,12 +3638,12 @@ function App() {
                   <h3>{x.title}</h3>
                   <RichContent text={x.body || 'Open the update for the full information.'} title={x.title} className="rich-content update-rich-content" />
                   {x.sourceUrl ? (
-                    <a href={x.sourceUrl} target="_blank" rel="noreferrer">
+                    <a className="rich-content__cta" href={x.sourceUrl} target="_blank" rel="noopener noreferrer">
                       Official Source <ArrowRight size={14} />
                     </a>
                   ) : (
-                    <a href="#updates">
-                      Browse updates <ArrowRight size={14} />
+                    <a className="rich-content__cta" href="#updates">
+                      EXPLORE EDUKEN UPDATES <ArrowRight size={14} />
                     </a>
                   )}
                 </article>
@@ -4079,7 +4079,7 @@ function App() {
                 ) : null}
                 {x.sourceUrl ? (
                   <a href={x.sourceUrl} target="_blank" rel="noreferrer">
-                    View Source <ArrowRight size={14} />
+                    VIEW OFFICIAL SOURCE <ArrowRight size={14} />
                   </a>
                 ) : (
                   <a href="#updates">
