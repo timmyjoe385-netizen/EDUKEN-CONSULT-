@@ -314,7 +314,7 @@
 
 
 /* Persistent signed-in student streak: stays visible while the CBT page scrolls. */
-.student-streak-bar{position:sticky;top:0;z-index:35;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:10px clamp(14px,3vw,32px);border-bottom:1px solid #d7e7dc;background:rgba(246,251,247,.97);color:#173f2b;box-shadow:0 5px 16px rgba(18,63,44,.08);backdrop-filter:blur(12px)}
+.student-streak-bar{position:sticky;top:72px;z-index:35;display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:10px clamp(14px,3vw,32px);border-bottom:1px solid #d7e7dc;background:rgba(246,251,247,.97);color:#173f2b;box-shadow:0 5px 16px rgba(18,63,44,.08);backdrop-filter:blur(12px)}
 .student-streak-bar-identity,.student-streak-bar-progress{display:flex;align-items:center;gap:9px;min-width:0}
 .student-streak-bar-identity{flex:0 0 auto;color:#b96a12}
 .student-streak-bar-identity span,.student-streak-bar-progress span{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -323,4 +323,4 @@
 .student-streak-bar-progress{flex:1;color:#17643d}
 .student-streak-bar-progress strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#173f2b}
 .student-streak-bar>a{flex:0 0 auto;padding:7px 11px;border-radius:9px;background:#17643d;color:#fff;font-size:11px;font-weight:800;text-decoration:none}
-@media(max-width:560px){.student-streak-bar{gap:8px;padding:8px 12px}.student-streak-bar-identity{gap:6px}.student-streak-bar-identity strong{font-size:16px}.student-streak-bar-progress{gap:6px}.student-streak-bar-progress strong{font-size:10px}.student-streak-bar-progress small{font-size:9px}.student-streak-bar>a{padding:7px 8px;font-size:10px}}
+@media(max-width:560px){.student-streak-bar{top:62px;gap:8px;padding:8px 12px}.student-streak-bar-identity{gap:6px}.student-streak-bar-identity strong{font-size:16px}.student-streak-bar-progress{gap:6px}.student-streak-bar-progress strong{font-size:10px}.student-streak-bar-progress small{font-size:9px}.student-streak-bar>a{padding:7px 8px;font-size:10px}}
