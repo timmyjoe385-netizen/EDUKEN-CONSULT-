@@ -69,6 +69,18 @@ try {
       headingText: heading?.textContent?.replace(/\s+/g, ' ').trim() || '',
       headingVisible: Boolean(rect && rect.width > 0 && rect.height > 0 && style?.display !== 'none' && style?.visibility !== 'hidden' && Number(style?.opacity || 1) > 0),
       headingBounds: rect ? { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) } : null,
+      heroVisual: (() => {
+        const visual = document.querySelector('.hero-visual');
+        const visualRect = visual?.getBoundingClientRect();
+        const visualStyle = visual ? getComputedStyle(visual) : null;
+        const mainCard = visual?.querySelector('.main-card');
+        const cardRect = mainCard?.getBoundingClientRect();
+        return {
+          visible: Boolean(visualRect && visualRect.width > 0 && visualRect.height > 0 && visualStyle?.display !== 'none' && visualStyle?.visibility !== 'hidden' && Number(visualStyle?.opacity || 1) > 0),
+          mainCardVisible: Boolean(cardRect && cardRect.width > 0 && cardRect.height > 0),
+          bounds: visualRect ? { x: Math.round(visualRect.x), y: Math.round(visualRect.y), width: Math.round(visualRect.width), height: Math.round(visualRect.height) } : null,
+        };
+      })(),
       visibleText: (document.body?.innerText || '').trim().slice(0, 500),
       viewportWidth: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
@@ -80,6 +92,13 @@ try {
   if (!rendered.headingVisible || !rendered.headingText.includes('EDUKEN CONSULT.')) {
     throw new Error(`The expected EDUKEN homepage hero is not visibly rendered: ${JSON.stringify(rendered)}`);
   }
+  if (!rendered.heroVisual.visible || !rendered.heroVisual.mainCardVisible) {
+    throw new Error(`The EDUKEN NEXUS hero visual is hidden or clipped on mobile: ${JSON.stringify(rendered.heroVisual)}`);
+  }
+  if (rendered.documentWidth > rendered.viewportWidth) {
+    throw new Error(`The mobile homepage has horizontal overflow: ${JSON.stringify({ viewportWidth: rendered.viewportWidth, documentWidth: rendered.documentWidth })}`);
+  }
+  await page.locator('.hero').screenshot({ path: 'test-results/deployed-preview-nexus-hero-mobile.png' });
 
   // Verify the lazy-loaded calculator on the actual deployed preview, not only the local dev server.
   pageErrors.length = 0;
