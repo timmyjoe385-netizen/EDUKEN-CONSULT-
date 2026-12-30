@@ -45,7 +45,7 @@ const actionLabel = (url: string, supplied = '') => {
   if (/docs\.google\.com\/forms|forms\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
   if (/whatsapp\.com\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
   if (/wa\.me\//.test(lower)) return 'CHAT WITH EDUKEN';
-  if (lower.startsWith('mailto:')) return 'SEND EMAIL';
+  if (lower.startsWith('mailto:')) return 'SEND EMAIL';\n  if (lower.startsWith('/')) return supplied || 'EXPLORE EDUKEN';
   if (/\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
   return 'VISIT OFFICIAL WEBSITE';
 };
@@ -66,7 +66,7 @@ function inline(value: string, keyPrefix: string, state: ActionState) {
     if (match.index > cursor) output.push(...inlineFormatting(value.slice(cursor, match.index), keyPrefix + 't' + cursor));
     const raw = match[0];
     const markdown = raw.match(/^\[([^\]]+)\]\((.+)\)$/);
-    let urlText = markdown ? markdown[2] : raw;
+    let urlText = markdown ? markdown[2] : raw;\n    if (!markdown && /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$/i.test(urlText)) urlText = 'mailto:' + urlText;
     let trailing = '';
     if (!markdown) {
       const suffix = urlText.match(/[.,!?;:]+$/);
