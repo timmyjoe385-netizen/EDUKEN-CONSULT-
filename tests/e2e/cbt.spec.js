@@ -426,6 +426,7 @@ test('Try again preserves the selected timed-mock question count', async ({ page
     review: Array.from({ length: 40 }, (_, index) => ({ id: 'timed-q-' + index, subject: 'Use of English', prompt: 'Mock question ' + index + '?', options: ['A', 'B', 'C', 'D'], correctOption: 'A', explanation: 'A is correct.' })),
   }) }));
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  await page.locator('#cbt-mock-count').selectOption('40');
   await page.getByRole('button', { name: /Try a timed mock/i }).click();
   await expect(page.getByText('Question 1 of 40')).toBeVisible();
   for (let i = 0; i < 39; i += 1) await page.getByRole('button', { name: /Next question/i }).click();
