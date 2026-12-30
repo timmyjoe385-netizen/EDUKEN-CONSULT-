@@ -51,6 +51,10 @@ try {
   if (!response || !response.ok()) {
     throw new Error(`Preview returned HTTP ${response?.status() ?? 'no response'}.`);
   }
+  const shellCacheControl = response.headers()['cache-control'] || '';
+  if (!/no-store|no-cache/i.test(shellCacheControl)) {
+    throw new Error(`Preview app shell is not being revalidated by the Worker. Cache-Control: ${shellCacheControl || '(missing)'}`);
+  }
 
   await page.locator('.hero h1').waitFor({ state: 'visible', timeout: 45000 });
   await page.waitForTimeout(1200);
