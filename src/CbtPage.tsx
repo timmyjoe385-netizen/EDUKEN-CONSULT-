@@ -233,12 +233,12 @@ export default function CbtPage() {
     : questionLoadError
       ? localAvailablePracticeCount >= effectivePracticeQuestionCount
       : questionPool.length > 0;
-  const canStartDailyPractice = questionLoadError
-    ? localAvailablePracticeCount >= 20
-    : questionPool.length >= 20;
-  const canStartDailyChallenge = questionLoadError
-    ? localAvailablePracticeCount >= 30
-    : questionPool.length >= 30;
+  const canStartDailyPractice = hasVerifiedQuestionCounts
+    ? availablePracticeCount >= 20 && !questionLoadError
+    : localAvailablePracticeCount >= 20;
+  const canStartDailyChallenge = hasVerifiedQuestionCounts
+    ? availablePracticeCount >= 30 && !questionLoadError
+    : localAvailablePracticeCount >= 30;
   const poolForSelection = useMemo(
     () => mode === 'mock' ? questionPool : questionPool.filter(question => question.subject === selectedSubject),
     [mode, selectedSubject, questionPool]
