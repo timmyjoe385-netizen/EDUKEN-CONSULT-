@@ -5781,3 +5781,25 @@ html[data-theme="dark"] .admin-shortcut-copy small,html[data-theme="dark"] .admi
 html[data-theme="dark"] .admin-shortcut-mark { background:#183d2b; color:#b9e8d0; }
 html[data-theme="dark"] .admin-overview-note { background:#10251d; border-color:#294438; }
 html[data-theme="dark"] .admin-overview-note strong { color:#b9e8d0; }
+
+
+/* Consistent, high-visibility action buttons for public content links. */
+.rich-content__cta {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  margin: 8px 8px 8px 0;
+  border: 1px solid #14532d;
+  border-radius: 9px;
+  background: #14532d;
+  color: #fff !important;
+  font-weight: 750;
+  font-size: .9em;
+  line-height: 1.25;
+  text-decoration: none !important;
+  text-align: center;
+}
+.rich-content__cta:hover { background: #0f3f23; border-color: #0f3f23; }
+.rich-content__cta:focus-visible { outline: 3px solid #d4a72c; outline-offset: 3px; }
