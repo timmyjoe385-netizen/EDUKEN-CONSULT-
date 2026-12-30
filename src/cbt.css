@@ -372,3 +372,5 @@
 .cbt-centre-intro h1{margin:8px 0;color:#153d2d;font-size:clamp(27px,4vw,38px);letter-spacing:-.04em}
 .cbt-centre-intro p{max-width:680px;color:#66746b;font-size:13px;line-height:1.65}
 .cbt-centre-page .student-study-goal{padding:20px;border:1px solid #e0eae2;border-radius:16px;background:#fff}
+
+.cbt-dashboard-greeting{margin:10px 0 2px!important;color:#254b36!important;font-size:14px!important;font-weight:750}
