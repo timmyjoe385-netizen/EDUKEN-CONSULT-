@@ -628,8 +628,8 @@ export default function CbtPage() {
                 <option value={100}>100 questions · {estimatedDuration(100)}</option>
                 <option value={180}>180 questions · Full UTME mock</option>
               </select>
-              <button className="cbt-primary-button" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => void begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>
-                <Clock3 size={16}/> {starting ? 'Starting…' : 'Try a timed mock'} <ArrowRight size={15}/>
+              <button className="cbt-primary-button" aria-label="Start mixed mock — Try a timed mock" disabled={!studentUsername || !questionPool.length || (questionLoadError && questionPool.length < mockQuestionCount) || mockSubjects.length !== 3 || starting} onClick={() => void begin('mock', 'Use of English', [40, 60, 100, 180].includes(mockQuestionCount) ? mockQuestionCount : 40)}>
+                <Clock3 size={16}/> {starting ? 'Starting…' : 'Start mixed mock'} <ArrowRight size={15}/>
               </button>
             </article>
           </div>
