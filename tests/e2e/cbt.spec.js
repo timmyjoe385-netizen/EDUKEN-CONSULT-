@@ -53,7 +53,7 @@ test('CBT practice sizes follow exact published counts for the selected subject'
   await expect(selector.locator('option').evaluateAll(options => options.map(option => option.value))).resolves.toEqual(['']);
 });
 
-test('Daily Free Practice offers only 10, 15 or 20 questions and starts as a separate activity', async ({ page }) => {
+test('Daily Practice is fixed at 20 questions and Daily Challenge is fixed at 30 as separate activities', async ({ page }) => {
   let startPayload;
   await page.route('**/api/cbt/start*', async route => {
     startPayload = route.request().postDataJSON();
@@ -73,13 +73,15 @@ test('Daily Free Practice offers only 10, 15 or 20 questions and starts as a sep
     });
   });
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
-  const selector = page.locator('#cbt-daily-practice-count');
-  await expect(selector).toBeVisible();
-  await expect(selector.locator('option').evaluateAll(options => options.map(option => Number(option.value)))).resolves.toEqual([10, 15, 20]);
-  await selector.selectOption('15');
-  await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
-  await expect(page.getByText('Question 1 of 15')).toBeVisible();
-  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 15, subject: 'Use of English' });
+  await expect(page.locator('.cbt-daily-practice')).toContainText('20 questions');
+  await page.getByRole('button', { name: /Start Daily Practice/i }).click();
+  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 20, subject: 'Use of English' });
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: /Exit/i }).click();
+  await page.getByRole('button', { name: /Start Daily Challenge.*30 questions/i }).click();
+  await expect(page.getByText('Question 1 of 30')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 30, subject: 'Use of English' });
 });
 
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
@@ -98,7 +100,7 @@ test('students without a signed-in account cannot start any CBT activity', async
   await expect(page.getByRole('button', { name: /Start free practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Try a timed mock/i })).toBeDisabled();
   await expect(page.locator('.cbt-subject-picker button.cbt-primary-button')).toBeDisabled();
-  await expect(page.getByRole('button', { name: /Start Daily Free Practice/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Start Daily Practice/i })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Start mixed mock/i })).toBeDisabled();
   expect(startCalls).toBe(0);
 });
