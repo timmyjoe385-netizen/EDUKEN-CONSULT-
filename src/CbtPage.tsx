@@ -662,7 +662,6 @@ export default function CbtPage() {
           <div className="cbt-dashboard-resource-grid">
             <a href="/guides-resources" className="cbt-dashboard-resource"><BookOpen size={20}/><span><strong>Guides & Revision Resources</strong><small>Explore available study guides and learning materials.</small></span><ArrowRight size={16}/></a>
             <article className="cbt-dashboard-resource is-coming-soon" id="cbt-prescribed-reading"><BookOpen size={20}/><span><strong>Prescribed Reading Text</strong><small>Student reading access is being prepared.</small></span><span className="cbt-coming-soon-label">Coming Soon</span></article>
-            <a href="/school-partnerships" className="cbt-dashboard-resource"><GraduationCap size={20}/><span><strong>School Partnerships</strong><small>For schools and tutorial centres.</small></span><ArrowRight size={16}/></a>
           </div>
         </section>
 
