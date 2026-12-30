@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Crown } from 'lucide-react';
-import { api, auth } from './lib/api';
+import { academyApi, api, auth } from './lib/api';
 import StudentProgress from './StudentProgress';
 import StudentCertificates from './StudentCertificates';
 
@@ -59,6 +59,8 @@ function getNigeriaWeekLabel() {
 export default function StudentArena() {
   const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
   const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
+  const [membership, setMembership] = useState<any>(null);
+  const [membershipLoaded, setMembershipLoaded] = useState(false);
   const accountIdRef = useRef(accountId);
 
   useEffect(() => {
@@ -88,6 +90,43 @@ export default function StudentArena() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    if (!signedIn) {
+      setMembership(null);
+      setMembershipLoaded(true);
+      return () => { active = false; };
+    }
+    setMembershipLoaded(false);
+    academyApi.membership()
+      .then(result => {
+        if (active) setMembership(result?.membership || null);
+      })
+      .catch(() => {
+        if (active) setMembership({ lookup_error: true });
+      })
+      .finally(() => {
+        if (active) setMembershipLoaded(true);
+      });
+    return () => { active = false; };
+  }, [signedIn, accountId]);
+
+  const membershipStatus = (() => {
+    if (!signedIn) return { label: 'Sign in to view membership', detail: 'Your Premium options are always available below.', action: 'Explore plans' };
+    if (!membershipLoaded) return { label: 'Checking membership…', detail: 'We are checking your current EDUKEN membership.', action: 'View plans' };
+    if (membership?.lookup_error) return { label: 'Membership status unavailable', detail: 'Your membership could not be verified. Please check your library; we will not assume you are on a Free plan.', action: 'Check membership' };
+    const now = Date.now();
+    const paidActive = membership?.plan === 'premium' && membership?.status === 'active'
+      && membership?.current_period_end && new Date(membership.current_period_end).getTime() > now;
+    const trialActive = membership?.status === 'trialing' && membership?.trial_ends_at
+      && new Date(membership.trial_ends_at).getTime() > now;
+    if (paidActive) return { label: 'Premium Active', detail: 'Your paid Premium membership is active until ' + new Date(membership.current_period_end).toLocaleDateString('en-NG') + '.', action: 'Manage membership' };
+    if (trialActive) return { label: 'Premium Trial Active', detail: 'Your Premium trial is active until ' + new Date(membership.trial_ends_at).toLocaleDateString('en-NG') + '.', action: 'View membership' };
+    if (membership?.plan === 'premium' && membership?.status === 'active') return { label: 'Premium period ended', detail: 'Your previous Premium period has ended. Renew to restore Premium access.', action: 'Renew Premium' };
+    if (membership?.trial_started_at) return { label: 'Free membership', detail: 'Your one-time Premium trial has been used. Choose a plan to unlock Premium benefits.', action: 'Upgrade to Premium' };
+    return { label: 'Free membership', detail: 'You are using the Free Academy plan. Upgrade whenever you are ready for more practice and study tools.', action: 'Upgrade to Premium' };
+  })();
+
   const [champions, setChampions] = useState<WeeklyChampion[]>([]);
   const [loadingChampions, setLoadingChampions] = useState(true);
   const [weeklyAwards, setWeeklyAwards] = useState<WeeklyAward[]>([]);
@@ -254,9 +293,10 @@ export default function StudentArena() {
         <div className="student-premium-copy">
           <span className="student-premium-kicker"><Crown size={14} /> EDUKEN PREMIUM</span>
           <h3 id="student-premium-title">Go further with Premium.</h3>
-          <p>Unlock unlimited full 180-question mocks and subject practice, detailed explanations, extended history, bookmarks, weak-topic recommendations and exclusive revision resources.</p>
-          <div className="student-premium-price-row"><strong>From ₦1,000</strong><span>1 month · 3-day free trial · flexible longer plans available</span></div>
-          <a className="student-premium-cta" href="/my-library#premium-membership">Explore Premium plans <ArrowUpRight size={16} /></a>
+          <p>Unlimited full 180-question mocks and subject practice, detailed explanations, extended history, bookmarks, weak-topic recommendations and exclusive revision resources.</p>
+          <div className="student-premium-price-row"><strong>{membershipStatus.label}</strong><span>{membershipStatus.detail}</span></div>
+          <a className="student-premium-cta" href="/my-library#premium-membership">{membershipStatus.action} <ArrowUpRight size={16} /></a>
+          <small className="student-premium-price-note">Plans from ₦1,000 · 3-day free trial · manual renewal</small>
         </div>
         <div className="student-premium-mark" aria-hidden="true"><Crown size={30} /></div>
       </section>
