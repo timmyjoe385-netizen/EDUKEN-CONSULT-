@@ -4078,11 +4078,11 @@ function App() {
                   </span>
                 ) : null}
                 {x.sourceUrl ? (
-                  <a href={x.sourceUrl} target="_blank" rel="noreferrer">
+                  <a className="rich-content__cta" href={x.sourceUrl} target="_blank" rel="noopener noreferrer">
                     VIEW OFFICIAL SOURCE <ArrowRight size={14} />
                   </a>
                 ) : (
-                  <a href="#updates">
+                  <a className="rich-content__cta" href="#updates">
                     Browse updates <ArrowRight size={14} />
                   </a>
                 )}
