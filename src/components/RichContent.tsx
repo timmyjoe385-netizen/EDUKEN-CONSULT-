@@ -43,10 +43,10 @@ const safeActionUrl = (raw: string) => {
 const actionLabel = (url: string, supplied = '') => {
   const lower = url.toLowerCase();
   if (lower.startsWith('mailto:')) return 'SEND EMAIL';
-  if (/docs\\.google\\.com\\/forms|forms\\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
-  if (/whatsapp\\.com\\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
-  if (/wa\\.me\\//.test(lower)) return 'CHAT WITH EDUKEN';
-  if (/\\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
+  if (/docs\.google\.com\/forms|forms\.gle|typeform|jotform/.test(lower)) return 'CLICK HERE TO APPLY';
+  if (/whatsapp\.com\/channel/.test(lower)) return 'JOIN WHATSAPP CHANNEL';
+  if (/wa\.me\//.test(lower)) return 'CHAT WITH EDUKEN';
+  if (/\.pdf(?:[?#]|$)/.test(lower)) return 'DOWNLOAD DOCUMENT';
   const label = supplied.trim();
   if (label && !/^(click here|here|link|apply|apply here|read more|view source|source|website|visit|download|learn more)$/i.test(label)) return label.toUpperCase();
   if (lower.startsWith('/')) return 'EXPLORE EDUKEN';
