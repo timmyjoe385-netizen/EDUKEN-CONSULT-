@@ -2,7 +2,7 @@ name: EDUKEN build and Cloudflare deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/cbt-student-dashboard-redesign]
   workflow_dispatch:
     inputs:
       approve_production_deploy:
@@ -36,8 +36,8 @@ jobs:
           VITE_ENABLE_FLUTTERWAVE_LIVE: ${{ vars.VITE_ENABLE_FLUTTERWAVE_LIVE }}
 
   deploy-preview:
-    if: github.event_name == 'pull_request'
-    # Every PR deploys to the same isolated Worker. Serialize deployments so
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feat/cbt-student-dashboard-redesign'
+    # Pull requests and this explicitly approved feature branch deploy to the isolated Worker. Serialize deployments so
     # concurrent asset-manifest updates cannot leave a Worker pointing at a
     # missing or stale hashed chunk.
     concurrency:
