@@ -41,7 +41,8 @@ const isPlaceholder = (item: Item) => {
     /will appear here|will be published here/.test(title) ||
     /use the eduken admin dashboard to publish clear, useful updates|verified opportunities will appear here/.test(body);
 };
-const isExpired = (value: unknown) => isDeadlinePassed(value);\nconst isClosedOpportunity = (item: Item) => isExpired(item.deadline) || /^(closed|expired)$/i.test(clean(item.status));
+const isExpired = (value: unknown) => isDeadlinePassed(value);
+const isClosedOpportunity = (item: Item) => isExpired(item.deadline) || /^(closed|expired)$/i.test(clean(item.status));
 
 export default function ContentCategoryPage({ category, opportunities, admissions, updates, loading }: {
   category: string; opportunities: Item[]; admissions: Item[]; updates: Item[]; loading: boolean;
