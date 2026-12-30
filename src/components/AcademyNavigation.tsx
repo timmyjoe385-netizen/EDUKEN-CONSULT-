@@ -15,8 +15,8 @@ const groups: Array<{ title: string; items: MenuItem[] }> = [
   { title: 'MY LEARNING', items: [
     { label: 'My Performance & History', href: '/cbt#student-arena-title', icon: BarChart3 },
     { label: 'Mistake Notebook', href: '/cbt#student-mistake-notebook-title', icon: Bookmark },
-    { label: 'Leaderboard', href: '/cbt#student-arena-title', icon: Trophy },
-    { label: 'Certificates & Achievements', href: '/cbt#student-certificates-access', icon: Award },
+    { label: 'Leaderboard', href: '/cbt/leaderboard', icon: Trophy },
+    { label: 'Certificates & Achievements', href: '/cbt/leaderboard#student-certificates-access', icon: Award },
     { label: 'Saved Questions', icon: Bookmark, status: 'Coming Soon' },
     { label: 'Weekly Challenges', icon: Flame, status: 'Coming Soon' },
   ]},
