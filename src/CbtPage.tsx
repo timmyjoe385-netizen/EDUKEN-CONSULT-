@@ -454,6 +454,7 @@ export default function CbtPage() {
         submittedAt: String(data.submittedAt || new Date().toISOString()),
       });
       setSubmitted(true);
+      window.dispatchEvent(new Event('eduken:cbt-progress-updated'));
       autoSubmitRetriesRef.current = 0;
       if (autoSubmitRetryTimerRef.current !== null) {
         window.clearTimeout(autoSubmitRetryTimerRef.current);
