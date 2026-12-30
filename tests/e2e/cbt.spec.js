@@ -84,6 +84,20 @@ test('Daily Practice is fixed at 20 questions and Daily Challenge is fixed at 30
   expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 30, subject: 'Use of English' });
 });
 
+test('daily practice availability is based on the selected subject question count', async ({ page }) => {
+  await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+  const dailyPractice = page.getByRole('button', { name: /Start Daily Practice/i });
+  const dailyChallenge = page.getByRole('button', { name: /Start Daily Challenge.*30 questions/i });
+
+  await page.locator('#cbt-subject-select').selectOption('Chemistry');
+  await expect(dailyPractice).toBeDisabled();
+  await expect(dailyChallenge).toBeDisabled();
+
+  await page.locator('#cbt-subject-select').selectOption('Physics');
+  await expect(dailyPractice).toBeEnabled();
+  await expect(dailyChallenge).toBeEnabled();
+});
+
 test('students without a signed-in account cannot start any CBT activity', async ({ page }) => {
   // beforeEach seeds a student session for most tests; clear it before app startup
   // so this test exercises the genuinely signed-out first render without an auth-event race.
