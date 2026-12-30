@@ -194,3 +194,40 @@
   color: #183b2b;
   background: #ffffff;
 }
+
+/* Whole-page CBT readability pass: cover supporting copy and micro-labels,
+   not only the three form labels called out in the first screenshot. */
+.cbt-page p,
+.cbt-page small,
+.cbt-page label,
+.cbt-page legend,
+.cbt-page figcaption,
+.cbt-page .kicker,
+.cbt-page [data-muted="true"] {
+  color: #c9e5d5 !important;
+  opacity: 1 !important;
+}
+.cbt-page h1,
+.cbt-page h2,
+.cbt-page h3,
+.cbt-page h4,
+.cbt-page strong,
+.cbt-page b {
+  color: #f0fff6;
+}
+.cbt-page a:not(.primary):not(.secondary),
+.cbt-page button:not(.primary):not(.secondary) {
+  text-decoration-color: rgba(201, 229, 213, .65);
+}
+.cbt-page input::placeholder,
+.cbt-page textarea::placeholder {
+  color: #789c87 !important;
+  opacity: 1 !important;
+}
+.cbt-page select,
+.cbt-page option {
+  color: #183b2b;
+}
+.cbt-page [aria-hidden="true"] {
+  color: inherit;
+}
