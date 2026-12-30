@@ -111,8 +111,17 @@ const checkoutLibrarySource = readFileSync("src/AcademyLibrary.tsx", "utf8");
 for (const [name, source] of [["ebook store", checkoutStoreSource], ["student library", checkoutLibrarySource]]) {
   assert.match(source, /academyApi\.checkoutStatus\(\)/, name + " must check server-side TEST checkout readiness");
   assert.match(source, /test_checkout_available === true/, name + " must fail closed unless the server confirms TEST mode and webhook readiness");
-  assert.match(source, /checkoutUiEnabled = isFlutterwaveLiveUiEnabled \|\| testCheckoutAvailable/, name + " must preserve production's explicit build flag");
+  assert.match(source, /checkoutUiEnabled = \\(isFlutterwaveLiveUiEnabled && liveCheckoutAvailable\\) \\|\\| testCheckoutAvailable/, name + " must require explicit build approval and server-side live checkout readiness");
+  assert.match(source, /live_checkout_available === true/, name + " must confirm server-side live checkout readiness");
 }
 assert.match(checkoutStoreSource, /The EDUKEN Ebook Library is coming soon/);
 assert.match(checkoutStoreSource, /Paid Premium subscriptions are coming soon/);
+const checkoutInitStart = handler.indexOf('if (req.method === "POST" && path === "/checkout/initialize")');
+const checkoutVerifyStart = handler.indexOf('if (req.method === "POST" && path === "/checkout/verify")', checkoutInitStart);
+assert.notEqual(checkoutInitStart, -1, "Academy checkout initialization route must exist");
+assert.notEqual(checkoutVerifyStart, -1, "Academy checkout initialization route must finish before verification");
+const checkoutInitRoute = handler.slice(checkoutInitStart, checkoutVerifyStart);
+assert.match(checkoutInitRoute, /ACADEMY_LIVE_CHECKOUT_ENABLED/);
+assert.match(checkoutInitRoute, /ACADEMY_LIVE_CHECKOUT_DISABLED/);
+assert.ok(checkoutInitRoute.indexOf("ACADEMY_LIVE_CHECKOUT_ENABLED") < checkoutInitRoute.indexOf("flutterwaveModeEnabled"), "live payment gate must run before Flutterwave initialization");
 console.log("EDUKEN Academy non-disclosing checkout readiness and Coming Soon regression checks passed.");
