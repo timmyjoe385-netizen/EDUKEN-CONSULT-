@@ -2843,7 +2843,7 @@ function App() {
             </article>
             <aside className="article-side">
               <div className="article-apply">
-                <span className="kicker">READY TO APPLY?</span>
+                <span className="kicker">{opportunityStatus(activeOpportunity) === 'Closed' ? 'CLOSED OPPORTUNITY' : 'READY TO APPLY?'}</span>
                 <h3>{activeOpportunity.title}</h3>
                 <div className="article-deadline">
                   Deadline
