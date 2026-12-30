@@ -3397,6 +3397,7 @@ Deno.serve(async (req) => {
           duplicates,
           invalid,
           errors,
+          distributionAdvisory: isBatch41Validation && !distribution.valid ? distribution.errors : [],
           writesPerformed: false,
         });
       }
