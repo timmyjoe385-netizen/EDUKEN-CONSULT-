@@ -293,7 +293,7 @@ export default function StudentArena() {
         <div className="student-premium-copy">
           <span className="student-premium-kicker"><Crown size={14} /> EDUKEN PREMIUM</span>
           <h3 id="student-premium-title">Go further with Premium.</h3>
-          <p>Unlimited full 180-question mocks and subject practice, detailed explanations, extended history, bookmarks, weak-topic recommendations and exclusive revision resources.</p>
+          <p>Unlimited full 180-question mocks and subject practice, detailed explanations, extended history, weak-topic recommendations and exclusive revision resources.</p>
           <div className="student-premium-price-row"><strong>{membershipStatus.label}</strong><span>{membershipStatus.detail}</span></div>
           <a className="student-premium-cta" href="/my-library#premium-membership">{membershipStatus.action} <ArrowUpRight size={16} /></a>
           <small className="student-premium-price-note">Plans from ₦1,000 · 3-day free trial · manual renewal</small>
@@ -401,7 +401,7 @@ export default function StudentArena() {
           <p>Your Google account is connected. Create your one free EDUKEN username in the identity section above; it will be reused automatically across every CBT activity.</p>
         </div>
       ) : (
-        <div className="student-arena-board">
+        <div id="student-arena-board" className="student-arena-board">
           <div className="student-arena-welcome">
             <div><span>YOUR COMPETITION ID</span><strong>@{profile.username}</strong></div>
             <span className="student-arena-free">STUDENT ACCOUNT</span>
