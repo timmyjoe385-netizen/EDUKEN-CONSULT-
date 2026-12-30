@@ -91,6 +91,9 @@ Deno.serve(async (req: Request) => {
         test_mode_configured: testModeConfigured,
         webhook_hash_present: webhookHashPresent,
         test_checkout_available: testModeConfigured && webhookHashPresent,
+        live_checkout_available: String(mode || "").trim().toLowerCase() !== "test"
+          && Deno.env.get("ACADEMY_LIVE_CHECKOUT_ENABLED") === "true"
+          && flutterwaveModeEnabled(mode, secret) && webhookHashPresent,
       });
     }
 
@@ -102,6 +105,10 @@ Deno.serve(async (req: Request) => {
       const user = await requireUser(req);
       const secret = Deno.env.get("FLUTTERWAVE_SECRET_KEY");
       const mode = Deno.env.get("FLUTTERWAVE_MODE");
+      const isTestMode = String(mode || "").trim().toLowerCase() === "test";
+      if (!isTestMode && Deno.env.get("ACADEMY_LIVE_CHECKOUT_ENABLED") !== "true") {
+        return json({ error: "EDUKEN Academy paid checkout is coming soon. No payment has been started.", code: "ACADEMY_LIVE_CHECKOUT_DISABLED" }, 503);
+      }
       if (!flutterwaveModeEnabled(mode, secret)) return json({ error: "Flutterwave checkout is not enabled for the configured mode and key.", code: "FLUTTERWAVE_MODE_OR_KEY_MISMATCH" }, 503);
       if ((Deno.env.get("FLUTTERWAVE_WEBHOOK_HASH") || "").trim().length < 32) {
         return json({ error: "Secure Flutterwave webhook verification must be configured before Academy checkout can be enabled.", code: "FLUTTERWAVE_WEBHOOK_NOT_CONFIGURED" }, 503);
