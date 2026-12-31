@@ -3357,6 +3357,87 @@ Deno.serve(async (req) => {
       return json({ error: "Method not allowed." }, 405);
     }
 
+    if (path === "/api/admin/cbt/batch-41-preview-import" && req.method === "POST") {
+      const user = await requireAdmin(req);
+      if (new URL(url).hostname !== "wpktzogarfqrgkirzdpy.supabase.co") {
+        return json({ error: "Batch 41 draft import is restricted to the isolated preview project." }, 403);
+      }
+      const parsed = parseJsonObjectBody(await req.text());
+      if (!parsed.valid) return json({ error: parsed.error }, 400);
+      const body = parsed.value as Record<string, unknown>;
+      const filename = "batch-41-mathematics-english.csv";
+      if (String(body.filename || "").trim() !== filename || body.confirmPreviewImport !== true) {
+        return json({ error: "Explicit confirmation and the exact Batch 41 filename are required. No questions were imported." }, 403);
+      }
+      if (!Array.isArray(body.rows) || body.rows.length !== 10) {
+        return json({ error: "Batch 41 draft import requires exactly ten rows. No questions were imported." }, 400);
+      }
+      const subjectCounts = (body.rows as Record<string, unknown>[]).reduce((counts: Record<string, number>, row) => {
+        const subject = String(row.subject || "").trim();
+        counts[subject] = (counts[subject] || 0) + 1;
+        return counts;
+      }, {});
+      const exactSubjects = Object.keys(subjectCounts).length === 2 &&
+        subjectCounts["Mathematics"] === 6 && subjectCounts["Use of English"] === 4;
+      const originalJambRows = (body.rows as Record<string, unknown>[]).every(row =>
+        String(row.exam_type || "").trim().toUpperCase() === "JAMB" &&
+        String(row.source_type || "").trim().toLowerCase() === "original" &&
+        String(row.question_text || "").trim() &&
+        String(row.explanation || "").trim()
+      );
+      if (!exactSubjects || !originalJambRows) {
+        return json({ error: "Batch 41 must contain six original JAMB Mathematics questions and four original JAMB Use of English questions, each with an explanation." }, 400);
+      }
+      const prepared = parseQuestionImportRows(body.rows as Record<string, unknown>[]);
+      if (prepared.totalRows !== 10 || prepared.valid.length !== 10 || prepared.errors.length) {
+        return json({ error: "Batch 41 did not pass the server-side structural checks. No questions were imported.", errors: prepared.errors }, 400);
+      }
+      const fingerprints = prepared.valid.map(item => item.question.question_fingerprint);
+      if (new Set(fingerprints).size !== 10) {
+        return json({ error: "Batch 41 contains an in-file duplicate. No questions were imported." }, 409);
+      }
+      const { data: priorBatches, error: historyError } = await db.from("cbt_question_imports")
+        .select("id,status").eq("filename", filename).limit(1);
+      if (historyError) throw historyError;
+      if (priorBatches?.length) {
+        return json({ error: "A Batch 41 import-history record already exists. Refresh and inspect it before attempting anything else.", priorBatch: priorBatches[0] }, 409);
+      }
+      const { data: existing, error: duplicateReadError } = await db.from("cbt_questions")
+        .select("question_fingerprint").in("question_fingerprint", fingerprints);
+      if (duplicateReadError) throw duplicateReadError;
+      if ((existing ?? []).length) {
+        return json({ error: "One or more Batch 41 questions already exist in the question bank. No import was attempted.", duplicateCount: existing.length }, 409);
+      }
+      const { data: batch, error: batchError } = await db.from("cbt_question_imports").insert({
+        filename,
+        source_label: "EDUKEN Batch 41 — isolated preview draft import",
+        total_rows: 10, status: "validated", imported_by: user.id, error_report: [],
+      }).select("*").single();
+      if (batchError) throw batchError;
+      const records = prepared.valid.map(item => ({
+        ...item.question, status: "draft", import_batch_id: batch.id, created_by: user.id, updated_by: user.id,
+      }));
+      const { data: inserted, error: insertError } = await db.from("cbt_questions")
+        .insert(records).select("id,question_fingerprint");
+      if (insertError) {
+        await db.from("cbt_question_imports").update({
+          status: "failed", inserted_rows: 0, duplicate_rows: 0, invalid_rows: 0,
+          error_report: [{ type: "atomic_question_insert_failed", message: insertError.message }],
+        }).eq("id", batch.id);
+        if (insertError.code === "23505") {
+          return json({ error: "A matching question appeared during the import check. The question insert was rejected; inspect the failed import record.", batchId: batch.id }, 409);
+        }
+        throw insertError;
+      }
+      const { data: finalBatch, error: updateError } = await db.from("cbt_question_imports").update({
+        status: "completed", inserted_rows: inserted?.length ?? 0, duplicate_rows: 0, invalid_rows: 0, error_report: [],
+      }).eq("id", batch.id).select("*").single();
+      if (updateError) {
+        return json({ error: "All question rows were inserted as drafts, but the import-history finalisation failed. Do not retry; inspect the import record.", batchId: batch.id, inserted: inserted?.length ?? 0 }, 500);
+      }
+      return json({ batch: finalBatch, inserted: inserted?.length ?? 0, duplicates: 0, invalid: 0, status: "completed", allDrafts: true, published: false }, 201);
+    }
+
     if (path === "/api/admin/cbt/import" && req.method === "POST") {
       const user = await requireAdmin(req);
       const parsed = parseJsonObjectBody(await req.text());
