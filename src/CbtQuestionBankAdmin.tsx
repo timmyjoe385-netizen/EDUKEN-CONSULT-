@@ -63,6 +63,9 @@ export default function CbtQuestionBankAdmin() {
   const [batch41Result,setBatch41Result] = useState<any>(null);
   const [batch41Loading,setBatch41Loading] = useState(false);
   const [batch41Error,setBatch41Error] = useState('');
+  const [batch41Importing,setBatch41Importing] = useState(false);
+  const [batch41ImportResult,setBatch41ImportResult] = useState<any>(null);
+  const [batch41ImportError,setBatch41ImportError] = useState('');
   const [bookFile,setBookFile] = useState<File | null>(null);
   const [bookUploading,setBookUploading] = useState(false);
   const [bookUploadMessage,setBookUploadMessage] = useState('');
@@ -188,6 +191,45 @@ export default function CbtQuestionBankAdmin() {
       setBatch41Error(e instanceof Error ? e.message : 'Batch 41 validation failed.');
     } finally { setBatch41Loading(false); }
   };
+  const runBatch41PreviewImport = async () => {
+    if (!usesIsolatedTestBackend || batch41Rows?.length !== 10 || batch41Importing) return;
+    setBatch41Importing(true); setBatch41ImportError(''); setBatch41ImportResult(null);
+    try {
+      const dryRun = await api.post('/api/admin/cbt/import', {
+        filename: 'batch-41-mathematics-english.csv',
+        sourceLabel: 'EDUKEN Batch 41 — pre-import recheck',
+        rows: batch41Rows,
+        dryRun: true,
+      });
+      const report = dryRun.data;
+      if (report?.dryRun !== true || report?.writesPerformed !== false ||
+          report?.validRows !== 10 || report?.eligibleRows !== 10 ||
+          report?.duplicates !== 0 || report?.invalid !== 0 ||
+          (report?.errors?.length || 0) !== 0) {
+        setBatch41Result(report || null);
+        throw new Error('The fresh pre-import check is no longer completely clean. No import was attempted; review the updated report.');
+      }
+      setBatch41Result(report);
+      if (!window.confirm('FINAL PREVIEW-ONLY STEP\n\nImport exactly 10 Batch 41 questions into the ISOLATED PREVIEW database as DRAFTS?\n\nMathematics: 6\nUse of English: 4\n\nThis writes to the preview question bank and import history only. It does not publish questions or touch production.')) {
+        setBatch41ImportError('Cancelled. No questions were imported.');
+        return;
+      }
+      const result = await api.post('/api/admin/cbt/batch-41-preview-import', {
+        filename: 'batch-41-mathematics-english.csv',
+        rows: batch41Rows,
+        confirmPreviewImport: true,
+      });
+      setBatch41ImportResult(result.data);
+      setMessage('Batch 41 preview import completed: ' + Number(result.data?.inserted || 0) + ' questions saved as drafts. Nothing was published.');
+      await load();
+      await loadImportHistory();
+    } catch (e) {
+      setBatch41ImportError(e instanceof Error ? e.message : 'Batch 41 preview import did not complete.');
+      await loadImportHistory();
+    } finally {
+      setBatch41Importing(false);
+    }
+  };
   const runImport = async () => {
     if (!batchRows?.length) return;
     setImporting(true); setError('');
@@ -267,6 +309,9 @@ export default function CbtQuestionBankAdmin() {
       {batch41Result ? <div className="system-setting-row" role="status"><b>Validation report</b><span>{batch41Result.validRows} structurally valid · {batch41Result.eligibleRows} eligible · {batch41Result.duplicates} duplicates · {batch41Result.invalid} invalid · database writes: none</span></div> : null}
       {batch41Result?.distributionAdvisory?.length ? <div className="analytics-error" role="status"><b>Difficulty distribution advisory — not a dry-run failure</b>{batch41Result.distributionAdvisory.map((item:any,i:number)=><small key={i}>{typeof item === 'string' ? item : JSON.stringify(item)}</small>)}</div> : null}
       {batch41Result?.errors?.length ? <div className="analytics-error" role="status"><b>Rows requiring correction</b>{batch41Result.errors.slice(0,30).map((item:any,i:number)=><small key={i}>Row {item.row}: {item.errors?.join(' ') || item.type}</small>)}</div> : null}
+      {batch41ImportError ? <div className="analytics-error" role="alert"><b>Preview import not completed</b><p>{batch41ImportError}</p></div> : null}
+      {batch41ImportResult ? <div className="system-setting-row" role="status"><b>Preview import report</b><span>{batch41ImportResult.inserted} inserted as drafts · {batch41ImportResult.duplicates} duplicates · {batch41ImportResult.invalid} invalid · published: no</span></div> : null}
+      {!batch41ImportResult && !importHistory.some((batch:any)=>batch.filename==='batch-41-mathematics-english.csv') && batch41Result?.validRows===10 && batch41Result?.eligibleRows===10 && batch41Result?.duplicates===0 && batch41Result?.invalid===0 && !(batch41Result?.errors?.length) ? <button className="primary" style={{width:'100%',minHeight:48,marginTop:12}} onClick={()=>void runBatch41PreviewImport()} disabled={batch41Importing || batch41Loading}>{batch41Importing ? 'Rechecking and preparing preview import…' : 'Review & import 10 drafts to preview'}</button> : null}
     </div> : null}
     <div className="system-settings-panel" style={{marginTop:18}}>
       <div className="analytics-toolbar"><div><h3>Wounds to Wings — private book upload</h3><p>Upload the authorised PDF to private student storage. It is not added to the public website or repository.</p></div></div>
