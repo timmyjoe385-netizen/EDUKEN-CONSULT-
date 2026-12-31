@@ -35,6 +35,46 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
+test('signed-in student streak bar renders saved goal and stays pinned below the CBT header on desktop and mobile', async ({ page }) => {
+  await page.route('**/api/cbt/study-goals', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ progress: {
+      target_questions: 20,
+      today_questions: 8,
+      today_goal_met: false,
+      current_streak: 4,
+      longest_streak: 7,
+    } }),
+  }));
+
+  for (const { width, expectedTop } of [{ width: 1280, expectedTop: 72 }, { width: 390, expectedTop: 62 }]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
+
+    const bar = page.getByRole('complementary', { name: 'Your study streak' });
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('.student-streak-bar-identity strong')).toHaveText('4');
+    await expect(bar).toContainText('8 / 20 questions today');
+    await expect(bar).toContainText('Keep going to protect your streak');
+
+    const initialStyle = await bar.evaluate(element => ({
+      position: getComputedStyle(element).position,
+      top: getComputedStyle(element).top,
+    }));
+    expect(initialStyle).toEqual({ position: 'sticky', top: `${expectedTop}px` });
+
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await expect.poll(() => bar.evaluate(element => Math.round(element.getBoundingClientRect().top))).toBe(expectedTop);
+    const [barBounds, headerBottom] = await Promise.all([
+      bar.boundingBox(),
+      page.locator('.cbt-topbar').evaluate(element => element.getBoundingClientRect().bottom),
+    ]);
+    expect(barBounds).not.toBeNull();
+    expect(Math.round(barBounds.y)).toBeGreaterThanOrEqual(Math.round(headerBottom) - 1);
+  }
+});
+
 test('CBT practice sizes follow exact published counts for the selected subject', async ({ page }) => {
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const selector = page.locator('#cbt-practice-count');
