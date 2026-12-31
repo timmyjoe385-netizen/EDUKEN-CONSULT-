@@ -26,6 +26,19 @@ test('Batch 41 server dry-run is preview-only, exact-file scoped and import lock
   assert.match(api, /distributionAdvisory: isBatch41Validation/);
 });
 
+test('Batch 41 draft import is a separate explicit-confirmation route restricted to isolated preview', () => {
+  assert.ok(api.includes('/api/admin/cbt/batch-41-preview-import'));
+  assert.ok(api.includes('confirmPreviewImport !== true'));
+  assert.ok(api.includes('Batch 41 draft import is restricted to the isolated preview project'));
+  assert.ok(api.includes('subjectCounts["Mathematics"] === 6'));
+  assert.ok(api.includes('subjectCounts["Use of English"] === 4'));
+  assert.ok(api.includes('.insert(records)'));
+  assert.ok(api.includes('status: "draft"'));
+  assert.ok(api.includes('published: false'));
+  assert.ok(admin.includes('runBatch41PreviewImport'));
+  assert.ok(admin.includes('FINAL PREVIEW-ONLY STEP'));
+});
+
 test('admin exposes a dedicated no-save control with isolated state', () => {
   assert.match(admin, /Batch 41 — Mathematics &amp; Use of English/);
   assert.match(admin, /Validate Batch 41 only — no save/);
