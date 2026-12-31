@@ -7,7 +7,7 @@ const fixture = {
     category: 'Scholarship',
     description: 'A concise preview. '.repeat(65),
     eligibility: 'Open to eligible Nigerian undergraduates.',
-    deadline: '30 December 2026',
+    deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
     sourceUrl: 'https://example.org/opportunity',
     is_published: true,
     featured: true,
