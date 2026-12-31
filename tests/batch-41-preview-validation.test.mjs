@@ -15,6 +15,21 @@ test('Batch 41 file contains exactly ten original Mathematics and Use of English
   for (const row of rows.slice(1)) assert.match(row, /,original,/);
   assert.equal(rows.slice(1).filter(row => row.includes(',Mathematics,')).length, 6);
   assert.equal(rows.slice(1).filter(row => row.includes(',Use of English,')).length, 4);
+
+  const parseCsvRow = row => row.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  const records = rows.slice(1).map(parseCsvRow);
+  const countByDifficulty = subject => Object.fromEntries(
+    ['easy', 'medium', 'hard', 'very_hard'].map(level => [
+      level,
+      records.filter(columns => columns[1] === subject && columns[11] === level).length,
+    ]),
+  );
+  assert.deepEqual(countByDifficulty('Mathematics'), {
+    easy: 1, medium: 1, hard: 3, very_hard: 1,
+  });
+  assert.deepEqual(countByDifficulty('Use of English'), {
+    easy: 0, medium: 1, hard: 2, very_hard: 1,
+  });
 });
 
 test('Batch 41 server dry-run is preview-only, exact-file scoped and import locked', () => {
