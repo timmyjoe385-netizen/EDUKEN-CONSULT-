@@ -397,7 +397,7 @@ export const auth = {
       user,
     };
     writeSession(session);
-    window.history.replaceState({}, document.title, window.location.pathname);
+    window.history.replaceState({}, document.title, callbackPath);
     return { user, session };
   },
   signOut: async () => {
