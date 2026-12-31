@@ -36,6 +36,10 @@ textarea {
 .site {
   overflow: hidden;
 }
+/* The CBT page uses viewport-sticky header and streak elements; clip decoration without creating a scroll container. */
+.site.cbt-route {
+  overflow: clip;
+}
 .nav {
   height: 76px;
   display: flex;
