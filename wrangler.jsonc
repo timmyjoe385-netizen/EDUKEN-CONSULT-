@@ -34,7 +34,7 @@
   },
   "env": {
     "preview": {
-      "name": "eduken-consult-preview",
+      "name": "eduken-consult-preview-pr-405",
       "workers_dev": true,
       "assets": {
         "directory": "./dist",
