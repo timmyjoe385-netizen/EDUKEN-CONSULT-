@@ -44,7 +44,7 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
-test('Daily Free Practice offers 10, 15 or 20 questions separately from standard 40/50-question practice', async ({ page }) => {
+test('Daily Practice is fixed at 20 and Daily Challenge at 30 separately from standard 40/50-question practice', async ({ page }) => {
   let startPayload;
   await page.route('**/api/cbt/start*', async route => {
     startPayload = route.request().postDataJSON();
@@ -62,23 +62,17 @@ test('Daily Free Practice offers 10, 15 or 20 questions separately from standard
 
   await page.goto('/cbt', { waitUntil: 'domcontentloaded' });
   const regularCount = page.locator('#cbt-practice-count');
-  const dailyCount = page.locator('#cbt-daily-practice-count');
   await expect(regularCount.locator('option')).toHaveCount(2);
   await expect(regularCount).toHaveValue('40');
-  await expect(dailyCount.locator('option')).toHaveCount(3);
+  await expect(page.locator('.cbt-daily-practice')).toContainText('20 questions');
 
-  await dailyCount.selectOption('15');
-  await page.getByRole('button', { name: /Start Daily Free Practice/i }).click();
-  await expect(page.getByText('Question 1 of 15')).toBeVisible();
-  expect(startPayload).toMatchObject({
-    mode: 'practice',
-    activityType: 'daily',
-    questionCount: 15,
-    subject: 'Use of English',
-  });
+  await page.getByRole('button', { name: /Start Daily Practice/i }).click();
+  await expect(page.getByText('Question 1 of 20')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 20, subject: 'Use of English' });
 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: /Exit/i }).click();
-  await expect(regularCount).toHaveValue('40');
-  await expect(dailyCount).toHaveValue('15');
+  await page.getByRole('button', { name: /Start Daily Challenge.*30 questions/i }).click();
+  await expect(page.getByText('Question 1 of 30')).toBeVisible();
+  expect(startPayload).toMatchObject({ mode: 'practice', activityType: 'daily', questionCount: 30, subject: 'Use of English' });
 });

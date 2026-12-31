@@ -7,7 +7,7 @@ const fixture = {
     category: 'Scholarship',
     description: 'A published scholarship announcement with clear details for eligible students.',
     eligibility: 'Open to eligible Nigerian undergraduates.',
-    deadline: '30 December 2026',
+    deadline: new Date(Date.now() + 30 * 864e5).toISOString(),
     source_url: 'https://example.org/scholarship',
     is_published: true,
     featured: true,

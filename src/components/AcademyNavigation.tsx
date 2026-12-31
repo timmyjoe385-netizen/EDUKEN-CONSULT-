@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, Crown, GraduationCap, Home, Library, Menu, Monitor, X } from 'lucide-react';
+import { BookOpen, ChevronDown, Crown, GraduationCap, Home, Library, Menu, Monitor, X, Clock3 } from 'lucide-react';
 import './academy-navigation.css';
 
 const ebookCategories = [
@@ -39,6 +39,9 @@ export default function AcademyNavigation() {
         <a href="/cbt" onClick={() => setOpen(false)}>CBT Dashboard</a>
         <a href="/my-eduken" onClick={() => setOpen(false)}>My Learning & Results</a>
         <a href="/my-library#premium-membership" onClick={() => setOpen(false)}>Premium Membership & Benefits</a>
+        <div className="academy-nav-coming-soon" aria-label="Feature coming soon">
+          <span><span>Bookmarks & Saved Questions</span><small><Clock3 size={12}/> Coming soon</small></span>
+        </div>
         <details>
           <summary><Library size={16}/> Ebook Library <ChevronDown size={15}/></summary>
           {ebookCategories.map(([label, href]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}

@@ -82,6 +82,7 @@ try {
     );
   }
   assert.match(await arena.innerText(), /EDUKEN STUDENT ARENA/i, "The deployed CBT page must visibly render Student Arena.");
+  assert.match(await arena.innerText(), /Go further with Premium/i, "The student arena must show the Premium panel to guests.");
   const arenaPosition = await arena.evaluate(element => element.compareDocumentPosition(document.querySelector(".cbt-how-section")) & Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(arenaPosition, "Student Arena must appear after the mixed mock and before the practice routine section.");
   const questionsResult = await questionsResponsePromise;
@@ -125,7 +126,9 @@ try {
   assert.match(await page.locator(".cbt-identity-gate").innerText(), /Create your free student identity|Continue with Google/i, "The preview must require a signed-in student identity.");
   assert.equal(await page.locator(".cbt-hero-actions button").evaluateAll(buttons => buttons.every(button => button.disabled)), true, "Guest students must not start practice or mocks.");
   assert.equal(await page.locator(".cbt-subject-picker button.cbt-primary-button").isDisabled(), true, "Subject practice must remain locked until a username is saved.");
-  assert.equal(await page.getByRole("button", { name: /Start Daily Free Practice/i }).isDisabled(), true, "Daily Free Practice must remain locked until a username is saved.");
+  assert.equal(await page.getByRole("button", { name: /Start Daily Practice/i }).isDisabled(), true, "Daily Practice must remain locked until a username is saved.");
+  assert.equal(await page.getByRole("button", { name: /Start Daily Challenge.*30 questions/i }).isDisabled(), true, "Daily Challenge must remain locked until a username is saved.");
+  assert.match(await page.locator(".cbt-daily-practice").innerText(), /20 questions/i, "Daily Practice must be fixed at 20 questions.");
   assert.equal(await page.getByRole("button", { name: /Start mixed mock/i }).isDisabled(), true, "Mixed mocks must remain locked until a username is saved.");
   await page.locator("#cbt-subject-select").waitFor({ timeout: 10_000 });
   const subjectSelect = page.locator("#cbt-subject-select");

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, auth } from './lib/api';
+import { ArrowUpRight, Crown } from 'lucide-react';
+import { academyApi, api, auth } from './lib/api';
 import StudentProgress from './StudentProgress';
 import StudentCertificates from './StudentCertificates';
 
@@ -58,6 +59,8 @@ function getNigeriaWeekLabel() {
 export default function StudentArena() {
   const [signedIn, setSignedIn] = useState(() => auth.isGoogleSignedIn());
   const [accountId, setAccountId] = useState(() => auth.getUser()?.id || null);
+  const [membership, setMembership] = useState<any>(null);
+  const [membershipLoaded, setMembershipLoaded] = useState(false);
   const accountIdRef = useRef(accountId);
 
   useEffect(() => {
@@ -87,6 +90,44 @@ export default function StudentArena() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
+  useEffect(() => {
+    let active = true;
+    if (!signedIn) {
+      setMembership(null);
+      setMembershipLoaded(true);
+      return () => { active = false; };
+    }
+    setMembershipLoaded(false);
+    academyApi.membership()
+      .then(result => {
+        if (active) setMembership(result?.membership || null);
+      })
+      .catch(() => {
+        if (active) setMembership({ lookup_error: true });
+      })
+      .finally(() => {
+        if (active) setMembershipLoaded(true);
+      });
+    return () => { active = false; };
+  }, [signedIn, accountId]);
+
+  const membershipStatus = (() => {
+    if (!signedIn) return { label: 'Sign in to view membership', detail: 'Your Premium options are always available below.', action: 'Explore plans' };
+    if (!membershipLoaded) return { label: 'Checking membership…', detail: 'We are checking your current EDUKEN membership.', action: 'View plans' };
+    if (membership?.lookup_error) return { label: 'Membership status unavailable', detail: 'Your membership could not be verified. Please check your library; we will not assume you are on a Free plan.', action: 'Check membership' };
+    const now = Date.now();
+    const paidActive = membership?.plan === 'premium' && membership?.status === 'active'
+      && membership?.current_period_end && new Date(membership.current_period_end).getTime() > now;
+    const trialActive = membership?.status === 'trialing' && membership?.trial_ends_at
+      && new Date(membership.trial_ends_at).getTime() > now;
+    if (paidActive) return { label: 'Premium Active', detail: 'Your paid Premium membership is active until ' + new Date(membership.current_period_end).toLocaleDateString('en-NG') + '.', action: 'Manage membership' };
+    if (trialActive) return { label: 'Premium Trial Active', detail: 'Your Premium trial is active until ' + new Date(membership.trial_ends_at).toLocaleDateString('en-NG') + '.', action: 'View membership' };
+    if (membership?.plan === 'premium' && membership?.status === 'cancelled') return { label: 'Premium cancelled', detail: 'Your Premium membership is marked as cancelled. Choose a plan to restore Premium access.', action: 'Renew Premium' };
+    if (membership?.plan === 'premium' && (membership?.status === 'expired' || (membership?.current_period_end && new Date(membership.current_period_end).getTime() <= now))) return { label: 'Premium period ended', detail: 'Your previous Premium period has ended. Renew to restore Premium access.', action: 'Renew Premium' };
+    if (membership?.trial_started_at) return { label: 'Premium trial ended', detail: 'Your one-time Premium trial has been used. Choose a plan to unlock Premium benefits.', action: 'Upgrade to Premium' };
+    return { label: 'Free membership', detail: 'You are using the Free Academy plan. Upgrade whenever you are ready for more practice and study tools.', action: 'Upgrade to Premium' };
+  })();
+
   const [champions, setChampions] = useState<WeeklyChampion[]>([]);
   const [loadingChampions, setLoadingChampions] = useState(true);
   const [weeklyAwards, setWeeklyAwards] = useState<WeeklyAward[]>([]);
@@ -249,6 +290,20 @@ export default function StudentArena() {
         <span className="student-arena-trophy" aria-hidden="true">🏆</span>
       </div>
 
+      <section className="student-premium-promo" aria-labelledby="student-premium-title">
+        <div className="student-premium-copy">
+          <span className="student-premium-kicker"><Crown size={14} /> EDUKEN PREMIUM</span>
+          <h3 id="student-premium-title">Go further with Premium.</h3>
+          <p>Unlimited full 180-question mocks and subject practice, detailed explanations, extended history, weak-topic recommendations and exclusive revision resources.</p>
+          <div className="student-premium-price-row"><strong>{membershipStatus.label}</strong><span>{membershipStatus.detail}</span></div>
+          <a className="student-premium-cta" href="/my-library#premium-membership">{membershipStatus.action} <ArrowUpRight size={16} /></a>
+          <small className="student-premium-price-note">Plans from ₦1,000 · 3-day free trial · manual renewal</small>
+        </div>
+        <div className="student-premium-mark" aria-hidden="true"><Crown size={30} /></div>
+      </section>
+
+      {signedIn ? <StudentProgress key={accountId || 'signed-in-student'} /> : null}
+
       {signedIn ? (
         <StudentCertificates key={accountId || 'signed-in-student'} />
       ) : (
@@ -347,10 +402,10 @@ export default function StudentArena() {
           <p>Your Google account is connected. Create your one free EDUKEN username in the identity section above; it will be reused automatically across every CBT activity.</p>
         </div>
       ) : (
-        <div className="student-arena-board">
+        <div id="student-arena-board" className="student-arena-board">
           <div className="student-arena-welcome">
             <div><span>YOUR COMPETITION ID</span><strong>@{profile.username}</strong></div>
-            <span className="student-arena-free">FREE MEMBER</span>
+            <span className="student-arena-free">STUDENT ACCOUNT</span>
           </div>
           <div className="student-arena-controls">
             <div className="student-arena-tabs" role="group" aria-label="Leaderboard type">
@@ -398,7 +453,6 @@ export default function StudentArena() {
         </div>
       )}
       {message && signedIn && profile && <p className="student-arena-message" role="alert">{message}</p>}
-      {signedIn && <StudentProgress key={accountId || 'signed-in-student'} />}
     </section>
   );
 }
